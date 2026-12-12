@@ -1,4 +1,5 @@
 import "server-only";
+import { captureSrc } from "@/lib/capture-src";
 import { checkUnauthorizedAccess } from "@/lib/get-session";
 import { prisma } from "@beacon/db";
 import { routeMetadata, routeName } from "@/lib/route-metadata";
@@ -143,6 +144,14 @@ export async function getLastRuns(routeId: string, runId?: string) {
       .map((node) => element.safeParse(node).data)
       .filter((node) => !!node),
   }));
-  return { runs, report: { ...summary, issues } };
+  return {
+    runs,
+    report: {
+      ...summary,
+      screenshotUrl: captureSrc(scan, "screenshotUrl"),
+      violationsScreenshotUrl: captureSrc(scan, "violationsScreenshotUrl"),
+      issues,
+    },
+  };
 }
 export type ScanHistory = Awaited<ReturnType<typeof getLastRuns>>;

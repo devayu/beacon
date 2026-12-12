@@ -1,4 +1,5 @@
 import "server-only";
+import { captureSrc } from "@/lib/capture-src";
 import { cache } from "react";
 import { z } from "zod";
 import { prisma } from "@beacon/db";
@@ -92,8 +93,8 @@ export const getRegisteredRoutes = cache(async () => {
       frequency,
       scannedAt: scan?.updatedAt,
       scanId: scan?.id,
-      screenshotUrl: scan?.screenshotUrl ?? null,
-      thumbnailUrl: scan?.thumbnailUrl ?? null,
+      screenshotUrl: captureSrc(scan, "screenshotUrl"),
+      thumbnailUrl: captureSrc(scan, "thumbnailUrl"),
       activeScanId: active ? last.id : undefined,
       scanPaused: !!last?.paused,
       scanRevision: last?.revision ?? 0,
