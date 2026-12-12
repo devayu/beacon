@@ -27,6 +27,8 @@ export function createRedisConnection(
   config: RedisConfig = defaultRedisConnection()
 ): Redis {
   const client = new Redis(config.url, {
+    // Railway private DNS can return only AAAA records. Let Node choose the family.
+    family: 0,
     maxRetriesPerRequest: config.maxRetriesPerRequest,
     enableReadyCheck: config.enableReadyCheck,
     lazyConnect: true,
