@@ -13,7 +13,7 @@
     },
     "web#build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**"],
+      "outputs": ["generated/prisma/**", ".next/**", "!.next/cache/**"],
       "env": ["BETTER_AUTH_URL"],
       "passThroughEnv": [
         "DATABASE_URL",

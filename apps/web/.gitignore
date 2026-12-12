@@ -33,3 +33,6 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# Native engine staged for serverless functions
+/generated/prisma/
