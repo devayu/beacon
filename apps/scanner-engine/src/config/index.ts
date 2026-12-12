@@ -33,6 +33,11 @@ function validateEnvVar(name: string): string {
   return value;
 }
 
+function parsePositiveInt(value: string | undefined, fallback: number): number {
+  const parsed = Number.parseInt(value ?? "", 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 export const config: Config = {
   redis: {
     url: validateEnvVar("UPSTASH_REDIS_URL"),
@@ -45,7 +50,7 @@ export const config: Config = {
     uploadthingSecret: process.env.UPLOADTHING_TOKEN,
   },
   scanner: {
-    defaultTimeout: 60000,
+    defaultTimeout: parsePositiveInt(process.env.SCANNER_TIMEOUT_MS, 60000),
     defaultOutputDir: "./accessibility-reports",
     defaultViewport: {
       width: 1920,
@@ -54,14 +59,14 @@ export const config: Config = {
     defaultTags: [
       "wcag2a",
       "wcag2aa",
+      "wcag21a",
       "wcag21aa",
-      "best-practice",
       "wcag22aa",
-      "wcag2aaa",
+      "best-practice",
     ],
   },
   worker: {
-    concurrency: 1,
+    concurrency: parsePositiveInt(process.env.SCANNER_CONCURRENCY, 3),
     removeOnComplete: 10,
     removeOnFail: 50,
   },

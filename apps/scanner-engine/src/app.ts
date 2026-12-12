@@ -1,11 +1,10 @@
 import { logger } from "@beacon/logger";
 import { getRedisConnection, closeRedisConnection } from "@beacon/redis";
 import { getScanWorker } from "./worker/scan-worker";
-import { getQueueService } from "./services/queue";
 import { config } from "./config";
+
 export class ScannerEngineApp {
   private scanWorker: ReturnType<typeof getScanWorker> | null = null;
-  private queueService: ReturnType<typeof getQueueService> | null = null;
   private isShuttingDown = false;
 
   async start(): Promise<void> {
@@ -15,9 +14,6 @@ export class ScannerEngineApp {
       const redis = getRedisConnection(config.redis);
       await redis.ping();
       logger.info("Redis connection established");
-
-      this.queueService = getQueueService();
-      logger.info("Queue service initialized");
 
       this.scanWorker = getScanWorker();
       logger.info("Scan worker initialized");
@@ -46,10 +42,6 @@ export class ScannerEngineApp {
         logger.info("Scan worker closed");
       }
 
-      if (this.queueService) {
-        await this.queueService.close();
-        logger.info("Queue service closed");
-      }
       closeRedisConnection();
       logger.info("Redis connection closed");
 
@@ -82,10 +74,6 @@ export class ScannerEngineApp {
       logger.error("Unhandled rejection:", reason);
       handleShutdown("unhandledRejection");
     });
-  }
-
-  getQueueService() {
-    return this.queueService;
   }
 
   getScanWorker() {

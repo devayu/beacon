@@ -1,7 +1,20 @@
 import { logger } from "@beacon/logger";
 import { UTApi } from "uploadthing/server";
-import { readFileSync, unlinkSync } from "fs";
+import { readFile, unlink } from "node:fs/promises";
 import { config } from "../config";
+
+export interface FileScreenshotUpload {
+  fileName: string;
+  filePath: string;
+  type: "original" | "violations";
+}
+
+export interface BufferScreenshotUpload {
+  fileName: string;
+  buffer: Buffer;
+  type: "original" | "violations";
+}
+
 export class UploadThingStorageService {
   private utapi: UTApi;
 
@@ -14,91 +27,108 @@ export class UploadThingStorageService {
   }
 
   /**
-   * Upload a file to UploadThing and return the public URL
+   * Upload a single file from disk to UploadThing and return the public URL.
    */
   async uploadScreenshot(filePath: string, fileName: string): Promise<string> {
-    try {
-      // Read the file
-      const fileBuffer = readFileSync(filePath);
+    const fileBuffer = await readFile(filePath);
+    const urls = await this.uploadScreenshotBuffers([
+      { buffer: fileBuffer, fileName, type: "original" },
+    ]);
 
-      logger.info(`Uploading screenshot to UploadThing: ${fileName}`);
-
-      // Create File object from buffer
-      const file = new File([fileBuffer as any], fileName, {
-        type: "image/png",
-      });
-
-      // Upload to UploadThing
-      const response = await this.utapi.uploadFiles([file]);
-
-      if (!response[0] || response[0].error) {
-        const errorMessage = response[0]?.error?.message || "Upload failed";
-        logger.error("UploadThing upload error:", errorMessage);
-        throw new Error(`Failed to upload screenshot: ${errorMessage}`);
-      }
-
-      const uploadedFile = response[0].data;
-      if (!uploadedFile?.ufsUrl) {
-        throw new Error("Failed to get public URL for uploaded screenshot");
-      }
-
-      logger.info(`Screenshot uploaded successfully: ${uploadedFile.ufsUrl}`);
-
-      // Clean up local file after successful upload
-      try {
-        unlinkSync(filePath);
-        logger.debug(`Local file cleaned up: ${filePath}`);
-      } catch (cleanupError) {
-        logger.warn(`Failed to cleanup local file: ${filePath}`, cleanupError);
-      }
-
-      return uploadedFile.ufsUrl;
-    } catch (error) {
-      logger.error("Failed to upload screenshot:", error);
-      throw error;
+    if (!urls.original) {
+      throw new Error("Failed to get public URL for uploaded screenshot");
     }
+
+    await unlink(filePath).catch((cleanupError) => {
+      logger.warn(`Failed to cleanup local file: ${filePath}`, cleanupError);
+    });
+
+    return urls.original;
   }
 
   /**
-   * Upload multiple screenshots and return their URLs
+   * Upload multiple screenshots from in-memory buffers in a single batched
+   * UploadThing request (zero disk I/O, single HTTP round-trip).
    */
-  async uploadScreenshots(
-    screenshots: {
-      fileName: string;
-      filePath: string;
-      type: "original" | "violations";
-    }[]
+  async uploadScreenshotBuffers(
+    screenshots: BufferScreenshotUpload[]
   ): Promise<{ original?: string; violations?: string }> {
+    if (screenshots.length === 0) return {};
+
+    const files = screenshots.map(
+      (s) =>
+        new File([new Uint8Array(s.buffer)], s.fileName, {
+          type: "image/png",
+        })
+    );
+
+    logger.info(
+      `Uploading ${files.length} screenshot(s) to UploadThing in a single batch`
+    );
+
+    const responses = await this.utapi.uploadFiles(files);
     const results: { original?: string; violations?: string } = {};
 
-    for (const screenshot of screenshots) {
-      try {
-        const url = await this.uploadScreenshot(
-          screenshot.filePath,
-          screenshot.fileName
+    responses.forEach((res, idx) => {
+      const target = screenshots[idx];
+      if (!target) return;
+
+      if (!res || res.error) {
+        logger.error(
+          `Failed to upload ${target.type} screenshot:`,
+          res?.error?.message || "Upload failed"
         );
-        results[screenshot.type] = url;
-      } catch (error) {
-        logger.error(`Failed to upload ${screenshot.type} screenshot:`, error);
-        // Continue with other uploads even if one fails
+        return;
       }
-    }
+
+      if (res.data?.ufsUrl) {
+        results[target.type] = res.data.ufsUrl;
+      }
+    });
 
     return results;
   }
 
   /**
-   * Delete screenshots from UploadThing storage (optional cleanup)
-   * Note: UploadThing files are automatically deleted after a certain period
-   * or when storage limits are reached, so manual deletion may not be necessary
+   * Upload multiple screenshots from disk in a single batched UploadThing request
+   * using non-blocking async file I/O.
    */
+  async uploadScreenshots(
+    screenshots: FileScreenshotUpload[]
+  ): Promise<{ original?: string; violations?: string }> {
+    if (screenshots.length === 0) return {};
+
+    const buffers = await Promise.all(
+      screenshots.map(async (s) => ({
+        fileName: s.fileName,
+        type: s.type,
+        buffer: await readFile(s.filePath),
+      }))
+    );
+
+    const results = await this.uploadScreenshotBuffers(buffers);
+
+    await Promise.all(
+      screenshots.map(async (s) => {
+        if (results[s.type]) {
+          await unlink(s.filePath).catch((cleanupError) => {
+            logger.warn(
+              `Failed to cleanup local file: ${s.filePath}`,
+              cleanupError
+            );
+          });
+        }
+      })
+    );
+
+    return results;
+  }
+
   async deleteScreenshots(fileUrls: string[]): Promise<void> {
     try {
-      // Extract file keys from URLs
-      const fileKeys = fileUrls.map((url) => {
-        const urlParts = url.split("/");
-        return urlParts[urlParts.length - 1];
-      });
+      const fileKeys = fileUrls
+        .map((url) => url.split("/").pop())
+        .filter((key): key is string => Boolean(key));
 
       if (fileKeys.length > 0) {
         await this.utapi.deleteFiles(fileKeys);
@@ -110,7 +140,6 @@ export class UploadThingStorageService {
   }
 }
 
-// Singleton instance
 let uploadThingStorageInstance: UploadThingStorageService | null = null;
 
 export function getUploadThingStorage(): UploadThingStorageService {

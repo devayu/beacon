@@ -57,6 +57,8 @@ model ScanJob {
   violations AccessibilityViolation[]
   route      Route                    @relation(fields: [routeId], references: [id])
 
+  @@index([routeId, userId, status, createdAt])
+  @@index([userId, createdAt])
   @@map("scan_job")
 }
 
@@ -75,6 +77,7 @@ model AccessibilityViolation {
 
   scanJob ScanJob @relation(fields: [scanJobId], references: [id], onDelete: Cascade)
 
+  @@index([scanJobId, priorityScore])
   @@map("accessibility_violation")
 }
 
@@ -87,6 +90,7 @@ model Route {
   ScanJob   ScanJob[]
   metadata  Json?
 
+  @@index([userId])
   @@map("route")
 }
 

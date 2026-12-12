@@ -1,18 +1,21 @@
-import { Job, Queue, QueueEvents, Worker } from "bullmq";
+import { Job, Queue, QueueEvents } from "bullmq";
 import { config } from "../config";
-import { getRedisConnection } from "@beacon/redis";
+import { createRedisConnection, Redis } from "@beacon/redis";
 import { logger } from "@beacon/logger";
 import { ScanJobData, ScanJobResult } from "../types/job";
 
 export class QueueService {
   private queue: Queue<ScanJobData, ScanJobResult>;
   private queueEvents: QueueEvents;
+  private queueConnection: Redis;
+  private eventsConnection: Redis;
 
   constructor() {
-    const connection = getRedisConnection(config.redis);
+    this.queueConnection = createRedisConnection(config.redis);
+    this.eventsConnection = createRedisConnection(config.redis);
 
     this.queue = new Queue<ScanJobData, ScanJobResult>(config.redis.queueId, {
-      connection,
+      connection: this.queueConnection,
       defaultJobOptions: {
         removeOnComplete: config.worker.removeOnComplete,
         removeOnFail: config.worker.removeOnFail,
@@ -24,7 +27,9 @@ export class QueueService {
       },
     });
 
-    this.queueEvents = new QueueEvents(config.redis.queueId, { connection });
+    this.queueEvents = new QueueEvents(config.redis.queueId, {
+      connection: this.eventsConnection,
+    });
     this.setupEventListeners();
   }
 
@@ -86,6 +91,8 @@ export class QueueService {
   async close(): Promise<void> {
     await this.queueEvents.close();
     await this.queue.close();
+    this.eventsConnection.disconnect();
+    this.queueConnection.disconnect();
   }
 
   getQueue(): Queue<ScanJobData, ScanJobResult> {

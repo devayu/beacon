@@ -10,7 +10,7 @@ export interface PriorityScoreFactors {
   reach: PriorityFactor;
   frequency: PriorityFactor;
   legalRisk: PriorityFactor;
-  reuseFactory: PriorityFactor;
+  reuseFactor: PriorityFactor;
   effort: PriorityFactor;
 }
 
@@ -19,6 +19,7 @@ export interface ViolationPriorityScore {
   id: string;
   factors: PriorityScoreFactors;
   totalScore: number;
+  rawScore?: number;
   recommendation: string;
   explanation: string;
   detailedExplanation: string;
@@ -51,6 +52,8 @@ export interface ViolationContext {
   viewport?: { width: number; height: number };
   industry?: string;
   complianceLevel?: "AA" | "AAA";
+  tagsByRule?: Record<string, string[]>;
+  colorSchemesTested?: Array<"light" | "dark">;
 }
 
 export interface EnhancedViolation extends AccessibilityViolation {
@@ -64,6 +67,10 @@ export interface AIProviderConfig {
   model: string;
   temperature: number;
   maxTokens?: number;
+  timeoutMs?: number;
+  batchSize?: number;
+  batchConcurrency?: number;
+  geminiThinkingBudget?: number;
 }
 
 export interface TransformedViolationResult {
@@ -71,5 +78,8 @@ export interface TransformedViolationResult {
   explanation: string;
   detailedExplanation: string;
   recommendation: string;
+  plainRecommendation: string;
   priorityScore: number;
+  priority: "URGENT" | "HIGH" | "MEDIUM" | "LOW";
+  factors: PriorityScoreFactors;
 }

@@ -1,36 +1,95 @@
 import { chromium, Browser, BrowserContext, Page } from "playwright";
+import { logger } from "@beacon/logger";
 import { ScanOptions } from "../types";
+
+const MAX_SCANS_BEFORE_RECYCLE = 50;
+const LOAD_STATE_WAIT_CAP_MS = 10000;
+const FONTS_READY_CAP_MS = 2000;
+const LAZY_SCROLL_MAX_STEPS = 5;
 
 export class BrowserManager {
   private browser: Browser | null = null;
-  private context: BrowserContext | null = null;
+  private launching: Promise<Browser> | null = null;
+  private activeContexts = 0;
+  private scansSinceLaunch = 0;
 
+  private async getBrowser(): Promise<Browser> {
+    if (this.browser && this.browser.isConnected()) {
+      return this.browser;
+    }
+
+    if (!this.launching) {
+      this.launching = chromium
+        .launch({
+          headless: true,
+          args: [
+            "--disable-dev-shm-usage",
+            "--disable-background-timer-throttling",
+            "--disable-backgrounding-occluded-windows",
+            "--disable-renderer-backgrounding",
+          ],
+        })
+        .then((browser) => {
+          this.browser = browser;
+          this.scansSinceLaunch = 0;
+          browser.on("disconnected", () => {
+            if (this.browser === browser) {
+              this.browser = null;
+            }
+          });
+          return browser;
+        })
+        .finally(() => {
+          this.launching = null;
+        });
+    }
+
+    return this.launching;
+  }
+
+  async createContext(
+    options: ScanOptions
+  ): Promise<{ browser: Browser; context: BrowserContext; page: Page }> {
+    const browser = await this.getBrowser();
+    const initialColorScheme =
+      options.colorScheme === "dark"
+        ? "dark"
+        : options.colorScheme === "no-preference"
+          ? "no-preference"
+          : "light";
+
+    const context = await browser.newContext({
+      viewport: options.viewport || { width: 1920, height: 1080 },
+      userAgent: options.userAgent,
+      colorScheme: initialColorScheme,
+      reducedMotion: options.reducedMotion || "reduce",
+    });
+
+    this.activeContexts++;
+    this.scansSinceLaunch++;
+
+    // Pre-inject localStorage before navigation so we avoid a full page.reload()
+    if (options.localStorage && Object.keys(options.localStorage).length > 0) {
+      await context.addInitScript((storage) => {
+        try {
+          Object.entries(storage).forEach(([key, value]) => {
+            window.localStorage.setItem(key, value);
+          });
+        } catch {
+          // Ignore opaque origin / storage access errors
+        }
+      }, options.localStorage);
+    }
+
+    const page = await context.newPage();
+    return { browser, context, page };
+  }
+
+  /** @deprecated Use createContext/closeContext for concurrency-safe browser pooling. */
   async createBrowser(
     options: ScanOptions
   ): Promise<{ browser: Browser; context: BrowserContext; page: Page }> {
-    this.browser = await chromium.launch({ headless: true });
-
-    this.context = await this.browser.newContext({
-      colorScheme: options.colorScheme || "dark",
-      reducedMotion: options.reducedMotion || "no-preference",
-    });
-
-    const page = await this.context.newPage();
-
-    // Forward browser console logs to Node.js console for debugging
-    page.on("console", (msg) => {
-      const type = msg.type();
-      const text = msg.text();
-      if (
-        text.includes("Debug:") ||
-        text.includes("violation") ||
-        text.includes("highlight")
-      ) {
-        console.log(`[BROWSER ${type.toUpperCase()}] ${text}`);
-      }
-    });
-
-    return { browser: this.browser, context: this.context, page };
+    return this.createContext(options);
   }
 
   async setupPage(
@@ -39,52 +98,92 @@ export class BrowserManager {
     url: string,
     options: ScanOptions
   ): Promise<void> {
-    const {
-      viewport = { width: 1920, height: 1080 },
-      userAgent,
-      timeout = 60000,
-      waitUntil = "domcontentloaded",
-    } = options;
+    const { timeout = 60000, waitUntil } = options;
 
-    // Set viewport and user agent
-    await page.setViewportSize(viewport);
-    if (userAgent) {
-      await page.setExtraHTTPHeaders({ "User-Agent": userAgent });
-    }
-
-    // Add cookies if provided
     if (options.cookies && options.cookies.length > 0) {
       await context.addCookies(
         options.cookies.map((cookie) => ({
           ...cookie,
-          url: url,
+          url,
         }))
       );
     }
 
-    console.log(`[INFO] Scanning: ${url}`);
-    await page.goto(url, { waitUntil, timeout });
+    logger.info(`Scanning: ${url}`);
 
-    // Set localStorage after page load if provided
-    if (options.localStorage) {
-      await page.evaluate((storage) => {
-        Object.entries(storage).forEach(([key, value]) => {
-          localStorage.setItem(key, value);
+    if (waitUntil && waitUntil !== "domcontentloaded") {
+      await page.goto(url, { waitUntil, timeout });
+    } else {
+      // Fast navigation with bounded load + font settle so fast pages don't stall
+      // and bloated third-party pixels can't hang the scan for the full timeout.
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout });
+      await page
+        .waitForLoadState("load", {
+          timeout: Math.min(timeout, LOAD_STATE_WAIT_CAP_MS),
+        })
+        .catch(() => {
+          logger.debug(`Bounded load wait elapsed for ${url}, proceeding`);
         });
-      }, options.localStorage);
-      // Reload to apply localStorage changes
-      await page.reload({ waitUntil, timeout });
     }
 
-    // Wait for dynamic content to load
-    await page.waitForTimeout(1000);
+    await this.waitForPageSettle(page);
+  }
+
+  private async waitForPageSettle(page: Page): Promise<void> {
+    // Wait for web fonts (bounded) so contrast and layout boxes are accurate.
+    await Promise.race([
+      page
+        .evaluate(() => document.fonts?.ready.then(() => undefined))
+        .catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, FONTS_READY_CAP_MS)),
+    ]);
+
+    // Trigger eager decode / lazy section settlement for tall pages so pw/ph
+    // match the final full-page screenshot height (prevents pin drift).
+    try {
+      await page.evaluate(async (maxSteps) => {
+        const vh = window.innerHeight || 1080;
+        const sh = document.documentElement.scrollHeight;
+        if (sh > vh * 1.2) {
+          const steps = Math.min(maxSteps, Math.ceil(sh / vh));
+          for (let i = 1; i <= steps; i++) {
+            window.scrollTo(0, Math.min(i * vh, sh));
+            await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+          }
+          window.scrollTo(0, 0);
+        }
+        await new Promise((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r(undefined)))
+        );
+      }, LAZY_SCROLL_MAX_STEPS);
+    } catch {
+      // Non-fatal if page navigated or restricted scrolling
+    }
+  }
+
+  async closeContext(context: BrowserContext): Promise<void> {
+    try {
+      await context.close();
+    } finally {
+      this.activeContexts = Math.max(0, this.activeContexts - 1);
+    }
+
+    // Recycle long-lived browser process once idle after N scans to bound RAM
+    if (
+      this.activeContexts === 0 &&
+      this.scansSinceLaunch >= MAX_SCANS_BEFORE_RECYCLE &&
+      this.browser
+    ) {
+      await this.closeBrowser();
+    }
   }
 
   async closeBrowser(): Promise<void> {
-    if (this.browser) {
-      await this.browser.close();
-      this.browser = null;
-      this.context = null;
+    const browser = this.browser;
+    this.browser = null;
+    this.scansSinceLaunch = 0;
+    if (browser) {
+      await browser.close().catch(() => undefined);
     }
   }
 }

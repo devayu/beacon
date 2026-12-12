@@ -23,27 +23,35 @@ function defaultRedisConnection(): RedisConfig {
     enableReadyCheck: false,
   };
 }
+export function createRedisConnection(
+  config: RedisConfig = defaultRedisConnection()
+): Redis {
+  const client = new Redis(config.url, {
+    maxRetriesPerRequest: config.maxRetriesPerRequest,
+    enableReadyCheck: config.enableReadyCheck,
+    lazyConnect: true,
+  });
+
+  client.on("connect", () => {
+    logger.info("Redis connected successfully");
+  });
+
+  client.on("error", (error) => {
+    logger.error("Redis connection error:", error);
+  });
+
+  client.on("close", () => {
+    logger.info("Redis connection closed");
+  });
+
+  return client;
+}
+
 export function getRedisConnection(
   config: RedisConfig = defaultRedisConnection()
 ): Redis {
   if (!redisInstance) {
-    redisInstance = new Redis(config.url, {
-      maxRetriesPerRequest: config.maxRetriesPerRequest,
-      enableReadyCheck: config.enableReadyCheck,
-      lazyConnect: true,
-    });
-
-    redisInstance.on("connect", () => {
-      logger.info("Redis connected successfully");
-    });
-
-    redisInstance.on("error", (error) => {
-      logger.error("Redis connection error:", error);
-    });
-
-    redisInstance.on("close", () => {
-      logger.info("Redis connection closed");
-    });
+    redisInstance = createRedisConnection(config);
   }
 
   return redisInstance;
@@ -55,6 +63,7 @@ export function closeRedisConnection(): void {
     redisInstance = null;
   }
 }
+
 export const setCache = async (key: string, value: unknown, ttl?: number) => {
   const redis = getRedisConnection();
   return ttl
@@ -65,7 +74,26 @@ export const setCache = async (key: string, value: unknown, ttl?: number) => {
 export const getCache = async <T>(key: string): Promise<T | null> => {
   const redis = getRedisConnection();
   const data = await redis.get(key);
-  return data ? JSON.parse(data) : null;
+  if (!data) return null;
+  try {
+    return JSON.parse(data) as T;
+  } catch {
+    return null;
+  }
+};
+
+export const mgetCache = async <T>(keys: string[]): Promise<(T | null)[]> => {
+  if (keys.length === 0) return [];
+  const redis = getRedisConnection();
+  const values = await redis.mget(...keys);
+  return values.map((data) => {
+    if (!data) return null;
+    try {
+      return JSON.parse(data) as T;
+    } catch {
+      return null;
+    }
+  });
 };
 
 export const delCache = async (key: string): Promise<number> => {

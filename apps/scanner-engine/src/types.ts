@@ -9,8 +9,9 @@ export interface ScanOptions {
   userAgent?: string;
   screenshot?: boolean;
   highlightViolations?: boolean;
+  inMemoryScreenshots?: boolean;
   outputDir?: string;
-  colorScheme?: "light" | "dark" | "no-preference";
+  colorScheme?: "light" | "dark" | "both" | "no-preference";
   reducedMotion?: "reduce" | "no-preference";
   cookies?: Array<{
     name: string;
@@ -21,19 +22,41 @@ export interface ScanOptions {
   localStorage?: Record<string, string>;
 }
 
+export interface ElementBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  pw: number;
+  ph: number;
+}
+
+export interface ViolationNode {
+  html: string;
+  target: string[];
+  failureSummary: string;
+  /** Element position in the full-page capture, in CSS pixels. pw/ph are the page size. */
+  box?: ElementBox;
+  /** Theme in which this node failed when dual-theme scanning is enabled. */
+  colorScheme?: "light" | "dark";
+  /** Compact diagnostic check metadata from axe-core (contrast ratios, colors, etc.). */
+  checkData?: Record<string, unknown>;
+}
+
 export interface AccessibilityViolation {
   id: string;
   impact: "minor" | "moderate" | "serious" | "critical";
   description: string;
   help: string;
   helpUrl: string;
-  nodes: Array<{
-    html: string;
-    target: string[];
-    failureSummary: string;
-    /** Element position in the full-page capture, in CSS pixels. pw/ph are the page size. */
-    box?: { x: number; y: number; w: number; h: number; pw: number; ph: number };
-  }>;
+  tags?: string[];
+  nodes: ViolationNode[];
+}
+
+export interface ScreenshotAsset {
+  path?: string;
+  name: string;
+  buffer?: Buffer;
 }
 
 export interface ScanResult {
@@ -47,16 +70,12 @@ export interface ScanResult {
   testEnvironment: {
     userAgent: string;
     viewport: { width: number; height: number };
+    pageTitle?: string;
+    colorSchemesTested?: Array<"light" | "dark">;
   };
   screenshotPaths?: {
-    original?: {
-      path: string;
-      name: string;
-    };
-    violations?: {
-      path: string;
-      name: string;
-    };
+    original?: ScreenshotAsset;
+    violations?: ScreenshotAsset;
   };
 }
 

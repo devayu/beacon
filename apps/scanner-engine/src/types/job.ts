@@ -30,6 +30,7 @@ export interface JobProgress {
     | "PROCESSING_SCREENSHOTS"
     | "SCAN_COMPLETE"
     | "AI_QUEUED"
+    | "COMPLETED"
     | "FAILED";
   progress: number;
   message?: string;

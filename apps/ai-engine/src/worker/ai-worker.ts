@@ -1,16 +1,19 @@
 import { Job, Worker } from "bullmq";
-import { getRedisConnection, Redis, setCache } from "@beacon/redis";
+import { createRedisConnection, Redis, setCache } from "@beacon/redis";
 import { logger } from "@beacon/logger";
 import { getPriorityScorer } from "../services/priority-scorer";
 import { config } from "../config";
-import { AccessibilityViolation, prisma } from "@beacon/db";
+import { AccessibilityViolation, Prisma, prisma } from "@beacon/db";
+import { ViolationContext } from "../types";
 
 interface AIJobData {
   scanJobId: string;
-  violations: AccessibilityViolation[];
+  violations?: AccessibilityViolation[];
   url: string;
   statusId?: string;
   jobDbId: string;
+  context?: ViolationContext;
+  tagsByRule?: Record<string, string[]>;
 }
 
 interface AIJobResult {
@@ -27,23 +30,26 @@ interface AIJobResult {
 export class AIWorker {
   private worker: Worker<AIJobData, AIJobResult>;
   private scorer: ReturnType<typeof getPriorityScorer>;
-  private redisConnection: Redis;
+  private workerConnection: Redis;
 
   constructor() {
     this.scorer = getPriorityScorer();
-    this.redisConnection = getRedisConnection(config.redis);
+    // Dedicated Redis connection for BullMQ's blocking worker commands
+    this.workerConnection = createRedisConnection(config.redis);
 
     this.worker = new Worker<AIJobData, AIJobResult>(
       config.redis.queueId,
       this.processJob.bind(this),
       {
-        connection: this.redisConnection,
+        connection: this.workerConnection,
         concurrency: config.worker.concurrency,
       }
     );
 
     this.setupEventListeners();
-    logger.info("AI worker started and listening...");
+    logger.info(
+      `AI worker started and listening (concurrency=${config.worker.concurrency})...`
+    );
   }
 
   private setupEventListeners(): void {
@@ -79,6 +85,53 @@ export class AIWorker {
     }
   }
 
+  private async resolveContext(
+    jobData: AIJobData
+  ): Promise<ViolationContext> {
+    const baseContext: ViolationContext = {
+      url: jobData.url,
+      complianceLevel: "AA",
+      ...jobData.context,
+    };
+
+    if (jobData.tagsByRule) {
+      baseContext.tagsByRule = jobData.tagsByRule;
+    }
+
+    // Backfill page metadata / tagsByRule from ScanJob.result if not present on the queue payload
+    if (!baseContext.tagsByRule || !baseContext.pageTitle) {
+      const scanJob = await prisma.scanJob.findUnique({
+        where: { id: jobData.jobDbId },
+        select: { result: true },
+      });
+      const resultObj = scanJob?.result as
+        | {
+            tagsByRule?: Record<string, string[]>;
+            testEnvironment?: {
+              pageTitle?: string;
+              viewport?: { width: number; height: number };
+              userAgent?: string;
+              colorSchemesTested?: Array<"light" | "dark">;
+            };
+          }
+        | null
+        | undefined;
+
+      if (resultObj?.tagsByRule && !baseContext.tagsByRule) {
+        baseContext.tagsByRule = resultObj.tagsByRule;
+      }
+      if (resultObj?.testEnvironment) {
+        baseContext.pageTitle ??= resultObj.testEnvironment.pageTitle;
+        baseContext.viewport ??= resultObj.testEnvironment.viewport;
+        baseContext.userAgent ??= resultObj.testEnvironment.userAgent;
+        baseContext.colorSchemesTested ??=
+          resultObj.testEnvironment.colorSchemesTested;
+      }
+    }
+
+    return baseContext;
+  }
+
   private async processJob(
     job: Job<AIJobData, AIJobResult>
   ): Promise<AIJobResult> {
@@ -88,30 +141,35 @@ export class AIWorker {
     logger.info(`Processing AI job ${job.id} for scan job ${scanJobId}`);
 
     try {
-      if (statusId) {
-        await this.updateScanJobProgress(
-          statusId,
-          "AI_PROCESSING",
-          80,
-          this.scorer.usesAI
-            ? "Analyzing violations with AI..."
-            : "Estimating priorities locally..."
-        );
-      }
+      const [, violations, context] = await Promise.all([
+        statusId
+          ? this.updateScanJobProgress(
+              statusId,
+              "AI_PROCESSING",
+              80,
+              this.scorer.usesAI
+                ? "Analyzing violations with AI..."
+                : "Estimating priorities locally..."
+            )
+          : Promise.resolve(),
+        prisma.accessibilityViolation.findMany({
+          where: { scanJobId: jobDbId },
+        }),
+        this.resolveContext(job.data),
+      ]);
 
-      const violations = await prisma.accessibilityViolation.findMany({
-        where: {
-          scanJobId: jobDbId,
-        },
-      });
-      const priorityScores = await this.scorer.createPriorityScore(violations);
+      const priorityScores = await this.scorer.createPriorityScore(
+        violations,
+        context
+      );
 
       await prisma.$transaction(async (tx) => {
-        // Create explanations in batch if any violations have explanations
+        // Persist newly generated AI explanations keyed by axe ruleId
         const explanationsToCreate = priorityScores.violations
           .filter(
             (v) =>
               v.detailedExplanation &&
+              !v.detailedExplanation.endsWith("Priority estimated locally.") &&
               v.technicalRecommendation &&
               v.explanation &&
               v.ruleId
@@ -130,19 +188,45 @@ export class AIWorker {
           });
         }
 
-        for (const score of priorityScores.violations) {
-          await tx.accessibilityViolation.update({
-            where: { id: score.id, scanJobId: jobDbId },
-            data: { priorityScore: score.totalScore, priority: score.priority },
-          });
+        // Single bulk parameterized UPDATE instead of N sequential updates
+        if (priorityScores.violations.length > 0) {
+          const rows = priorityScores.violations.map(
+            (score) =>
+              Prisma.sql`(${score.id}, ${score.totalScore}::int, ${score.priority}::"PriorityLevel")`
+          );
+          await tx.$executeRaw`
+            UPDATE "accessibility_violation" AS av
+            SET "priorityScore" = v.score, "priority" = v.priority
+            FROM (VALUES ${Prisma.join(rows)}) AS v(id, score, priority)
+            WHERE av."id" = v.id AND av."scanJobId" = ${jobDbId}
+          `;
         }
+
+        // Persist ScanJob.priority (summary, recommendations, and factor breakdowns)
+        // alongside transformedResult so no AI-generated scoring data is discarded.
+        const factorsByRule = Object.fromEntries(
+          priorityScores.violations.map((v) => [
+            v.ruleId,
+            {
+              totalScore: v.totalScore,
+              priority: v.priority,
+              recommendation: v.recommendation,
+              factors: v.factors,
+            },
+          ])
+        );
 
         await tx.scanJob.update({
           where: { id: jobDbId },
           data: {
+            priority: {
+              summary: priorityScores.summary,
+              recommendations: priorityScores.recommendations,
+              factorsByRule,
+            } as any,
             transformedResult: (priorityScores.transformedResult ?? []).map(
               (v) => ({ ...v })
-            ),
+            ) as any,
             status: "COMPLETED",
             completedAt: new Date(),
           },
@@ -166,22 +250,37 @@ export class AIWorker {
         metadata: {
           processingTime,
           timestamp: new Date().toISOString(),
-          workerVersion: "1.0.0",
+          workerVersion: "1.1.0",
         },
       };
     } catch (error) {
-      await prisma.scanJob
-        .update({
-          where: { id: job.data.jobDbId },
-          data: { status: "FAILED", error: "Job processing failed" },
-        })
-        .catch((err) => logger.error("Could not save job failure", err));
-      if (statusId) {
-        await this.updateScanJobProgress(
-          statusId,
-          "FAILED",
-          0,
-          "Priority scoring failed. Check the worker logs."
+      const maxAttempts = job.opts.attempts ?? 1;
+      const isFinalAttempt = job.attemptsMade + 1 >= maxAttempts;
+
+      if (isFinalAttempt) {
+        await prisma.scanJob
+          .update({
+            where: { id: job.data.jobDbId },
+            data: {
+              status: "FAILED",
+              error:
+                error instanceof Error
+                  ? error.message.slice(0, 500)
+                  : "Job processing failed",
+            },
+          })
+          .catch((err) => logger.error("Could not save job failure", err));
+        if (statusId) {
+          await this.updateScanJobProgress(
+            statusId,
+            "FAILED",
+            0,
+            "Priority scoring failed. Check the worker logs."
+          );
+        }
+      } else {
+        logger.warn(
+          `AI job ${job.id} attempt ${job.attemptsMade + 1}/${maxAttempts} failed, retrying...`
         );
       }
 
@@ -192,6 +291,7 @@ export class AIWorker {
   async close(): Promise<void> {
     logger.info("Closing AI worker...");
     await this.worker.close();
+    this.workerConnection.disconnect();
   }
 
   getWorker(): Worker<AIJobData, AIJobResult> {
