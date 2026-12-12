@@ -1,19 +1,31 @@
+import { getRegisteredRoutes } from "@/app/dal/routes/get-routes";
 import { getLastRuns } from "@/app/dal/overview/get-last-runs";
-import Overview from "@/components/overview/overview-client";
-import { isActionError } from "@/lib/error";
-import { redirect } from "next/navigation";
+import { RouteLens } from "@/components/lens/route-lens";
+import { notFound } from "next/navigation";
 
-export default async function OverviewPage({
-  params,
-}: {
+type Props = {
   params: Promise<{ routeId: string }>;
-}) {
+  searchParams: Promise<{ run?: string; issue?: string }>;
+};
+async function findRoute(params: Props["params"]) {
   const { routeId } = await params;
-  const lastRuns = await getLastRuns(routeId);
-
-  if (isActionError(lastRuns)) {
-    redirect("/dashboard");
-  }
-
-  return <Overview lastRuns={lastRuns} />;
+  return (await getRegisteredRoutes()).find((route) => route.id === routeId);
+}
+export async function generateMetadata({ params }: Props) {
+  return { title: (await findRoute(params))?.name ?? "Route" };
+}
+export default async function RoutePage({ params, searchParams }: Props) {
+  const route = await findRoute(params);
+  if (!route) notFound();
+  const { run, issue } = await searchParams;
+  const history = await getLastRuns(route.id, run);
+  if (run && history.report?.id !== run) notFound();
+  return (
+    <RouteLens
+      key={(history.report?.id ?? "none") + (issue ?? "")}
+      route={route}
+      history={history}
+      issueId={issue}
+    />
+  );
 }

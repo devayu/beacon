@@ -13,25 +13,32 @@ import { logger } from "@beacon/logger";
 import { AccessibilityViolation } from "@beacon/db";
 import { config as envConfig } from "../config";
 export class PriorityScorer {
-  private openai: OpenAI;
-  private genai: GoogleGenAI;
+  private openai?: OpenAI;
+  private genai?: GoogleGenAI;
   private config: AIProviderConfig;
 
   constructor(config: Partial<AIProviderConfig> = {}) {
+    const provider =
+      config.provider ?? (envConfig.model.gemini ? "gemini" : "openai");
     this.config = {
-      provider: "gemini",
-      model: "gemini-2.5-flash",
+      provider,
+      model: provider === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini",
       temperature: 0,
       maxTokens: 4000,
       ...config,
     };
 
-    this.openai = new OpenAI({
-      apiKey: envConfig.model.openai,
-    });
-    this.genai = new GoogleGenAI({
-      apiKey: envConfig.model.gemini,
-    });
+    if (provider === "gemini" && envConfig.model.gemini) {
+      this.genai = new GoogleGenAI({ apiKey: envConfig.model.gemini });
+    } else if (provider === "openai" && envConfig.model.openai) {
+      this.openai = new OpenAI({ apiKey: envConfig.model.openai });
+    } else {
+      logger.info("No AI key configured, using local axe priority estimates");
+    }
+  }
+
+  get usesAI() {
+    return Boolean(this.genai || this.openai);
   }
 
   async createPriorityScore(
@@ -40,6 +47,11 @@ export class PriorityScorer {
   ): Promise<BatchPriorityResult> {
     if (!violations || violations.length === 0) {
       return this.createEmptyResult();
+    }
+    if (!this.usesAI) {
+      return this.createBatchResult(
+        violations.map((v) => this.createDefaultScore(v))
+      );
     }
 
     try {
@@ -90,7 +102,7 @@ export class PriorityScorer {
   }
 
   private async callGemini(prompt: string): Promise<string | undefined> {
-    const res = await this.genai.models.generateContent({
+    const res = await this.genai!.models.generateContent({
       model: this.config.model,
       contents: [
         {
@@ -107,7 +119,7 @@ export class PriorityScorer {
   }
 
   private async callOpenAI(prompt: string): Promise<string> {
-    const response = await this.openai.chat.completions.create({
+    const response = await this.openai!.chat.completions.create({
       model: this.config.model,
       messages: [
         { role: "system", content: getSystemPrompt() },
@@ -225,16 +237,16 @@ export class PriorityScorer {
       ruleId: violation.ruleId,
       factors,
       totalScore,
-      recommendation: `Fix the ${violation.id} issue`,
-      explanation: "This affects users with disabilities",
-      detailedExplanation: "This issue creates barriers for some users",
+      recommendation: violation.help,
+      explanation: violation.description,
+      detailedExplanation: `${violation.impact} impact across ${violation.nodes.length} element(s). Priority estimated locally.`,
       technicalRecommendation: violation.help,
       priority: this.determinePriority(totalScore),
     };
   }
 
   private getDefaultImpactScore(impact: string): number {
-    switch (impact) {
+    switch (impact.toLowerCase()) {
       case "critical":
         return 10;
       case "serious":
@@ -301,7 +313,7 @@ export class PriorityScorer {
         .slice(0, 5)
         .map((v) => v.recommendation),
       longTerm: sortedViolations
-        .filter((v) => ["Medium", "Low"].includes(v.priority))
+        .filter((v) => ["MEDIUM", "LOW"].includes(v.priority))
         .slice(0, 3)
         .map((v) => v.recommendation),
     };

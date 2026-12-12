@@ -31,6 +31,8 @@ export interface AccessibilityViolation {
     html: string;
     target: string[];
     failureSummary: string;
+    /** Element position in the full-page capture, in CSS pixels. pw/ph are the page size. */
+    box?: { x: number; y: number; w: number; h: number; pw: number; ph: number };
   }>;
 }
 

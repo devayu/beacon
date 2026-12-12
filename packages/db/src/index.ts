@@ -1,5 +1,4 @@
 import { PrismaClient } from "../generated/prisma";
-import { logger } from "@beacon/logger";
 
 declare global {
   var __prisma: PrismaClient | undefined;
@@ -12,7 +11,7 @@ if (process.env.NODE_ENV === "production") {
 } else {
   if (!global.__prisma) {
     global.__prisma = new PrismaClient({
-      log: ["query", "info", "warn", "error"],
+      log: ["warn", "error"],
     });
   }
   prisma = global.__prisma;

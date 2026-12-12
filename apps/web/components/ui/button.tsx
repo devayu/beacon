@@ -4,29 +4,32 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+/*
+ * Lens buttons. One `default` (vapor) button per view: the main action.
+ * Everything else is `secondary` (raised dark) or `ghost`.
+ * Depth comes from --lift; no outlines, no coloured fills.
+ */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-xs font-medium transition-all disabled:pointer-events-none disabled:opacity-70 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive uppercase tracking-wider",
+  "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[11px] font-sans text-[13.5px] font-semibold transition-[transform,box-shadow,background-color,color] duration-150 ease-[var(--ease-out)] disabled:pointer-events-none disabled:opacity-60 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none active:scale-[0.97]",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 hover:border-accent-foreground",
-        destructive:
-          "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
-        outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
+          "bg-[linear-gradient(180deg,#f4f5f6,#cfd2d6)] text-[#0b0c10] shadow-[inset_0_1px_0_#fff,0_1px_2px_rgb(0_0_0/60%),0_8px_18px_-8px_rgb(0_0_0/80%)] hover:-translate-y-px",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
-        ghost:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
-        link: "text-primary underline-offset-4 hover:underline",
-        success:
-          "bg-accent-green shadow-xs hover:bg-accent-green/90 text-secondary",
+          "[background-image:var(--raised-fill)] hover:[background-image:var(--selected-fill)] text-ink shadow-[var(--lift)] hover:-translate-y-px",
+        outline:
+          "[background-image:var(--raised-fill)] hover:[background-image:var(--selected-fill)] text-ink shadow-[var(--lift)] hover:-translate-y-px",
+        ghost: "text-ink-3 hover:bg-surface-3 hover:text-ink",
+        destructive:
+          "bg-surface-3 text-critical shadow-[var(--lift)] hover:bg-surface-4",
+        link: "text-ink-3 underline-offset-4 hover:text-ink hover:underline",
+        success: "bg-surface-3 text-ok shadow-[var(--lift)]",
       },
       size: {
-        default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        sm: "h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        default: "h-[38px] px-4",
+        sm: "h-8 px-3 text-[13px]",
+        lg: "h-11 px-5 text-[15px]",
         icon: "size-9",
       },
     },
@@ -34,7 +37,7 @@ const buttonVariants = cva(
       variant: "default",
       size: "default",
     },
-  }
+  },
 );
 
 export type ButtonVariants = VariantProps<typeof buttonVariants>;
@@ -53,6 +56,7 @@ function Button({
   return (
     <Comp
       data-slot="button"
+      data-beacon-button=""
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

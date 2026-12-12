@@ -83,7 +83,7 @@ export class AIWorker {
     job: Job<AIJobData, AIJobResult>
   ): Promise<AIJobResult> {
     const startTime = Date.now();
-    const { scanJobId, url, statusId, jobDbId } = job.data;
+    const { scanJobId, statusId, jobDbId } = job.data;
 
     logger.info(`Processing AI job ${job.id} for scan job ${scanJobId}`);
 
@@ -93,7 +93,9 @@ export class AIWorker {
           statusId,
           "AI_PROCESSING",
           80,
-          "Analyzing violations with AI..."
+          this.scorer.usesAI
+            ? "Analyzing violations with AI..."
+            : "Estimating priorities locally..."
         );
       }
 
@@ -105,15 +107,6 @@ export class AIWorker {
       const priorityScores = await this.scorer.createPriorityScore(violations);
 
       await prisma.$transaction(async (tx) => {
-        // Validate data before processing
-        if (
-          !priorityScores.violations ||
-          priorityScores.violations.length === 0
-        ) {
-          logger.warn("No violations to process in priority scores");
-          return;
-        }
-
         // Create explanations in batch if any violations have explanations
         const explanationsToCreate = priorityScores.violations
           .filter(
@@ -130,75 +123,30 @@ export class AIWorker {
             issueCode: v.ruleId,
           }));
 
-        if (explanationsToCreate.length > 0) {
-          try {
-            await tx.explanation.createMany({
-              data: explanationsToCreate,
-              skipDuplicates: true,
-            });
-            logger.info(`Created ${explanationsToCreate.length} explanations`);
-          } catch (error) {
-            logger.error("Failed to create explanations:", error);
-            // Don't throw here as explanations are supplementary
-          }
+        if (this.scorer.usesAI && explanationsToCreate.length > 0) {
+          await tx.explanation.createMany({
+            data: explanationsToCreate,
+            skipDuplicates: true,
+          });
         }
 
-        // Update violations in batch using updateMany for better performance
-        const violationUpdates = priorityScores.violations.map((v) => ({
-          id: v.id,
-          priorityScore: v.totalScore,
-        }));
-
-        // Process updates in batches to avoid query size limits
-        const batchSize = 100;
-        for (let i = 0; i < violationUpdates.length; i += batchSize) {
-          const batch = violationUpdates.slice(i, i + batchSize);
-
-          // Use Promise.all for parallel execution within each batch
-          await Promise.all(
-            batch.map(async (update) => {
-              try {
-                await tx.accessibilityViolation.update({
-                  where: {
-                    id: update.id,
-                    scanJobId: job.data.jobDbId,
-                  },
-                  data: {
-                    priorityScore: update.priorityScore,
-                  },
-                });
-              } catch (error) {
-                logger.error(`Failed to update violation ${update.id}:`, error);
-                // Continue with other updates even if one fails
-              }
-            })
-          );
+        for (const score of priorityScores.violations) {
+          await tx.accessibilityViolation.update({
+            where: { id: score.id, scanJobId: jobDbId },
+            data: { priorityScore: score.totalScore, priority: score.priority },
+          });
         }
 
-        // Update ScanJob with transformed result
-        if (priorityScores.transformedResult) {
-          try {
-            await tx.scanJob.update({
-              where: {
-                id: jobDbId,
-              },
-              data: {
-                transformedResult: priorityScores.transformedResult as any,
-                status: "COMPLETED",
-              },
-            });
-            logger.info(
-              `Saved transformed result for ${priorityScores.transformedResult.length} violations`
-            );
-          } catch (error) {
-            logger.error("Failed to save transformed result:", error);
-            // Don't throw here as this is supplementary data
-          }
-        }
-
-        logger.info(
-          `Updated priority scores for ${violationUpdates.length} violations`
-        );
+        await tx.scanJob.update({
+          where: { id: jobDbId },
+          data: {
+            transformedResult: (priorityScores.transformedResult ?? []).map(
+              (v) => ({ ...v })
+            ),
+            status: "COMPLETED",
+            completedAt: new Date(),
+          },
+        });
       });
 
       if (statusId) {
@@ -222,30 +170,22 @@ export class AIWorker {
         },
       };
     } catch (error) {
+      await prisma.scanJob
+        .update({
+          where: { id: job.data.jobDbId },
+          data: { status: "FAILED", error: "Job processing failed" },
+        })
+        .catch((err) => logger.error("Could not save job failure", err));
       if (statusId) {
         await this.updateScanJobProgress(
           statusId,
-          "failed",
+          "FAILED",
           0,
-          `AI analysis failed: ${error instanceof Error ? error.message : "Unknown error"}`
+          "Priority scoring failed. Check the worker logs."
         );
       }
 
-      const processingTime = Date.now() - startTime;
-
-      return {
-        success: false,
-        error: {
-          message: error instanceof Error ? error.message : "Unknown error",
-          stack: error instanceof Error ? error.stack : undefined,
-          code: (error as any)?.code,
-        },
-        metadata: {
-          processingTime,
-          timestamp: new Date().toISOString(),
-          workerVersion: "1.0.0",
-        },
-      };
+      throw error;
     }
   }
 

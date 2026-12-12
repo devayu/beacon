@@ -6,7 +6,9 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "check-types": "turbo run check-types",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "setup:local": "node scripts/setup-local.mjs",
+    "smoke": "pnpm --filter scanner-engine exec node smoke.mjs"
   },
   "devDependencies": {
     "prettier": "^3.6.0",
@@ -14,7 +16,7 @@
     "turbo": "^2.5.6"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "packageManager": "pnpm@9.0.0"
 }

@@ -1,137 +1,89 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "ui": "tui",
+  "ui": "stream",
   "globalEnv": ["NODE_ENV"],
   "tasks": {
     "db:generate": {
-      "inputs": [".env*"],
-      "outputs": ["packages/db/generated/prisma/**"],
-      "env": ["DATABASE_URL"]
+      "inputs": ["prisma/schema.prisma", "package.json"],
+      "outputs": ["generated/prisma/**"]
     },
     "build": {
-      "dependsOn": ["^db:generate", "^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["build/**", "dist/**", ".next/**", "!.next/cache/**"],
-      "env": [
-        "DATABASE_URL",
-        "UPSTASH_REDIS_URL",
-        "UPSTASH_REDIS_REST_URL",
-        "UPSTASH_REDIS_REST_TOKEN",
-        "REDIS_QUEUE_ID",
-        "REDIS_AI_QUEUE_ID",
-        "REDIS_SCAN_QUEUE_ID",
-        "GEMINI_API_KEY",
-        "OPENAI_API_KEY",
-        "BETTER_AUTH_SECRET",
-        "BETTER_AUTH_URL",
-        "SUPABASE_URL",
-        "UPLOADTHING_TOKEN"
-      ]
-    },
-    "ai-engine#build": {
-      "dependsOn": [
-        "@beacon/db#build",
-        "@beacon/logger#build",
-        "@beacon/redis#build"
-      ],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["build/**"],
-      "env": [
-        "DATABASE_URL",
-        "UPSTASH_REDIS_URL",
-        "GEMINI_API_KEY",
-        "OPENAI_API_KEY",
-        "REDIS_QUEUE_ID"
-      ]
-    },
-    "scanner-engine#build": {
-      "dependsOn": [
-        "@beacon/db#build",
-        "@beacon/logger#build",
-        "@beacon/redis#build"
-      ],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["build/**"],
-      "env": [
-        "DATABASE_URL",
-        "UPSTASH_REDIS_URL",
-        "UPLOADTHING_TOKEN",
-        "REDIS_QUEUE_ID",
-        "REDIS_AI_QUEUE_ID"
-      ]
+      "dependsOn": ["^build"],
+      "outputs": ["build/**", "dist/**", ".next/**", "!.next/cache/**"]
     },
     "web#build": {
-      "dependsOn": [
-        "@beacon/db#build",
-        "@beacon/logger#build",
-        "@beacon/redis#build"
-      ],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**"],
-      "env": [
+      "env": ["BETTER_AUTH_URL"],
+      "passThroughEnv": [
         "DATABASE_URL",
-        "UPSTASH_REDIS_URL",
         "BETTER_AUTH_SECRET",
-        "BETTER_AUTH_URL",
+        "UPSTASH_REDIS_URL",
         "REDIS_SCAN_QUEUE_ID"
       ]
     },
     "@beacon/db#build": {
-      "dependsOn": ["@beacon/db#db:generate", "@beacon/logger#build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["build/**"],
-      "env": ["DATABASE_URL"]
-    },
-    "@beacon/logger#build": {
-      "inputs": ["$TURBO_DEFAULT$"],
+      "dependsOn": ["db:generate", "^build"],
       "outputs": ["build/**"]
-    },
-    "@beacon/redis#build": {
-      "dependsOn": ["@beacon/logger#build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["build/**"],
-      "env": ["UPSTASH_REDIS_URL"]
     },
     "lint": {
       "dependsOn": ["^lint"]
     },
     "check-types": {
-      "dependsOn": ["^check-types"]
+      "dependsOn": ["^build"]
     },
-    "dev": {
-      "cache": false,
-      "persistent": true,
-      "env": [
-        "DATABASE_URL",
-        "UPSTASH_REDIS_URL",
-        "UPSTASH_REDIS_REST_URL",
-        "UPSTASH_REDIS_REST_TOKEN",
-        "REDIS_QUEUE_ID",
-        "REDIS_AI_QUEUE_ID",
-        "REDIS_SCAN_QUEUE_ID",
-        "GEMINI_API_KEY",
-        "OPENAI_API_KEY",
-        "BETTER_AUTH_SECRET",
-        "BETTER_AUTH_URL",
-        "SUPABASE_URL",
-        "UPLOADTHING_TOKEN"
-      ]
+    "@beacon/db#check-types": {
+      "dependsOn": ["db:generate", "^build"]
     },
     "start": {
       "cache": false,
       "persistent": true,
-      "env": [
+      "passThroughEnv": [
         "DATABASE_URL",
         "UPSTASH_REDIS_URL",
-        "REDIS_QUEUE_ID",
         "REDIS_AI_QUEUE_ID",
         "REDIS_SCAN_QUEUE_ID",
         "GEMINI_API_KEY",
         "OPENAI_API_KEY",
         "BETTER_AUTH_SECRET",
         "BETTER_AUTH_URL",
-        "SUPABASE_URL",
         "UPLOADTHING_TOKEN"
+      ]
+    },
+    "web#dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "UPSTASH_REDIS_URL",
+        "REDIS_SCAN_QUEUE_ID",
+        "BETTER_AUTH_SECRET",
+        "BETTER_AUTH_URL"
+      ]
+    },
+    "scanner-engine#dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "UPSTASH_REDIS_URL",
+        "REDIS_SCAN_QUEUE_ID",
+        "REDIS_AI_QUEUE_ID",
+        "UPLOADTHING_TOKEN"
+      ]
+    },
+    "ai-engine#dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "UPSTASH_REDIS_URL",
+        "REDIS_AI_QUEUE_ID",
+        "GEMINI_API_KEY",
+        "OPENAI_API_KEY"
       ]
     }
   }

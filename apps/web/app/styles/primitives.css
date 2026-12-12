@@ -1,0 +1,308 @@
+/*
+ * Lens primitives. Small, reusable classes that every screen composes.
+ * React wrappers live in components/lens/*. See DESIGN.md for usage.
+ */
+
+/* Severity: set --c from data-sev so any child can use var(--c). */
+[data-sev] {
+  --c: var(--ink-3);
+}
+[data-sev="CRITICAL"] {
+  --c: var(--sev-critical);
+}
+[data-sev="SERIOUS"] {
+  --c: var(--sev-serious);
+}
+[data-sev="MODERATE"] {
+  --c: var(--sev-moderate);
+}
+[data-sev="MINOR"] {
+  --c: var(--sev-minor);
+}
+[data-sev="OK"] {
+  --c: var(--ok);
+}
+
+.sev-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--c);
+}
+.sev-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 10px 0 9px;
+  border-radius: 999px;
+  background: var(--surface-1);
+  box-shadow: var(--well);
+  color: var(--c);
+  font: 600 11.5px var(--font-code);
+  font-stretch: var(--mono-stretch);
+  white-space: nowrap;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--ink-3);
+  font: 500 11.5px var(--font-code);
+  font-stretch: var(--mono-stretch);
+  white-space: nowrap;
+}
+.mono {
+  font-family: var(--font-code);
+  font-stretch: var(--mono-stretch);
+  font-size: 11.5px;
+  letter-spacing: 0;
+}
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--r-xs);
+  background: var(--surface-4);
+  color: var(--ink);
+  font: 500 11.5px var(--font-code);
+  font-stretch: var(--mono-stretch);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 50%);
+}
+
+/* Surfaces */
+.surface {
+  background: var(--card-fill);
+  border-radius: var(--r-xl);
+  box-shadow: var(--lift);
+}
+.surface-raised {
+  background: var(--raised-fill);
+  border-radius: var(--r-md);
+  box-shadow: var(--lift);
+}
+.surface-group {
+  background: linear-gradient(180deg, #191c23, #15181e);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+.well {
+  background: #08090c;
+  border-radius: var(--r-md);
+  box-shadow: var(--well);
+}
+.canvas-texture {
+  background: var(--top-light), var(--dots),
+    linear-gradient(180deg, var(--surface-1), var(--base));
+}
+
+/* Segmented control (see components/lens/segmented.tsx) */
+.segmented {
+  position: relative;
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: #0a0b0f;
+  box-shadow: var(--well);
+}
+.segmented button {
+  position: relative;
+  z-index: 1;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  color: var(--ink-3);
+  font-size: 13px;
+  white-space: nowrap;
+  transition: color var(--dur-fast);
+}
+.segmented button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.segmented-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  border-radius: var(--r-sm);
+  background: var(--raised-fill);
+  box-shadow: var(--lift);
+  transition:
+    left var(--dur-move) var(--ease-out),
+    width var(--dur-move) var(--ease-out);
+}
+
+/* Filter chip for severities: neutral fill, colour only on dot and count. */
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-3);
+  box-shadow: var(--lift-sm);
+  font-size: 13px;
+  color: var(--ink-2);
+  transition:
+    opacity var(--dur-fast),
+    transform var(--dur-press) var(--ease-out);
+}
+.filter-chip b {
+  font: 600 11.5px var(--font-code);
+  font-stretch: var(--mono-stretch);
+  color: var(--c);
+}
+.filter-chip[aria-pressed="false"] {
+  opacity: 0.5;
+}
+.filter-chip:active {
+  transform: scale(0.95);
+}
+
+/* Spinner for running scans */
+.spinner {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--surface-5);
+  border-top-color: var(--sev-minor);
+  animation: lens-rotate 0.8s linear infinite;
+}
+@keyframes lens-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lens-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+@keyframes lens-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes lens-sweep {
+  0% {
+    top: -40%;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+/* Pins and spotlight (rendered by components/lens/route-lens.tsx) */
+.lens-pin {
+  position: absolute;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--on-sev);
+  font: 700 11.5px/24px var(--font-code);
+  font-stretch: var(--mono-stretch);
+  text-align: center;
+  box-shadow:
+    0 0 0 3px rgb(6 7 9 / 90%),
+    0 6px 14px rgb(0 0 0 / 45%);
+  transition:
+    transform var(--dur-move) var(--ease-out),
+    opacity var(--dur-fast);
+  animation: lens-pop var(--dur-move) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@keyframes lens-pop {
+  from {
+    transform: scale(0);
+  }
+}
+.lens-pin:hover {
+  transform: scale(1.15);
+}
+.lens-pin[aria-current="true"] {
+  z-index: 3;
+  transform: scale(1.22);
+  box-shadow:
+    0 0 0 3px var(--void),
+    0 0 0 5px var(--vapor),
+    0 8px 18px rgb(0 0 0 / 50%);
+}
+.lens-pin[aria-current="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--c);
+  animation: lens-ping 1.8s var(--ease-out) infinite;
+}
+.lens-spot {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 0 0 6px color-mix(in oklab, var(--c) 22%, transparent),
+    0 0 0 100vmax rgb(6 7 9 / 42%);
+  transition:
+    left var(--dur-glide) var(--ease-out),
+    top var(--dur-glide) var(--ease-out),
+    width var(--dur-glide) var(--ease-out),
+    height var(--dur-glide) var(--ease-out);
+}
+.lens-sweep {
+  position: absolute;
+  inset-inline: 0;
+  height: 38%;
+  top: -40%;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgb(126 166 255 / 10%) 70%,
+    rgb(200 215 255 / 55%) 99%,
+    transparent
+  );
+  animation: lens-sweep 1.6s var(--ease-out) infinite;
+}
+.rise {
+  animation: lens-rise var(--dur-move) var(--ease-out) both;
+}
+
+/* Brand mark: a lens with a light catch */
+.lens-mark {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 64% 36%, var(--void) 0 21%, transparent 23%),
+    linear-gradient(180deg, var(--vapor), #7b8089);
+  box-shadow:
+    0 0 0 3px rgb(230 231 233 / 6%),
+    0 2px 6px rgb(0 0 0 / 60%);
+}

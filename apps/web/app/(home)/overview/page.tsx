@@ -1,3 +1,5 @@
-export default async function OverviewPage() {
-  return <h1>hellow from overview</h1>;
+import { redirect } from "next/navigation";
+
+export default function OverviewPage() {
+  redirect("/routes");
 }

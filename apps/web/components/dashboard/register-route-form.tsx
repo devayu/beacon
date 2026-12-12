@@ -1,4 +1,5 @@
 "use client";
+import { Plus } from "lucide-react";
 import { registerRoute } from "@/app/actions/route/register-route";
 import {
   Dialog,
@@ -26,7 +27,7 @@ import {
   FormMessage,
   FormDescription,
 } from "@/components/ui/form";
-import IconButton from "@/components/ui/icon-button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isActionError } from "@/lib/error";
 import {
@@ -51,7 +52,13 @@ const WEBSITE_TYPES = [
   { value: "other", label: "Other" },
 ];
 
-const RegisterRouteForm = () => {
+const RegisterRouteForm = ({
+  secondary = false,
+  compact = false,
+}: {
+  secondary?: boolean;
+  compact?: boolean;
+}) => {
   const [isLoading, startTransition] = useTransition();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -66,14 +73,17 @@ const RegisterRouteForm = () => {
 
   async function handleSubmit(formdata: RegisterRouteFormValues) {
     startTransition(async () => {
-      const data = await registerRoute(formdata);
+      const data = await registerRoute(formdata).catch(() => ({
+        error:
+          "Could not add the page. Check your connection and try again.",
+      }));
       if (isActionError(data)) {
         form.setError("root", {
           type: "manual",
           message: data.error,
         });
       } else {
-        setIsOpen(false);
+        handleOpenChange(false);
       }
     });
   }
@@ -90,19 +100,30 @@ const RegisterRouteForm = () => {
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <IconButton className="min-w-[100px]" variant="destructive">
-          Register
-        </IconButton>
+        {compact ? (
+          <button className="icon-action" aria-label="Add page" title="Add page">
+            <Plus />
+          </button>
+        ) : secondary ? (
+          <Button variant="secondary">
+            <Plus /> Add page
+          </Button>
+        ) : (
+          <Button>
+            <Plus /> Add page
+          </Button>
+        )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[525px]">
+      <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
-          <DialogTitle>Register Route</DialogTitle>
+          <DialogTitle>Add page</DialogTitle>
           <DialogDescription>
-            Register a new route to start monitoring issues.
+            Add the page you want to scan for accessibility issues.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form
+            noValidate
             onSubmit={form.handleSubmit(handleSubmit)}
             className="grid gap-4"
           >
@@ -115,7 +136,7 @@ const RegisterRouteForm = () => {
                   <FormControl>
                     <Input
                       type="url"
-                      placeholder="Enter URL to register"
+                      placeholder="https://example.com/pricing"
                       required
                       disabled={isLoading}
                       className="flex-1 w-full"
@@ -132,9 +153,19 @@ const RegisterRouteForm = () => {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>
+                    Name{" "}
+                    <span className="text-muted-foreground font-normal">
+                      Optional
+                    </span>
+                  </FormLabel>
                   <FormControl>
-                    <Input type="text" disabled={isLoading} {...field} />
+                    <Input
+                      placeholder="Pricing page"
+                      type="text"
+                      disabled={isLoading}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -146,10 +177,9 @@ const RegisterRouteForm = () => {
               name="type"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Website Type</FormLabel>
+                  <FormLabel>Website type</FormLabel>
                   <FormDescription>
-                    Adding a website type helps improve accessibility issue
-                    scoring and provides more targeted recommendations.
+                    Optional. Use a category to describe this route.
                   </FormDescription>
                   <Select
                     onValueChange={field.onChange}
@@ -157,7 +187,7 @@ const RegisterRouteForm = () => {
                   >
                     <FormControl>
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select website type..." />
+                        <SelectValue placeholder="Choose a category" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -174,20 +204,24 @@ const RegisterRouteForm = () => {
             />
 
             {form.formState.errors.root && (
-              <p className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive">
                 {form.formState.errors.root.message}
               </p>
             )}
 
             <DialogFooter className="mt-4">
               <DialogClose asChild>
-                <IconButton variant="outline" disabled={isLoading}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isLoading}
+                >
                   Cancel
-                </IconButton>
+                </Button>
               </DialogClose>
-              <IconButton disabled={isLoading} type="submit">
-                {isLoading ? "Registering..." : "Register"}
-              </IconButton>
+              <Button disabled={isLoading} type="submit">
+                {isLoading ? "Adding…" : "Add page"}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

@@ -1,0 +1,243 @@
+/* The sample "Northwind" page shown inside the landing demo. It is a picture
+   of someone else's site, so it deliberately breaks Beacon's own rules. */
+.lens {
+  position: relative;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 6px rgb(6 7 9 / 35%),
+    0 40px 80px -30px rgb(0 0 0 / 95%);
+}
+.site {
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f3f4f6;
+  color: #151821;
+  font-family: var(--font-body);
+  user-select: none;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2.2cqw 3cqw;
+  font-size: 1.25cqw;
+}
+.logo {
+  display: flex;
+  gap: 0.7cqw;
+  align-items: center;
+  font: 700 1.7cqw var(--font-display);
+}
+.logo i {
+  width: 1.7cqw;
+  height: 1.7cqw;
+  border-radius: 0.45cqw;
+  background: #2b55d9;
+}
+.links {
+  display: flex;
+  gap: 2.4cqw;
+  color: #5a616d;
+}
+.right {
+  display: flex;
+  gap: 1.4cqw;
+  align-items: center;
+  color: #5a616d;
+}
+.menu {
+  display: grid;
+  place-items: center;
+  width: 3.2cqw;
+  height: 3.2cqw;
+  border-radius: 0.8cqw;
+  background: #e1e4e9;
+}
+.menu i {
+  width: 1.5cqw;
+  height: 0.2cqw;
+  background: #151821;
+  box-shadow:
+    0 0.5cqw 0 #151821,
+    0 -0.5cqw 0 #151821;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 3cqw;
+  align-items: center;
+  padding: 1.6cqw 3cqw 3cqw;
+}
+.hero h3 {
+  font: 650 4.1cqw/1.04 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.hero p {
+  margin: 1.4cqw 0 2.2cqw;
+  max-width: 34ch;
+  color: #5a616d;
+  font-size: 1.4cqw;
+  line-height: 1.5;
+}
+.form {
+  display: flex;
+  gap: 0.8cqw;
+}
+.input {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 3.8cqw;
+  padding: 0 1.2cqw;
+  border-radius: 0.8cqw;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #dde0e5;
+  color: #9aa1ab;
+  font-size: 1.25cqw;
+}
+.cta {
+  display: flex;
+  align-items: center;
+  height: 3.8cqw;
+  padding: 0 1.8cqw;
+  border-radius: 0.8cqw;
+  background: #b9c0c8;
+  color: #fff;
+  font-weight: 600;
+  font-size: 1.25cqw;
+}
+.art {
+  position: relative;
+  aspect-ratio: 1.3;
+  overflow: hidden;
+  border-radius: 1.4cqw;
+  background: linear-gradient(150deg, #2b55d9, #7ea6ff 62%, #dfe7ff);
+}
+.invoice {
+  position: absolute;
+  left: 14%;
+  top: 16%;
+  width: 58%;
+  height: 70%;
+  padding: 1.6cqw;
+  border-radius: 1cqw;
+  background: #fff;
+  box-shadow: 0 2cqw 4cqw -1.5cqw rgb(10 20 60 / 45%);
+}
+.invoice b {
+  display: block;
+  width: 45%;
+  height: 1cqw;
+  border-radius: 0.3cqw;
+  background: #151821;
+}
+.invoice i {
+  display: block;
+  height: 0.7cqw;
+  margin-top: 1cqw;
+  border-radius: 0.3cqw;
+  background: #e3e6eb;
+}
+.stamp {
+  position: absolute;
+  right: 10%;
+  bottom: 16%;
+  padding: 0.3cqw 0.9cqw;
+  border: 0.25cqw solid #1d9a5e;
+  border-radius: 0.6cqw;
+  background: #effaf4;
+  color: #1d9a5e;
+  font: 700 1.5cqw var(--font-display);
+  transform: rotate(-10deg);
+}
+.plans {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.4cqw;
+  padding: 0 3cqw 2.4cqw;
+}
+.plan {
+  padding: 1.6cqw;
+  border-radius: 1cqw;
+  background: #fff;
+}
+.plan h4 {
+  margin: 0;
+  color: #5a616d;
+  font: 600 1.35cqw var(--font-body);
+  letter-spacing: 0;
+}
+.plan b {
+  display: block;
+  margin: 0.5cqw 0 1cqw;
+  font: 650 2.6cqw var(--font-display);
+}
+.plan i {
+  display: block;
+  height: 0.6cqw;
+  margin-top: 0.7cqw;
+  border-radius: 0.3cqw;
+  background: #eceef1;
+}
+.foot {
+  display: flex;
+  gap: 2.4cqw;
+  padding: 1.7cqw 3cqw;
+  background: #e7e9ed;
+  color: #5a616d;
+  font-size: 1.1cqw;
+}
+.foot span:first-child {
+  margin-inline-end: auto;
+  color: #151821;
+  font-weight: 600;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.overlay > * {
+  pointer-events: auto;
+}
+.overlay :global(.lens-spot) {
+  pointer-events: none;
+}
+.card {
+  position: absolute;
+  z-index: 4;
+  width: 260px;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: rgb(11 12 16 / 88%);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--overlay);
+  pointer-events: none;
+  transition:
+    left var(--dur-glide) var(--ease-out),
+    top var(--dur-glide) var(--ease-out),
+    opacity var(--dur-move);
+}
+.card h4 {
+  margin: 10px 0 6px;
+  font: 600 14px/1.3 var(--font-body);
+  letter-spacing: 0;
+}
+.card code {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: rgb(95 214 155 / 8%);
+  color: #b9f0d2;
+  font-size: 11.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+@media (max-width: 560px) {
+  .card {
+    display: none;
+  }
+}

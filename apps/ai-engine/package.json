@@ -11,7 +11,8 @@
     "start": "node build/index.js",
     "clean": "rm -rf build",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "pnpm run clean && pnpm run build"
+    "prepublishOnly": "pnpm run clean && pnpm run build",
+    "check-types": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
@@ -26,7 +27,6 @@
     "@beacon/redis": "workspace:*",
     "@google/genai": "^1.16.0",
     "bullmq": "^5.58.2",
-    "dotenv": "^17.2.1",
     "openai": "^5.16.0",
     "uuid": "^11.1.0"
   }

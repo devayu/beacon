@@ -1,16 +1,11 @@
 import { Redis } from "ioredis";
 import { logger } from "@beacon/logger";
-import dotenv from "dotenv";
-import path from "path";
 
 export interface RedisConfig {
   url: string;
   maxRetriesPerRequest: number | null;
   enableReadyCheck: boolean;
-  tls?: any;
 }
-
-dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 
 let redisInstance: Redis | null = null;
 
@@ -26,9 +21,6 @@ function defaultRedisConnection(): RedisConfig {
     url: validateEnvVar("UPSTASH_REDIS_URL"),
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
-    tls: {
-      rejectUnauthorized: false,
-    },
   };
 }
 export function getRedisConnection(
@@ -38,7 +30,6 @@ export function getRedisConnection(
     redisInstance = new Redis(config.url, {
       maxRetriesPerRequest: config.maxRetriesPerRequest,
       enableReadyCheck: config.enableReadyCheck,
-      tls: config.tls,
       lazyConnect: true,
     });
 
@@ -64,21 +55,21 @@ export function closeRedisConnection(): void {
     redisInstance = null;
   }
 }
-export const setCache = async (key: string, value: any, ttl?: number) => {
-  if (!redisInstance) return;
+export const setCache = async (key: string, value: unknown, ttl?: number) => {
+  const redis = getRedisConnection();
   return ttl
-    ? redisInstance.set(key, JSON.stringify(value), "EX", ttl)
-    : redisInstance.set(key, JSON.stringify(value));
+    ? redis.set(key, JSON.stringify(value), "EX", ttl)
+    : redis.set(key, JSON.stringify(value));
 };
 
 export const getCache = async <T>(key: string): Promise<T | null> => {
-  if (!redisInstance) return null;
-  const data = await redisInstance.get(key);
-  return data ? JSON.parse(data as string) : null;
+  const redis = getRedisConnection();
+  const data = await redis.get(key);
+  return data ? JSON.parse(data) : null;
 };
 
-export const delCache = async (key: string): Promise<Number | null> => {
-  if (!redisInstance) return null;
-  return redisInstance.del(key);
+export const delCache = async (key: string): Promise<number> => {
+  const redis = getRedisConnection();
+  return redis.del(key);
 };
 export { Redis };

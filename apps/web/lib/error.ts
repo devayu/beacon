@@ -1,7 +1,12 @@
 export type ActionError = { error: string };
 
-export type ServerActionResponse<T> = ActionError | undefined | T;
+export type ServerActionResponse<T> = ActionError | T;
 
-export function isActionError(error: any): error is ActionError {
-  return error && "error" in error && error.error;
+export function isActionError(value: unknown): value is ActionError {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "error" in value &&
+    typeof value.error === "string"
+  );
 }

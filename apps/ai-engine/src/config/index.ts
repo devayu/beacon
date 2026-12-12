@@ -1,21 +1,13 @@
-import dotenv from "dotenv";
-import path from "path";
-
-dotenv.config({ path: path.resolve(__dirname, "../../.env") });
-
 export interface Config {
   redis: {
     url: string;
     queueId: string;
     maxRetriesPerRequest: number | null;
     enableReadyCheck: boolean;
-    tls: {
-      rejectUnauthorized: boolean;
-    };
   };
   model: {
-    openai: string;
-    gemini: string;
+    openai?: string;
+    gemini?: string;
   };
   worker: {
     concurrency: number;
@@ -35,16 +27,13 @@ function validateEnvVar(name: string): string {
 export const config: Config = {
   redis: {
     url: validateEnvVar("UPSTASH_REDIS_URL"),
-    queueId: validateEnvVar("REDIS_QUEUE_ID"),
+    queueId: validateEnvVar("REDIS_AI_QUEUE_ID"),
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
-    tls: {
-      rejectUnauthorized: false,
-    },
   },
   model: {
-    openai: validateEnvVar("OPENAI_API_KEY"),
-    gemini: validateEnvVar("GEMINI_API_KEY"),
+    openai: process.env.OPENAI_API_KEY,
+    gemini: process.env.GEMINI_API_KEY,
   },
   worker: {
     concurrency: 1,

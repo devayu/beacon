@@ -12,7 +12,9 @@ export class ScanWorker {
   private scanner: AccessibilityScanner;
   private redisConnection: Redis;
   private aiQueue: Queue;
-  private uploadStorage = getUploadThingStorage();
+  private uploadStorage = config.storage.uploadthingSecret
+    ? getUploadThingStorage()
+    : null;
 
   constructor() {
     this.scanner = new AccessibilityScanner();
@@ -21,6 +23,7 @@ export class ScanWorker {
 
     this.aiQueue = new Queue(config.redis.aiQueueId, {
       connection: this.redisConnection,
+      defaultJobOptions: { removeOnComplete: 10, removeOnFail: 50 },
     });
 
     this.worker = new Worker<ScanJobData, ScanJobResult>(
@@ -93,11 +96,16 @@ export class ScanWorker {
 
       const result = await this.scanner.runScan(url, job.id as string, options);
 
-      // Upload screenshots to Supabase and get URLs
+      // Local development serves screenshots from the shared workspace.
       let screenshotUrl: string | undefined;
       let violationsScreenshotUrl: string | undefined;
 
-      if (result.screenshotPaths) {
+      if (result.screenshotPaths && !this.uploadStorage) {
+        const { original, violations } = result.screenshotPaths;
+        if (original) screenshotUrl = `/api/screenshots/${original.name}`;
+        if (violations)
+          violationsScreenshotUrl = `/api/screenshots/${violations.name}`;
+      } else if (result.screenshotPaths && this.uploadStorage) {
         await this.updateProgress(job, {
           step: "PROCESSING_SCREENSHOTS",
           progress: 40,
@@ -177,17 +185,17 @@ export class ScanWorker {
         message: "Scan completed...",
       });
 
+      await this.updateProgress(job, {
+        step: "AI_QUEUED",
+        progress: 60,
+        message: "Queueing priority scoring...",
+      });
+
       await this.aiQueue.add("priority-scoring", {
         scanJobId: job.id,
         jobDbId: job.data.jobDbId,
         url: url,
         statusId: job.data.statusId,
-      });
-
-      await this.updateProgress(job, {
-        step: "AI_QUEUED",
-        progress: 60,
-        message: "Queueing AI analysis...",
       });
 
       const processingTime = Date.now() - startTime;
@@ -201,33 +209,26 @@ export class ScanWorker {
         },
       };
     } catch (error) {
+      await prisma.scanJob
+        .update({
+          where: { id: job.data.jobDbId },
+          data: { status: "FAILED", error: "Job processing failed" },
+        })
+        .catch((err) => logger.error("Could not save job failure", err));
       await this.updateProgress(job, {
         step: "FAILED",
         progress: 0,
-        message: `Scan failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        message: "Scan failed. Check the URL and the scanner logs.",
       });
 
-      const processingTime = Date.now() - startTime;
-
-      return {
-        success: false,
-        error: {
-          message: error instanceof Error ? error.message : "Unknown error",
-          stack: error instanceof Error ? error.stack : undefined,
-          code: (error as any)?.code,
-        },
-        metadata: {
-          processingTime,
-          timestamp: new Date().toISOString(),
-          workerVersion: "1.0.0",
-        },
-      };
+      throw error;
     }
   }
 
   async close(): Promise<void> {
     logger.info("Closing scan worker...");
     await this.worker.close();
+    await this.aiQueue.close();
   }
 
   getWorker(): Worker<ScanJobData, ScanJobResult> {

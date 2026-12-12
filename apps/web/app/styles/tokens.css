@@ -1,0 +1,133 @@
+/*
+ * Beacon Lens design tokens. Single source of truth for colour, type, depth,
+ * texture and motion. Read DESIGN.md before adding or changing a token.
+ *
+ * Rules (enforced in review):
+ * - Severity hues (--sev-*) are the ONLY saturated colours in the product.
+ *   Use them on dots, pins, the spotlight, counts, score text and thin bars.
+ *   Never as gradients, tinted card fills or button backgrounds.
+ * - No hairline borders. Separate with surface steps, gaps and --lift.
+ * - Every surface that sits above the page uses --lift; inset wells use --well.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Carbon → vapor scale (from the reference palette) */
+  --void: #060709;
+  --base: #0b0c10;
+  --surface-1: #101218;
+  --surface-2: #171a21;
+  --surface-3: #1d2129;
+  --surface-4: #252a33;
+  --surface-5: #313742;
+  --slate: #858a92;
+  --vapor: #e6e7e9;
+
+  /* Text */
+  --ink: #e6e7e9;
+  --ink-2: #c6c9ce;
+  --ink-3: #a3a8b0;
+  --ink-4: #959aa2;
+
+  /* Severity: the only hues. Order is fixed: critical → minor. */
+  --sev-critical: #ff5d52;
+  --sev-serious: #ff9a45;
+  --sev-moderate: #f2cd5c;
+  --sev-minor: #7ea6ff;
+  --ok: #5fd69b;
+  --on-sev: #0a0b0e;
+
+  /* Surfaces composed */
+  --card-fill: linear-gradient(180deg, #121419, #0e1014);
+  --raised-fill: linear-gradient(180deg, #262b34, #1d2129);
+  --selected-fill: linear-gradient(180deg, #272c35, #21252d);
+  --beacon-gradient: linear-gradient(
+    180deg,
+    #060709 0%,
+    #171a21 38%,
+    #858a92 82%,
+    #e6e7e9 100%
+  );
+
+  /* Depth (no outlines) */
+  --lift:
+    inset 0 1px 0 rgb(255 255 255 / 5.5%), 0 1px 2px rgb(0 0 0 / 50%),
+    0 18px 40px -22px rgb(0 0 0 / 90%);
+  --lift-sm: inset 0 1px 0 rgb(255 255 255 / 4.5%), 0 1px 2px rgb(0 0 0 / 45%);
+  --well: inset 0 1px 3px rgb(0 0 0 / 70%), 0 1px 0 rgb(255 255 255 / 3.5%);
+  --overlay:
+    inset 0 1px 0 rgb(255 255 255 / 6%), 0 24px 60px -12px rgb(0 0 0 / 90%);
+
+  /* Texture */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --dots: radial-gradient(
+      1.2px 1.2px at 1px 1px,
+      rgb(230 231 233 / 9%) 99%,
+      transparent
+    )
+    0 0 / 18px 18px;
+  --top-light: radial-gradient(
+    60% 50% at 50% 0%,
+    rgb(133 138 146 / 16%),
+    transparent 70%
+  );
+
+  /* Shape */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 11px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-2xl: 26px;
+
+  /* Type (variables set by next/font in app/layout.tsx) */
+  --font-display: var(--font-funnel-display), system-ui, sans-serif;
+  --font-body: var(--font-funnel-sans), system-ui, sans-serif;
+  --font-code: var(--font-martian-mono), ui-monospace, monospace;
+  --mono-stretch: 87.5%;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --dur-press: 150ms;
+  --dur-fast: 200ms;
+  --dur-move: 350ms;
+  --dur-glide: 550ms;
+
+  /* shadcn/ui bridge so Radix-based primitives inherit the system */
+  --background: var(--void);
+  --foreground: var(--ink);
+  --card: var(--surface-2);
+  --card-foreground: var(--ink);
+  --popover: var(--surface-3);
+  --popover-foreground: var(--ink);
+  --primary: var(--vapor);
+  --primary-foreground: var(--base);
+  --secondary: var(--surface-4);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-3);
+  --muted-foreground: var(--ink-3);
+  --subtle-text: var(--ink-3);
+  --accent: var(--surface-4);
+  --accent-foreground: var(--ink);
+  --destructive: var(--sev-critical);
+  --destructive-foreground: var(--on-sev);
+  --border: transparent;
+  --input: var(--surface-4);
+  --field: #0a0b0f;
+  --ring: var(--sev-minor);
+  --success: var(--ok);
+  --radius: var(--r-md);
+  --sidebar: var(--base);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--vapor);
+  --sidebar-primary-foreground: var(--base);
+  --sidebar-accent: var(--surface-3);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: transparent;
+  --sidebar-ring: var(--sev-minor);
+  --chart-1: var(--sev-critical);
+  --chart-2: var(--sev-serious);
+  --chart-3: var(--sev-moderate);
+  --chart-4: var(--sev-minor);
+  --chart-5: var(--ok);
+}

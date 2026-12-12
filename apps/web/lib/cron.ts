@@ -1,5 +1,3 @@
-import { fr } from "date-fns/locale";
-
 export const generateCron = (
   frequency: string,
   time: string,
@@ -12,11 +10,9 @@ export const generateCron = (
     case "daily":
       return `${minutes} ${hours} * * *`;
     case "weekly":
-      const day = dayOfWeek || "1";
-      return `${minutes} ${hours} * * ${day}`;
+      return `${minutes} ${hours} * * ${dayOfWeek || "1"}`;
     case "monthly":
-      const monthDay = dayOfMonth || "1";
-      return `${minutes} ${hours} ${monthDay} * *`;
+      return `${minutes} ${hours} ${dayOfMonth || "1"} * *`;
     default:
       return `${minutes} ${hours} * * *`;
   }
@@ -26,7 +22,7 @@ export const parseCron = (cronExpression: string) => {
   const parts = cronExpression.split(" ");
   if (parts.length !== 5) return null;
 
-  const [minute, hour, day, month, dayOfWeek] = parts;
+  const [minute, hour, day, , dayOfWeek] = parts;
 
   const time = `${hour?.padStart(2, "0")}:${minute?.padStart(2, "0")}`;
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -9,11 +8,10 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import IconButton from "@/components/ui/icon-button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { Github, Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { useForm } from "react-hook-form";
@@ -55,23 +53,24 @@ const SignUpForm = () => {
   });
 
   async function handleSubmit({ email, name, password }: SignUpFormValues) {
-    const { data, error } = await authClient.signUp.email(
+    await authClient.signUp.email(
       {
         email,
         password,
         name,
-        callbackURL: "/dashboard",
+        callbackURL: "/routes",
       },
       {
-        onRequest: (ctx) => {
+        onRequest: () => {
           setIsLoading(true);
         },
-        onSuccess: (ctx) => {
+        onSuccess: () => {
           setIsLoading(false);
           toast.success("Signed up successfully");
-          router.push("/dashboard");
+          router.push("/routes");
         },
         onError: (ctx) => {
+          setIsLoading(false);
           form.setError("root", {
             type: "manual",
             message: ctx.error.message,
@@ -83,53 +82,21 @@ const SignUpForm = () => {
 
   return (
     <div className="w-full max-w-md">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold mb-2">Sign Up</h1>
+      <div className="mb-5">
+        <h1 className="text-3xl font-bold mb-2">Sign up</h1>
         <p className="text-muted-foreground">
-          Get started now. No credit card required.
+          Create your Beacon account to scan your first page.
         </p>
       </div>
 
-      <div className="flex mb-6 flex-col lg:flex-row gap-2">
-        <Button
-          type="button"
-          className="flex-1"
-          onClick={() => {
-            // TODO: Implement GitHub OAuth
-            console.log("GitHub OAuth");
-          }}
-        >
-          <Github size={20} />
-          Sign up with GitHub
-        </Button>
-
-        <Button
-          type="button"
-          className="flex-1"
-          onClick={() => {
-            // TODO: Implement Google OAuth
-            console.log("Google OAuth");
-          }}
-        >
-          <Mail size={20} />
-          Sign up with Google
-        </Button>
-      </div>
-
-      <div className="flex items-center gap-4 mb-6">
-        <hr className="flex-1 border-gray-600" />
-        <span className="text-gray-400 text-sm">or</span>
-        <hr className="flex-1 border-gray-600" />
-      </div>
-
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+        <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
           <FormField
             control={form.control}
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Full Name</FormLabel>
+                <FormLabel>Full name</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="Enter your full name"
@@ -153,7 +120,7 @@ const SignUpForm = () => {
                 <FormLabel>Email</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="m@example.com"
+                    placeholder="you@example.com"
                     type="email"
                     autoCapitalize="none"
                     autoComplete="email"
@@ -175,6 +142,7 @@ const SignUpForm = () => {
                 <FormControl>
                   <Input
                     type="password"
+                    placeholder="At least 8 characters"
                     autoComplete="new-password"
                     disabled={isLoading}
                     {...field}
@@ -190,10 +158,11 @@ const SignUpForm = () => {
             name="confirmPassword"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Confirm Password</FormLabel>
+                <FormLabel>Confirm password</FormLabel>
                 <FormControl>
                   <Input
                     type="password"
+                    placeholder="Repeat your password"
                     autoComplete="new-password"
                     disabled={isLoading}
                     {...field}
@@ -205,19 +174,14 @@ const SignUpForm = () => {
           />
 
           {form.formState.errors.root && (
-            <p className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-destructive">
               {form.formState.errors.root.message}
             </p>
           )}
 
-          <IconButton
-            type="submit"
-            className="w-full h-12"
-            disabled={isLoading}
-            variant="destructive"
-          >
+          <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? "Creating account..." : "Create account"}
-          </IconButton>
+          </Button>
         </form>
       </Form>
 

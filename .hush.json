@@ -1,0 +1,14 @@
+{
+  "api": "https://hush-api.offspace.studio",
+  "org": "ayushmaurya36",
+  "project": "beacon",
+  "environment": "dev",
+  "required": [
+    "DATABASE_URL",
+    "BETTER_AUTH_SECRET",
+    "BETTER_AUTH_URL",
+    "UPSTASH_REDIS_URL",
+    "REDIS_SCAN_QUEUE_ID",
+    "REDIS_AI_QUEUE_ID"
+  ]
+}

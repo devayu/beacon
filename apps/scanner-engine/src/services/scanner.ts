@@ -1,4 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright";
+import type { Page } from "playwright";
 import { ScanOptions, ScanResult, AccessibilityViolation } from "../types";
 import { BrowserManager } from "../utils/browser";
 import { ScreenshotManager, ScreenshotPaths } from "../utils/screenshot";
@@ -65,10 +66,11 @@ export class AccessibilityScanner {
       }
 
       const results = await axeBuilder.analyze();
+      const violations = this.normalizeViolations(results.violations);
+      await this.attachBoxes(page, violations);
 
       let screenshotPaths: ScreenshotPaths = {};
       if (screenshot) {
-        const violations = this.normalizeViolations(results.violations);
         const possibleViolations =
           results.incomplete as AccessibilityViolation[];
 
@@ -88,7 +90,7 @@ export class AccessibilityScanner {
       const scanResult: ScanResult = {
         url,
         timestamp: new Date().toISOString(),
-        violations: this.normalizeViolations(results.violations),
+        violations,
         possibleViolations: results.incomplete as AccessibilityViolation[],
         passes: results.passes.length,
         incomplete: results.incomplete.length,
@@ -160,6 +162,51 @@ export class AccessibilityScanner {
 
   printSummary(results: ScanResult[]): void {
     this.reportManager.printSummary(results);
+  }
+
+  /** Record where each failing element sits so the app can pin it on the capture. */
+  private async attachBoxes(
+    page: Page,
+    violations: AccessibilityViolation[]
+  ): Promise<void> {
+    const targets = violations.map((v) => v.nodes.map((n) => n.target));
+    try {
+      const boxes = await page.evaluate((targets) => {
+        const doc = document.documentElement;
+        const pw = Math.max(doc.scrollWidth, document.body?.scrollWidth ?? 0);
+        const ph = Math.max(doc.scrollHeight, document.body?.scrollHeight ?? 0);
+        return targets.map((nodes) =>
+          nodes.map((target) => {
+            // Nested targets point into iframes or shadow roots; skip those.
+            if (target.length !== 1 || typeof target[0] !== "string") return null;
+            try {
+              const el = document.querySelector(target[0]);
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              if (!r.width && !r.height) return null;
+              return {
+                x: Math.round(r.left + window.scrollX),
+                y: Math.round(r.top + window.scrollY),
+                w: Math.round(r.width),
+                h: Math.round(r.height),
+                pw,
+                ph,
+              };
+            } catch {
+              return null;
+            }
+          })
+        );
+      }, targets);
+      violations.forEach((v, i) =>
+        v.nodes.forEach((n, j) => {
+          const box = boxes[i]?.[j];
+          if (box) n.box = box;
+        })
+      );
+    } catch (error) {
+      console.warn("Could not measure violation elements", error);
+    }
   }
 
   private normalizeViolations(violations: any[]): AccessibilityViolation[] {

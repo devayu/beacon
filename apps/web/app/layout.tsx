@@ -1,40 +1,31 @@
 import { ThemeProvider } from "@/components/theme-provider";
-import type { Metadata } from "next";
-import localFont from "next/font/local";
+import type { Metadata, Viewport } from "next";
+import { Funnel_Display, Funnel_Sans, Martian_Mono } from "next/font/google";
 import "./globals.css";
-const satoshi = localFont({
-  variable: "--font-sans",
-  display: "swap",
-  src: [
-    {
-      path: "../public/fonts/Satoshi-Variable.woff2",
-      weight: "300 900",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/Satoshi-VariableItalic.woff2",
-      weight: "300 900",
-      style: "italic",
-    },
-  ],
-});
 
-const clashDisplay = localFont({
-  variable: "--font-serif",
+const display = Funnel_Display({
+  subsets: ["latin"],
+  variable: "--font-funnel-display",
   display: "swap",
-  src: [
-    {
-      path: "../public/fonts/ClashGrotesk-Variable.woff2",
-      weight: "200 700",
-      style: "normal",
-    },
-  ],
+});
+const body = Funnel_Sans({
+  subsets: ["latin"],
+  variable: "--font-funnel-sans",
+  display: "swap",
+});
+const code = Martian_Mono({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  variable: "--font-martian-mono",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Beacon",
-  description: "Accessibility scanning made simple",
+  title: { default: "Beacon", template: "%s · Beacon" },
+  description:
+    "Beacon captures your page, pins every accessibility barrier to the element that causes it, and shows the fix.",
 };
+export const viewport: Viewport = { themeColor: "#060709" };
 
 export default function RootLayout({
   children,
@@ -42,20 +33,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
-      <html lang="en" suppressHydrationWarning>
-        <head />
-        <body className={`${satoshi.variable} ${clashDisplay.variable}`}>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            {children}
-          </ThemeProvider>
-        </body>
-      </html>
-    </>
+    <html
+      lang="en"
+      className={`dark ${display.variable} ${body.variable} ${code.variable}`}
+      suppressHydrationWarning
+    >
+      <body>
+        <ThemeProvider
+          attribute="class"
+          forcedTheme="dark"
+          defaultTheme="dark"
+          disableTransitionOnChange
+        >
+          {children}
+        </ThemeProvider>
+      </body>
+    </html>
   );
 }

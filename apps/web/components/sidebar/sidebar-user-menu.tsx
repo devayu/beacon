@@ -1,149 +1,56 @@
 "use client";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  SidebarFooter,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar";
 import { authClient } from "@/lib/auth-client";
-import { ChevronsUpDown, LogOut, User, User2, Wallet } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { Skeleton } from "@/components/ui/skeleton";
-import ThemeSelector from "@/components/theme-selector";
-
-export type Session = typeof authClient.$Infer.Session;
-
-const UserAvatar = ({
-  session,
-  isPending,
-}: {
-  session: Session | null;
-  isPending: boolean;
-}) => {
-  if (isPending) {
-    return (
-      <>
-        <Skeleton className="h-8 w-8 rounded-lg" />
-        <div className="flex flex-col gap-1 flex-1">
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="h-3 w-24" />
-        </div>
-      </>
-    );
-  }
-  if (!session?.user) {
-    return (
-      <>
-        <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center">
-          <User2 size={16} />
-        </div>
-        <div className="flex flex-col">
-          <p className="font-serif text-sm">Guest User</p>
-          <p className="text-xs text-muted-foreground">Not signed in</p>
-        </div>
-      </>
-    );
-  }
-
-  return (
-    <>
-      {session.user.image ? (
-        <Avatar className="h-8 w-8 rounded-lg">
-          <AvatarImage
-            src={session.user.image}
-            alt={session.user.name ?? "User"}
-          />
-          <AvatarFallback className="rounded-lg">
-            <User2 size={16} />
-          </AvatarFallback>
-        </Avatar>
-      ) : (
-        <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center">
-          <User2 size={16} />
-        </div>
-      )}
-      <div className="flex flex-col flex-1 min-w-0">
-        <p className="font-serif text-sm truncate">
-          {session.user.name ?? "User"}
-        </p>
-        <p className="text-xs text-muted-foreground truncate">
-          {session.user.email}
-        </p>
-      </div>
-    </>
-  );
-};
-const SidebarUserMenu = () => {
-  const { data: session, isPending } = authClient.useSession();
-  const router = useRouter();
-
-  const handleSignOut = async () => {
+import { ChevronsUpDown, LogOut } from "lucide-react";
+import { toast } from "sonner";
+export function UserMenu({ user }: { user: { name: string; email: string } }) {
+  const initials = user.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+  async function signOut() {
     try {
-      await authClient.signOut({
-        fetchOptions: {
-          onSuccess: () => {
-            router.push("/sign-in");
-          },
-          onError: (error) => {
-            console.error("Sign out error:", error);
-            router.push("/sign-in");
-          },
-        },
+      const { error } = await authClient.signOut();
+      if (error) throw error;
+      window.location.assign("/sign-in");
+    } catch {
+      toast.error("Could not sign out. Check your connection and try again.", {
+        duration: Infinity,
       });
-    } catch (error) {
-      console.error("Sign out failed:", error);
-      router.push("/sign-in");
     }
-  };
-
+  }
   return (
-    <SidebarFooter className="font-sans">
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <SidebarMenuButton className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
-                <UserAvatar session={session} isPending={isPending} />
-                <ChevronsUpDown className="ml-auto size-4" />
-              </SidebarMenuButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              side="right"
-              align="end"
-              className="w-[--radix-popper-anchor-width] min-w-56"
-            >
-              <DropdownMenuItem>
-                <div className="flex gap-2">
-                  <User className="size-4"></User>
-                  Account
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <div className="flex gap-2">
-                  <Wallet className="size-4"></Wallet>
-                  Billing
-                </div>
-              </DropdownMenuItem>
-              <ThemeSelector />
-              <DropdownMenuItem onClick={handleSignOut}>
-                <div className="flex gap-2">
-                  <LogOut className="size-4"></LogOut>
-                  Sign out
-                </div>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </SidebarMenuItem>
-      </SidebarMenu>
-    </SidebarFooter>
+    <DropdownMenu>
+      <DropdownMenuTrigger className="account">
+        <span className="avatar" aria-hidden="true">
+          {initials}
+        </span>
+        <span className="min-w-0 flex-1 text-start">
+          <b className="block truncate">{user.name}</b>
+          <span className="block truncate text-xs text-muted-foreground">
+            {user.email}
+          </span>
+        </span>
+        <ChevronsUpDown size={15} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-56">
+        <div className="break-all rounded-[9px] bg-surface-4 p-2 mb-1 text-sm">
+          {user.name}
+          <p className="text-muted-foreground">{user.email}</p>
+        </div>
+        <DropdownMenuItem onSelect={signOut}>
+          <LogOut />
+          Sign out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
-};
-
-export default SidebarUserMenu;
+}

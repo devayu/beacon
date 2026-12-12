@@ -1,0 +1,10 @@
+.git
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/.turbo
+**/build
+**/dist
+**/generated
+**/accessibility-reports

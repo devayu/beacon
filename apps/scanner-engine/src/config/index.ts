@@ -1,8 +1,3 @@
-import dotenv from "dotenv";
-import path from "path";
-
-dotenv.config({ path: path.resolve(__dirname, "../../.env") });
-
 export interface Config {
   redis: {
     url: string;
@@ -10,12 +5,9 @@ export interface Config {
     aiQueueId: string;
     maxRetriesPerRequest: number | null;
     enableReadyCheck: boolean;
-    tls: {
-      rejectUnauthorized: boolean;
-    };
   };
   storage: {
-    uploadthingSecret: string;
+    uploadthingSecret?: string;
   };
   scanner: {
     defaultTimeout: number;
@@ -44,16 +36,13 @@ function validateEnvVar(name: string): string {
 export const config: Config = {
   redis: {
     url: validateEnvVar("UPSTASH_REDIS_URL"),
-    queueId: validateEnvVar("REDIS_QUEUE_ID"),
+    queueId: validateEnvVar("REDIS_SCAN_QUEUE_ID"),
     aiQueueId: validateEnvVar("REDIS_AI_QUEUE_ID"),
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
-    tls: {
-      rejectUnauthorized: false,
-    },
   },
   storage: {
-    uploadthingSecret: validateEnvVar("UPLOADTHING_TOKEN"),
+    uploadthingSecret: process.env.UPLOADTHING_TOKEN,
   },
   scanner: {
     defaultTimeout: 60000,

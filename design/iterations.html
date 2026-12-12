@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon directions</title>
+<meta name="claude:search" content="Five alternative redesign directions for Beacon, an accessibility scanner for developers. Each direction shows a landing hero and the core app screen as a dark monochrome mock-up with carbon, graphite, slate and vapor tones, grain and a vertical gradient. Viewers switch between directions with tabs to compare layouts like a design review board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;
+--void:#060709;--v1:#0b0c10;--v2:#101217;--graphite:#171A21;--g2:#1e222a;--g3:#272b34;--g4:#343944;
+--slate:#989da5;--dim:#979ca4;--vapor:#E6E7E9;--paper:#f3f4f5;
+--grad:linear-gradient(180deg,#060709 0%,#171A21 38%,#858A92 82%,#E6E7E9 100%);
+--mono:"IBM Plex Mono",ui-monospace,monospace;--sans:"Schibsted Grotesk",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--void);color:var(--vapor);font:15px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.09;mix-blend-mode:overlay;z-index:50;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--vapor);outline-offset:2px;border-radius:6px}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:0}
+.muted{color:var(--slate)}.dimt{color:var(--dim)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+
+/* top */
+.top{padding:56px 0 28px;background:var(--grad);background-size:100% 260%;background-position:0 0}
+.top h1{font-size:clamp(32px,4.6vw,52px);font-weight:500;line-height:1.05;letter-spacing:-.03em;max-width:15ch}
+.top .lede{margin-top:16px;max-width:62ch;color:#b9bcc2;font-size:16px}
+.brief{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:36px}
+.brief div{background:rgba(23,26,33,.72);border-radius:14px;padding:16px;backdrop-filter:blur(6px)}
+.brief b{display:block;font-weight:500;margin-bottom:6px}
+.brief p{color:var(--slate);font-size:13.5px}
+@media(max-width:900px){.brief{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.brief{grid-template-columns:minmax(0,1fr)}}
+
+.tabs{position:sticky;top:0;z-index:20;background:rgba(6,7,9,.86);backdrop-filter:blur(14px)}
+.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:12px;scrollbar-width:none}
+.tab{flex:none;display:flex;align-items:baseline;gap:10px;padding:10px 16px;border-radius:999px;background:var(--v2);color:var(--slate);min-height:44px}
+.tab .mono{color:var(--dim)}
+.tab[aria-selected=true]{background:var(--vapor);color:var(--void)}
+.tab[aria-selected=true] .mono{color:#4a4e55}
+
+.dir{display:none;padding:40px 0 80px}.dir.on{display:block}
+.dhead{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:end;margin-bottom:28px}
+.dhead h2{font-size:clamp(28px,3.4vw,42px);font-weight:500;letter-spacing:-.025em;line-height:1.05}
+.dhead .thesis{color:#b9bcc2;margin-top:12px;max-width:52ch}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.facts div{background:var(--v2);border-radius:12px;padding:12px 14px}
+.facts span{display:block;color:var(--dim);font:12px var(--mono);margin-bottom:4px}
+.facts p{font-size:13.5px;color:#c9cbd0}
+@media(max-width:900px){.dhead{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:minmax(0,1fr)}}
+
+.label{display:flex;justify-content:space-between;gap:12px;margin:28px 0 10px;color:var(--dim);font:12px var(--mono)}
+.frame{border-radius:20px;overflow:hidden;background:var(--v1);position:relative;box-shadow:0 40px 80px -40px rgba(0,0,0,.9)}
+.scrollx{overflow-x:auto}
+.scrollx>.frame,.scrollx>.inner{min-width:980px}
+.tradeoffs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
+.tradeoffs div{background:var(--v2);border-radius:14px;padding:16px 18px}
+.tradeoffs h3{font:500 12px var(--mono);color:var(--slate);margin-bottom:8px}
+.tradeoffs ul{margin:0;padding-left:18px;color:#c9cbd0;font-size:14px}
+.tradeoffs li+li{margin-top:4px}
+@media(max-width:700px){.tradeoffs{grid-template-columns:minmax(0,1fr)}}
+
+/* shared mock atoms */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:18px 28px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:500;letter-spacing:-.01em}
+.logo i{width:18px;height:18px;border-radius:5px;background:var(--grad)}
+.navl{display:flex;gap:22px;color:var(--slate);font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:500;background:var(--vapor);color:var(--void)}
+.btn.ghost{background:var(--g2);color:var(--vapor)}
+.kbd{font:11px var(--mono);background:var(--g3);color:var(--vapor);border-radius:5px;padding:2px 7px}
+.sev{display:inline-block;width:9px;height:9px;flex:none}
+.s-crit{background:var(--vapor);border-radius:2px}
+.s-ser{background:var(--slate);border-radius:2px}
+.s-mod{border:2px solid var(--slate);border-radius:50%}
+.s-min{background:var(--dim);border-radius:50%;width:6px;height:6px}
+.chip{font:11px var(--mono);padding:4px 10px;border-radius:999px;background:var(--g2);color:var(--slate);white-space:nowrap}
+.chip.hi{background:var(--vapor);color:var(--void)}
+code,.code{font-family:var(--mono);font-size:12px}
+.code{background:var(--void);border-radius:10px;padding:12px 14px;line-height:1.7;color:#aeb2b9;white-space:pre;overflow-x:auto}
+.code .t{color:var(--vapor)}.code .a{color:var(--slate)}.code .add{background:rgba(230,231,233,.09);display:block;margin:0 -14px;padding:0 14px;color:var(--vapor)}
+.code .del{display:block;margin:0 -14px;padding:0 14px;color:var(--dim);text-decoration:line-through}
+.side{background:var(--void);padding:16px 10px;display:flex;flex-direction:column;gap:2px}
+.side a{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:8px;color:var(--slate);font-size:13px;text-decoration:none}
+.side a.on{background:var(--graphite);color:var(--vapor)}
+.side .grp{font:11px var(--mono);color:var(--dim);padding:14px 10px 6px}
+.page-shot{border-radius:12px;background:#d9dbde;color:#16181d;position:relative;overflow:hidden}
+
+/* ---------- V1 triage ---------- */
+.v1-land{background:radial-gradient(120% 90% at 50% 110%,#858A92 0%,#171A21 45%,#060709 75%)}
+.v1-hero{text-align:center;padding:56px 28px 0}
+.v1-hero h3{font-size:clamp(30px,3.6vw,48px);font-weight:500;letter-spacing:-.03em;line-height:1.05;max-width:18ch;margin:0 auto}
+.v1-hero p{color:#b9bcc2;margin:16px auto 24px;max-width:52ch}
+.v1-q{margin:44px auto 0;max-width:820px;background:rgba(11,12,16,.92);border-radius:16px 16px 0 0;padding:10px}
+.qrow{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto 52px;gap:14px;align-items:center;padding:11px 12px;border-radius:10px;font-size:13.5px;text-align:left}
+.qrow.on{background:var(--graphite)}
+.qrow .score{font:12px var(--mono);text-align:right;color:var(--slate)}
+.qrow.on .score{color:var(--vapor)}
+.qhead{display:flex;justify-content:space-between;padding:8px 12px 10px;color:var(--dim);font:11px var(--mono)}
+.v1-app{display:grid;grid-template-columns:200px 380px minmax(0,1fr);min-height:620px}
+.v1-list{background:var(--v1);padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+.gcard{background:var(--v2);border-radius:14px;padding:4px}
+.gcard .bucket{padding:10px 10px 4px;font:500 13px var(--sans);color:var(--vapor)}
+.gcard .bucket span:last-child{font:12px var(--mono);color:var(--dim)}
+.v1-list .qrow.on{background:var(--g3)}
+.v1-list .qrow{grid-template-columns:14px minmax(0,1fr) 40px;padding:10px;gap:10px}
+.v1-list .qrow small{display:block;color:var(--dim);font:11px var(--mono);margin-top:2px}
+.bucket{display:flex;justify-content:space-between;color:var(--dim);font:11px var(--mono);padding:14px 10px 6px}
+.v1-insp{background:var(--graphite);padding:26px 30px;display:flex;flex-direction:column;gap:18px}
+.v1-insp h4{margin:0;font-size:22px;font-weight:500;letter-spacing:-.02em}
+.crumb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.steps div{background:var(--g2);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--slate)}
+.steps div b{display:block;color:var(--vapor);font-weight:500;font-size:13px}
+.steps div.now{background:var(--vapor);color:#3a3e45}.steps div.now b{color:var(--void)}
+.actbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;align-items:center}
+
+/* ---------- V2 lens ---------- */
+.v2-land{background:var(--void);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);min-height:600px}
+.v2-copy{padding:40px 36px;display:flex;flex-direction:column}
+.v2-copy h3{font-size:clamp(30px,3.4vw,46px);font-weight:500;letter-spacing:-.03em;line-height:1.05;margin-top:auto}
+.v2-copy p{color:#b9bcc2;margin:16px 0 24px;max-width:40ch}
+.urlbar{display:flex;gap:8px;background:var(--graphite);border-radius:999px;padding:6px 6px 6px 18px;align-items:center;max-width:420px}
+.urlbar span{flex:1;color:var(--slate);font:13px var(--mono)}
+.v2-stage{background:var(--grad);padding:40px 36px;display:flex;align-items:center}
+.mockpage{width:100%;aspect-ratio:4/3.1;border-radius:12px;background:#eceef0;color:#1b1d22;padding:18px;position:relative;box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
+.mp-nav{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#555}
+.mp-nav b{color:#111;font-size:13px}
+.mp-h{margin-top:28px;height:16px;width:62%;background:#1b1d22;border-radius:3px}
+.mp-h2{margin-top:8px;height:16px;width:44%;background:#1b1d22;border-radius:3px}
+.mp-p{margin-top:14px;height:7px;width:70%;background:#b8bbc0;border-radius:3px;box-shadow:0 13px 0 #c9ccd0,0 26px 0 #c9ccd0}
+.mp-form{position:absolute;left:18px;bottom:18px;right:46%;display:grid;gap:8px}
+.mp-in{height:26px;border-radius:6px;background:#fff}
+.mp-btn{height:28px;border-radius:6px;background:#c7cace;width:60%}
+.mp-img{position:absolute;right:18px;bottom:18px;width:38%;top:46%;border-radius:8px;background:linear-gradient(160deg,#9aa0a8,#d2d5d9)}
+.pin{position:absolute;width:24px;height:24px;border-radius:50%;background:var(--void);color:var(--vapor);font:11px/24px var(--mono);text-align:center;box-shadow:0 0 0 4px rgba(6,7,9,.18)}
+.pin.on{background:var(--vapor);color:var(--void);box-shadow:0 0 0 5px rgba(6,7,9,.85),0 0 0 7px var(--vapor)}
+.box{position:absolute;border-radius:7px;box-shadow:0 0 0 2px var(--void),0 0 0 9999px rgba(6,7,9,.28)}
+.v2-app{display:grid;grid-template-columns:56px minmax(0,1fr) 340px;min-height:640px;background:var(--v1)}
+.rail{background:var(--void);display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 0}
+.rail i{width:28px;height:28px;border-radius:8px;background:var(--g2)}
+.rail i.on{background:var(--vapor)}
+.rail i:first-child{background:var(--grad)}
+.v2-canvas{padding:18px 22px;display:flex;flex-direction:column;gap:14px}
+.ctool{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:flex;background:var(--graphite);border-radius:999px;padding:3px}
+.seg span{padding:5px 12px;border-radius:999px;font-size:12px;color:var(--slate)}
+.seg span.on{background:var(--g4);color:var(--vapor)}
+.strip{display:flex;gap:8px}
+.strip div{flex:1;border-radius:10px;background:var(--graphite);padding:8px 10px;font:11px var(--mono);color:var(--slate)}
+.strip div.on{background:var(--g3);color:var(--vapor)}
+.strip div b{display:block;font:500 13px var(--sans);color:inherit}
+.drawer{background:var(--graphite);padding:22px;display:flex;flex-direction:column;gap:16px}
+.drawer h4{margin:0;font-size:19px;font-weight:500;letter-spacing:-.015em}
+.mini{display:flex;flex-direction:column;gap:2px}
+.mini div{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px;border-radius:8px;font-size:13px;color:#c9cbd0}
+.mini div.on{background:var(--g3);color:var(--vapor)}
+.mini .n{font:11px var(--mono);width:20px;height:20px;border-radius:50%;background:var(--void);display:grid;place-items:center;color:var(--slate)}
+.mini .on .n{background:var(--vapor);color:var(--void)}
+
+/* ---------- V3 ledger ---------- */
+.v3-land{background:var(--void);padding:44px 36px 0}
+.v3-land h3{font-size:clamp(30px,3.6vw,50px);font-weight:500;letter-spacing:-.03em;line-height:1.04;max-width:16ch}
+.v3-top{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+.v3-top p{color:#b9bcc2;max-width:38ch}
+.timeline{margin-top:40px;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;align-items:end;height:250px;padding:0 0 0}
+.tcol{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%;position:relative}
+.tcol span{display:block;border-radius:3px}
+.tcol .c{background:var(--vapor)}.tcol .s{background:var(--slate)}.tcol .m{background:var(--g4)}.tcol .n{background:var(--g3)}
+.tcol.reg::before{content:attr(data-t);position:absolute;top:0;left:50%;transform:translateX(-50%);font:11px var(--mono);color:var(--vapor);white-space:nowrap;background:var(--graphite);padding:3px 8px;border-radius:999px}
+.tfoot{display:flex;justify-content:space-between;color:var(--dim);font:11px var(--mono);padding:10px 0 28px}
+.v3-band{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--graphite)}
+.v3-band div{padding:22px 28px}
+.v3-band div+div{background:var(--g2)}
+.v3-band div:last-child{background:var(--g3)}
+.v3-band b{display:block;font-size:30px;font-weight:500;letter-spacing:-.02em}
+.v3-band span{color:var(--slate);font-size:13px}
+.v3-app{display:grid;grid-template-columns:200px 250px minmax(0,1fr);min-height:640px}
+.runs{background:var(--v1);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.run{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:10px;border-radius:10px;font-size:13px}
+.run.on{background:var(--graphite)}
+.run small{grid-column:1/-1;color:var(--dim);font:11px var(--mono)}
+.spark{display:flex;gap:2px;align-items:end;height:16px}
+.spark i{width:3px;background:var(--slate);border-radius:1px}
+.diff{background:var(--graphite);padding:24px 28px;display:flex;flex-direction:column;gap:18px}
+.diffhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.diffhead h4{margin:0;font-size:21px;font-weight:500;letter-spacing:-.02em}
+.dsec{background:var(--g2);border-radius:14px;padding:6px}
+.dsec.fixed{background:transparent}
+.dsec>header{display:flex;justify-content:space-between;padding:10px 12px;font:12px var(--mono);color:var(--slate)}
+.dsec>header b{color:var(--vapor);font-weight:500}
+.drow{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 12px;border-radius:9px;font-size:13.5px}
+.drow:hover{background:var(--g3)}
+.fixed .drow{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--g4)}
+
+/* ---------- V4 patterns ---------- */
+.v4-land{background:linear-gradient(180deg,#060709 0%,#0d0f13 50%,#171A21 100%);padding:44px 36px 40px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:36px;align-items:center}
+.v4-land h3{font-size:clamp(40px,5vw,72px);font-weight:500;letter-spacing:-.04em;line-height:.98}
+.v4-land h3 em{font-style:normal;color:var(--slate)}
+.v4-land p{color:#b9bcc2;margin:18px 0 24px;max-width:40ch}
+.fan{position:relative;height:380px}
+.fan svg{position:absolute;inset:0;width:100%;height:100%}
+.fnode{position:absolute;transform:translate(-50%,-50%);border-radius:10px;padding:8px 12px;font:12px var(--mono);white-space:nowrap}
+.fnode.rule{background:var(--vapor);color:var(--void)}
+.fnode.inst{background:var(--graphite);color:var(--slate);font-size:11px;padding:5px 9px}
+.v4-app{display:grid;grid-template-columns:200px minmax(0,1fr) 360px;min-height:640px}
+.matrix{background:var(--v1);padding:22px 24px}
+.matrix h4{margin:0 0 4px;font-size:20px;font-weight:500;letter-spacing:-.02em}
+.mgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(5,minmax(0,.5fr)) 64px;gap:4px;margin-top:18px;align-items:center}
+.mgrid .h{font:11px var(--mono);color:var(--dim);padding:0 4px 6px;text-align:center}
+.mgrid .h:first-child{text-align:left}
+.mgrid .r{display:flex;gap:10px;align-items:center;font-size:13px;padding:8px 10px;border-radius:8px}
+.mgrid .r.on{background:var(--graphite)}
+.cell{height:32px;border-radius:6px;display:grid;place-items:center;font:11px var(--mono)}
+.mgrid .tot{font:12px var(--mono);text-align:right;color:var(--slate);padding-right:6px}
+.fixp{background:var(--graphite);padding:24px;display:flex;flex-direction:column;gap:16px}
+.fixp h4{margin:0;font-size:19px;font-weight:500}
+.impact{display:flex;gap:8px}
+.impact div{flex:1;background:var(--g2);border-radius:10px;padding:10px 12px}
+.impact b{display:block;font-size:22px;font-weight:500}
+.impact span{font:11px var(--mono);color:var(--slate)}
+
+/* ---------- V5 spectrum ---------- */
+.v5-land{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px;background:var(--void)}
+.v5-card{border-radius:16px;overflow:hidden;position:relative;min-height:600px}
+.v5-grad{background:var(--grad);padding:30px;display:flex;flex-direction:column}
+.v5-grad h3{font-size:clamp(30px,3.4vw,46px);font-weight:500;letter-spacing:-.03em;line-height:1.05;max-width:13ch}
+.v5-grad p{color:#b9bcc2;margin-top:14px;max-width:36ch}
+.v5-grad .cta{margin-top:auto;display:flex;gap:8px}
+.v5-grad .btn{background:var(--void);color:var(--vapor)}
+.tick{position:absolute;right:0;display:flex;align-items:center;gap:8px;font:12px var(--mono);color:#cfd1d5}
+.tick::after{content:"";width:32px;height:1px;background:currentColor;opacity:.6}
+.bands{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));grid-template-columns:minmax(0,1fr) 92px;background:var(--v1)}
+.band{padding:22px 26px;display:flex;flex-direction:column;justify-content:flex-end;grid-column:1}
+.band h5{margin:0 0 8px;font-size:18px;font-weight:500;letter-spacing:-.01em}
+.band dl{margin:0;display:grid;grid-template-columns:72px auto;gap:2px 10px;font:12px var(--mono)}
+.band dt{opacity:.55}.band dd{margin:0}
+.b1{background:#060709}.b2{background:#171A21}.b3{background:#858A92;color:var(--void)}.b4{background:#E6E7E9;color:var(--void)}
+.gauge{grid-column:2;grid-row:1/-1;background:#0c0d11;position:relative;padding:20px 0}
+.gauge .bar{position:absolute;left:28px;top:40px;bottom:40px;width:12px;border-radius:999px;background:var(--grad)}
+.gauge .st{position:absolute;left:24px;display:flex;align-items:center;gap:8px;font:11px var(--mono);color:#cfd1d5;transform:translateY(-50%)}
+.gauge .st::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid var(--vapor);background:var(--void)}
+.gauge .lbl{position:absolute;left:0;right:0;text-align:center;font:10px var(--mono);color:var(--dim)}
+.v5-app{display:grid;grid-template-columns:minmax(0,1fr) 120px 380px;min-height:660px;background:var(--void);gap:0}
+.stack{display:flex;flex-direction:column}
+.sband{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;padding:18px 24px;gap:16px;text-align:left;width:100%}
+.sband h5{margin:0;font-size:17px;font-weight:500}
+.sband .meta{font:12px var(--mono);opacity:.7;margin-top:4px}
+.sband big{font:500 34px var(--sans);letter-spacing:-.03em}
+.sband.on{flex:1.7}
+.vgauge{background:#0c0d11;position:relative}
+.vgauge .bar{position:absolute;left:50%;transform:translateX(-50%);top:30px;bottom:30px;width:14px;border-radius:999px;background:var(--grad)}
+.vgauge .st{position:absolute;left:calc(50% + 14px);font:11px var(--mono);color:#cfd1d5;transform:translateY(-50%);white-space:nowrap}
+.vgauge .st::before{content:"";position:absolute;left:-21px;top:50%;width:10px;height:10px;border-radius:50%;transform:translateY(-50%);background:var(--void);border:2px solid var(--vapor)}
+.vgauge .st.on::before{background:var(--vapor)}
+.v5-detail{background:var(--graphite);padding:26px;display:flex;flex-direction:column;gap:16px}
+.v5-detail h4{margin:0;font-size:20px;font-weight:500;letter-spacing:-.02em}
+
+.foot{padding:40px 0 60px;color:var(--slate)}
+.foot .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.foot h3{font-size:22px;font-weight:500;color:var(--vapor);letter-spacing:-.02em;margin-bottom:8px}
+@media(max-width:800px){.foot .wrap{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:no-preference){.dir.on{animation:rise .5s cubic-bezier(.2,.7,.2,1)}@keyframes rise{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="mono muted">Beacon · redesign · five directions</p>
+    <h1 style="margin-top:14px">Five ways Beacon could tell its story</h1>
+    <p class="lede">Same product, same palette from your reference (Carbon Void → Cold Graphite → Aero Slate → Vapor White, 38/82 stops, grain). No hairline borders anywhere: separation comes from surface steps, gaps and type. Each direction changes what the app is organised around, not just how it looks. App chrome follows your Tembo inspo: icon rail, grouped soft cards, two-line rows (title + quiet meta), one status dot.</p>
+    <div class="brief">
+      <div><b>What Beacon does</b><p>Registers a page, runs Playwright + axe, captures the page, ranks each violation 0–100, explains the fix.</p></div>
+      <div><b>The real job</b><p>Find the element → understand the fix → ship it → rescan to prove it. Today the app stops at "find".</p></div>
+      <div><b>What's wrong now</b><p>Overview, Routes, Issues and History are four views of the same rows. No run-to-run diff, no grouping by rule, screenshot buried.</p></div>
+      <div><b>Severity without colour</b><p>All five use luminance + shape: ■ critical, <span style="color:var(--slate)">■</span> serious, ○ moderate, · minor. Score in mono.</p></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Directions">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" data-t="triage"><span class="mono">01</span>Triage</button>
+    <button class="tab" role="tab" data-t="lens"><span class="mono">02</span>Lens</button>
+    <button class="tab" role="tab" data-t="ledger"><span class="mono">03</span>Ledger</button>
+    <button class="tab" role="tab" data-t="patterns"><span class="mono">04</span>Patterns</button>
+    <button class="tab" role="tab" data-t="spectrum"><span class="mono">05</span>Spectrum</button>
+  </div>
+</nav>
+
+<!-- ================= 01 TRIAGE ================= -->
+<section class="dir" id="triage">
+<div class="wrap">
+  <div class="dhead">
+    <div><h2>Triage — an inbox you empty</h2><p class="thesis">Beacon is a queue. Every finding across every page lands in one ranked list, grouped Now / Next / Later by score. Keyboard-first: J/K to move, F to mark fixed, R to verify. Closest to Linear.</p></div>
+    <div class="facts">
+      <div><span>Home screen</span><p>The queue</p></div>
+      <div><span>Primary object</span><p>A finding</p></div>
+      <div><span>Story</span><p>Zero issues is the goal</p></div>
+    </div>
+  </div>
+
+  <div class="label"><span>Landing · hero</span><span>Queue is the hero picture</span></div>
+  <div class="scrollx"><div class="frame v1-land">
+    <div class="nav"><div class="logo"><i></i>Beacon</div><div class="navl"><span>How it works</span><span>Sample report</span><span>Docs</span></div><span class="btn ghost">Sign in</span></div>
+    <div class="v1-hero">
+      <p class="mono muted">Accessibility triage for developers</p>
+      <h3 style="margin-top:14px">Every accessibility issue, in the order you should fix it.</h3>
+      <p>Point Beacon at a URL. It scans, ranks each violation by user impact, shows the exact element and the code change — then rescans to prove it's gone.</p>
+      <span class="btn">Scan a page free →</span>
+      <div class="v1-q">
+        <div class="qhead"><span>acme.dev · 4 pages · 31 open</span><span>J K to move · F fixed</span></div>
+        <div class="qrow on"><span class="sev s-crit"></span><span>Button has no accessible name <span class="dimt mono">/checkout</span></span><span class="chip">button-name</span><span class="kbd">F</span><span class="score">94</span></div>
+        <div class="qrow"><span class="sev s-crit"></span><span>Images missing alt text <span class="dimt mono">/pricing</span></span><span class="chip">image-alt</span><span></span><span class="score">88</span></div>
+        <div class="qrow"><span class="sev s-ser"></span><span>Form field has no label <span class="dimt mono">/signup</span></span><span class="chip">label</span><span></span><span class="score">76</span></div>
+        <div class="qrow"><span class="sev s-ser"></span><span>Text contrast 3.1:1, needs 4.5:1 <span class="dimt mono">/pricing</span></span><span class="chip">color-contrast</span><span></span><span class="score">71</span></div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="label"><span>App · queue + inspector</span><span>/queue?f=button-name-checkout</span></div>
+  <div class="scrollx"><div class="frame v1-app">
+    <aside class="side">
+      <div class="logo" style="padding:4px 10px 12px"><i></i>acme.dev</div>
+      <a class="on">Queue <span class="mono">31</span></a><a>Verified <span class="mono">18</span></a><a>Pages <span class="mono">4</span></a><a>Scans</a>
+      <div class="grp">Views</div><a>Critical only</a><a>/checkout</a><a>Assigned to me</a>
+      <div style="margin-top:auto;padding:10px"><span class="btn" style="width:100%;justify-content:center">New scan</span></div>
+    </aside>
+    <div class="v1-list">
+      <div class="gcard"><div class="bucket"><span>Now</span><span>3</span></div>
+      <div class="qrow on"><span class="sev s-crit"></span><span>Button has no accessible name<small>/checkout · 3 elements · 2 scans</small></span><span class="score">94</span></div>
+      <div class="qrow"><span class="sev s-crit"></span><span>Images missing alt text<small>/pricing · 5 elements · new</small></span><span class="score">88</span></div>
+      <div class="qrow"><span class="sev s-crit"></span><span>Link has no discernible text<small>/docs · 2 elements</small></span><span class="score">81</span></div></div>
+      <div class="gcard"><div class="bucket"><span>Next</span><span>9</span></div>
+      <div class="qrow"><span class="sev s-ser"></span><span>Form field has no label<small>/signup · 4 elements</small></span><span class="score">76</span></div>
+      <div class="qrow"><span class="sev s-ser"></span><span>Insufficient contrast<small>/pricing · 12 elements</small></span><span class="score">71</span></div>
+      <div class="qrow"><span class="sev s-mod"></span><span>Content not in landmarks<small>/docs · 9 elements</small></span><span class="score">54</span></div></div>
+      <div class="gcard"><div class="bucket"><span>Later</span><span>19</span></div>
+      <div class="qrow"><span class="sev s-min"></span><span>Heading levels skip<small>/docs · 2 elements</small></span><span class="score">32</span></div></div>
+    </div>
+    <div class="v1-insp">
+      <div class="crumb"><span class="chip hi">Critical · 94</span><span class="chip">button-name</span><span class="chip">WCAG 4.1.2</span><span class="mono dimt">/checkout · 2 of 3</span></div>
+      <h4>Icon button has no accessible name</h4>
+      <p class="muted" style="max-width:60ch">Screen readers announce this as "button". Users can't tell it removes an item from the cart. Seen on 3 elements, all from the same <code>CartItem</code> markup.</p>
+      <div class="steps"><div class="now"><b>1 · Element</b>button.remove</div><div><b>2 · Fix</b>add aria-label</div><div><b>3 · Verify</b>rescan this rule</div></div>
+      <div class="code"><span class="dimt">// cart-item.tsx · line 42</span>
+<span class="del">&lt;<span class="t">button</span> <span class="a">class</span>="remove"&gt;&lt;<span class="t">TrashIcon</span> /&gt;&lt;/<span class="t">button</span>&gt;</span><span class="add">&lt;<span class="t">button</span> <span class="a">class</span>="remove" <span class="a">aria-label</span>="Remove {item.name}"&gt;</span><span class="add">  &lt;<span class="t">TrashIcon</span> <span class="a">aria-hidden</span> /&gt;&lt;/<span class="t">button</span>&gt;</span></div>
+      <div class="actbar"><span class="btn">Verify fix <span class="kbd" style="background:#c9cbd0;color:#333">R</span></span><span class="btn ghost">Copy fix</span><span class="btn ghost">Snooze</span><span class="mono dimt" style="margin-left:auto">Last seen 2 scans in a row</span></div>
+    </div>
+  </div></div>
+
+  <div class="tradeoffs">
+    <div><h3>Why it works</h3><ul><li>One place to start every day; the app opens mid-task.</li><li>Score already exists in the data — this finally uses it as the spine.</li><li>"Verify" closes the loop the current app lacks.</li></ul></div>
+    <div><h3>Watch out</h3><ul><li>Weak for "how is my site doing" — needs a small summary somewhere.</li><li>Needs per-finding state (fixed / snoozed) in the DB.</li></ul></div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 02 LENS ================= -->
+<section class="dir" id="lens">
+<div class="wrap">
+  <div class="dhead">
+    <div><h2>Lens — the page is the interface</h2><p class="thesis">The captured screenshot fills the screen; findings are numbered pins on the real elements. You fix what you can see. Pages run along the bottom like a filmstrip. Most visual, most "aha" in a demo.</p></div>
+    <div class="facts">
+      <div><span>Home screen</span><p>Last capture of a page</p></div>
+      <div><span>Primary object</span><p>The page capture</p></div>
+      <div><span>Story</span><p>See it the way users hit it</p></div>
+    </div>
+  </div>
+
+  <div class="label"><span>Landing · hero</span><span>URL field is the CTA</span></div>
+  <div class="scrollx"><div class="frame v2-land">
+    <div class="v2-copy">
+      <div class="logo"><i></i>Beacon</div>
+      <p class="mono muted" style="margin-top:auto;margin-bottom:14px">Visual accessibility review</p>
+      <h3 style="margin-top:0">See the problem where your users hit it.</h3>
+      <p>Beacon captures your page, pins every violation to the element that causes it and tells you the change that removes the pin.</p>
+      <div class="urlbar"><span>https://your-site.dev/checkout</span><span class="btn">Scan</span></div>
+      <p class="mono dimt" style="margin:14px 0 0">No account needed for the first scan</p>
+    </div>
+    <div class="v2-stage">
+      <div class="mockpage">
+        <div class="mp-nav"><b>Northwind</b><span>Pricing · Docs · Sign in</span></div>
+        <div class="mp-h"></div><div class="mp-h2"></div><div class="mp-p"></div>
+        <div class="mp-form"><div class="mp-in"></div><div class="mp-in"></div><div class="mp-btn"></div></div>
+        <div class="mp-img"></div>
+        <div class="box" style="left:16px;bottom:52px;width:calc(54% - 34px);height:30px"></div>
+        <span class="pin on" style="left:calc(54% - 26px);bottom:56px">1</span>
+        <span class="pin" style="right:12px;top:calc(46% - 10px)">2</span>
+        <span class="pin" style="left:62%;top:14px">3</span>
+        <span class="pin" style="left:20px;top:100px">4</span>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="label"><span>App · capture canvas</span><span>/pages/signup</span></div>
+  <div class="scrollx"><div class="frame v2-app">
+    <div class="rail"><i></i><i class="on"></i><i></i><i></i></div>
+    <div class="v2-canvas">
+      <div class="ctool">
+        <div><b style="font-weight:500">/signup</b> <span class="mono dimt">scanned 4 min ago · 1440×900</span></div>
+        <div class="seg"><span class="on">Pins</span><span>Focus order</span><span>Contrast</span></div>
+        <span class="btn">Rescan</span>
+      </div>
+      <div class="mockpage" style="aspect-ratio:auto;flex:1;min-height:380px">
+        <div class="mp-nav"><b>Northwind</b><span>Pricing · Docs · Sign in</span></div>
+        <div class="mp-h"></div><div class="mp-h2"></div><div class="mp-p"></div>
+        <div class="mp-form" style="right:52%"><div class="mp-in"></div><div class="mp-in"></div><div class="mp-btn"></div></div>
+        <div class="mp-img"></div>
+        <div class="box" style="left:16px;bottom:84px;width:calc(48% - 34px);height:30px"></div>
+        <span class="pin on" style="left:calc(48% - 24px);bottom:88px">1</span>
+        <span class="pin" style="left:calc(48% - 24px);bottom:52px">2</span>
+        <span class="pin" style="right:12px;top:calc(46% - 10px)">3</span>
+        <span class="pin" style="left:62%;top:14px">4</span>
+      </div>
+      <div class="strip">
+        <div><b>/</b>2 open</div><div class="on"><b>/signup</b>4 open</div><div><b>/pricing</b>17 open</div><div><b>/checkout</b>3 open</div><div><b>/docs</b>5 open</div>
+      </div>
+    </div>
+    <aside class="drawer">
+      <div class="crumb"><span class="chip hi">Serious · 76</span><span class="chip">label</span></div>
+      <h4>Email field has no label</h4>
+      <p class="muted" style="font-size:13.5px">Placeholder text disappears on input and isn't announced reliably. Pair the input with a visible label.</p>
+      <div class="code"><span class="add">&lt;<span class="t">label</span> <span class="a">for</span>="email"&gt;Work email&lt;/<span class="t">label</span>&gt;</span>&lt;<span class="t">input</span> <span class="a">id</span>="email" <span class="a">type</span>="email" /&gt;</div>
+      <div class="mini">
+        <div class="on"><span class="n">1</span>Email field has no label<span class="sev s-ser"></span></div>
+        <div><span class="n">2</span>Submit contrast 2.8:1<span class="sev s-ser"></span></div>
+        <div><span class="n">3</span>Hero image missing alt<span class="sev s-crit"></span></div>
+        <div><span class="n">4</span>Nav not in landmark<span class="sev s-mod"></span></div>
+      </div>
+      <div class="actbar"><span class="btn">Copy fix</span><span class="btn ghost">Open in report</span></div>
+    </aside>
+  </div></div>
+
+  <div class="tradeoffs">
+    <div><h3>Why it works</h3><ul><li>Instantly legible to non-specialists; strongest demo and landing story.</li><li>Uses screenshots + node targets you already store.</li></ul></div>
+    <div><h3>Watch out</h3><ul><li>Needs element bounding boxes from the scanner (Playwright can give them).</li><li>Invisible issues (landmarks, headings) don't pin well; need a "page-level" tray.</li></ul></div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 03 LEDGER ================= -->
+<section class="dir" id="ledger">
+<div class="wrap">
+  <div class="dhead">
+    <div><h2>Ledger — every scan is a commit</h2><p class="thesis">Beacon's value is change over time. Each scan is diffed against the last: New, Still open, Fixed. Regressions are loud, fixes get credit. Feels like CI for accessibility; ready for a GitHub check later.</p></div>
+    <div class="facts">
+      <div><span>Home screen</span><p>Latest diff per page</p></div>
+      <div><span>Primary object</span><p>A scan run</p></div>
+      <div><span>Story</span><p>Fix it, prove it, keep it fixed</p></div>
+    </div>
+  </div>
+
+  <div class="label"><span>Landing · hero</span><span>Timeline is the hero picture</span></div>
+  <div class="scrollx"><div class="frame">
+    <div class="nav" style="background:var(--void)"><div class="logo"><i></i>Beacon</div><div class="navl"><span>Product</span><span>Changelog</span><span>Docs</span></div><span class="btn">Start scanning</span></div>
+    <div class="v3-land">
+      <div class="v3-top">
+        <h3>Know what you fixed. Catch what you broke.</h3>
+        <p>Beacon rescans your pages on every deploy and shows the accessibility diff — like code review, for the people using your product.</p>
+      </div>
+      <div class="timeline" id="tl"></div>
+      <div class="tfoot"><span>Oct 2</span><span>14 scans · /pricing</span><span>Today</span></div>
+    </div>
+    <div class="v3-band">
+      <div><b>+3</b><span>New since last deploy</span></div>
+      <div><b>14</b><span>Still open</span></div>
+      <div><b>−22</b><span>Fixed and verified</span></div>
+    </div>
+  </div></div>
+
+  <div class="label"><span>App · run diff</span><span>/pages/pricing/runs/14</span></div>
+  <div class="scrollx"><div class="frame v3-app">
+    <aside class="side">
+      <div class="logo" style="padding:4px 10px 12px"><i></i>acme.dev</div>
+      <div class="grp">Pages</div>
+      <a>/ <span class="mono">2</span></a><a class="on">/pricing <span class="mono">17</span></a><a>/signup <span class="mono">4</span></a><a>/checkout <span class="mono">3</span></a><a>/docs <span class="mono">5</span></a>
+      <div class="grp">Workspace</div><a>All issues</a><a>Schedules</a><a>Settings</a>
+    </aside>
+    <div class="runs">
+      <div class="bucket" style="padding-top:4px"><span>Runs</span><span>14</span></div>
+      <div class="run on"><span>#14 · deploy a1f3c</span><span class="mono">+3 −5</span><small>Today 09:12 · 17 open</small></div>
+      <div class="run"><span>#13 · manual</span><span class="mono">−9</span><small>Yesterday · 19 open</small></div>
+      <div class="run"><span>#12 · nightly</span><span class="mono">±0</span><small>Dec 10 · 28 open</small></div>
+      <div class="run"><span>#11 · deploy 9be20</span><span class="mono">+6</span><small>Dec 9 · 28 open</small></div>
+      <div class="run"><span>#10 · nightly</span><span class="mono">−8</span><small>Dec 8 · 22 open</small></div>
+    </div>
+    <div class="diff">
+      <div class="diffhead">
+        <div><p class="mono dimt">/pricing · run 14 vs 13</p><h4>3 new issues came in with deploy a1f3c</h4></div>
+        <div style="display:flex;gap:8px"><span class="btn ghost">Compare…</span><span class="btn">Rescan</span></div>
+      </div>
+      <div class="dsec">
+        <header><span><b>New</b> · introduced this run</span><span>3</span></header>
+        <div class="drow"><span class="sev s-crit"></span><span>Images missing alt text <span class="mono dimt">img.plan-badge</span></span><span class="chip">image-alt</span><span class="mono">88</span></div>
+        <div class="drow"><span class="sev s-ser"></span><span>Toggle has no accessible name <span class="mono dimt">button.billing</span></span><span class="chip">button-name</span><span class="mono">74</span></div>
+        <div class="drow"><span class="sev s-mod"></span><span>Duplicate id "plan" <span class="mono dimt">#plan</span></span><span class="chip">duplicate-id</span><span class="mono">41</span></div>
+      </div>
+      <div class="dsec" style="background:var(--v2)">
+        <header><span><b>Still open</b> · carried over</span><span>14</span></header>
+        <div class="drow"><span class="sev s-ser"></span><span>Insufficient contrast · 12 elements</span><span class="chip">color-contrast</span><span class="mono">71</span></div>
+        <div class="drow"><span class="sev s-mod"></span><span>Content not in landmarks · 2 elements</span><span class="chip">region</span><span class="mono">54</span></div>
+      </div>
+      <div class="dsec fixed">
+        <header><span><b>Fixed</b> · gone this run</span><span>5</span></header>
+        <div class="drow"><span class="sev s-ser"></span><span>Form field has no label · 4 elements</span><span class="chip">label</span><span class="mono">76</span></div>
+        <div class="drow"><span class="sev s-min"></span><span>Heading levels skip</span><span class="chip">heading-order</span><span class="mono">32</span></div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="tradeoffs">
+    <div><h3>Why it works</h3><ul><li>Matches how devs think: deploys, diffs, regressions.</li><li>Gives the scheduler (cron) a reason to exist; sets up CI/GitHub checks.</li><li>Verification is built in — "Fixed" only appears after a rescan.</li></ul></div>
+    <div><h3>Watch out</h3><ul><li>First scan has no diff; needs a good "baseline" state.</li><li>Needs stable finding identity (rule + target selector) across runs.</li></ul></div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 04 PATTERNS ================= -->
+<section class="dir" id="patterns">
+<div class="wrap">
+  <div class="dhead">
+    <div><h2>Patterns — fix once, clear everywhere</h2><p class="thesis">Most violations come from a handful of shared components. Beacon groups findings by rule and selector across pages, so one fix in your codebase clears dozens of instances. The number that shrinks is fixes, not issues.</p></div>
+    <div class="facts">
+      <div><span>Home screen</span><p>Rule × page matrix</p></div>
+      <div><span>Primary object</span><p>A pattern (rule + selector)</p></div>
+      <div><span>Story</span><p>Big counts, small to-do list</p></div>
+    </div>
+  </div>
+
+  <div class="label"><span>Landing · hero</span><span>Fan-out diagram</span></div>
+  <div class="scrollx"><div class="frame">
+    <div class="nav" style="background:var(--void)"><div class="logo"><i></i>Beacon</div><div class="navl"><span>How it groups</span><span>Pricing</span><span>Docs</span></div><span class="btn ghost">Sign in</span></div>
+    <div class="v4-land">
+      <div>
+        <h3>43 violations.<br><em>6 fixes.</em></h3>
+        <p>Beacon traces every accessibility violation back to the component that causes it, across all your pages. Fix the pattern once; watch the whole cluster clear on the next scan.</p>
+        <span class="btn">Find your patterns →</span>
+      </div>
+      <div class="fan" id="fan"></div>
+    </div>
+  </div></div>
+
+  <div class="label"><span>App · patterns matrix</span><span>/patterns</span></div>
+  <div class="scrollx"><div class="frame v4-app">
+    <aside class="side">
+      <div class="logo" style="padding:4px 10px 12px"><i></i>acme.dev</div>
+      <a class="on">Patterns <span class="mono">6</span></a><a>Pages <span class="mono">5</span></a><a>Scans</a>
+      <div class="grp">Group by</div><a class="on" style="background:var(--g2)">Rule + selector</a><a>Component file</a><a>WCAG criterion</a>
+    </aside>
+    <div class="matrix">
+      <h4>6 patterns cause 43 violations</h4><p class="muted" style="font-size:13.5px">Cell brightness = instances on that page.</p>
+      <div class="mgrid" id="mgrid"></div>
+    </div>
+    <aside class="fixp">
+      <div class="crumb"><span class="chip hi">Serious · 71</span><span class="chip">color-contrast</span></div>
+      <h4><code style="font-size:16px">.text-muted</code> fails contrast on 4 pages</h4>
+      <div class="impact"><div><b>17</b><span>instances</span></div><div><b>4</b><span>pages</span></div><div><b>1</b><span>fix</span></div></div>
+      <div class="code"><span class="dimt">/* tokens.css */</span>
+<span class="del">--text-muted: #9aa0a6; <span class="dimt">/* 3.1:1 */</span></span><span class="add">--text-muted: #6b7178; <span class="dimt">/* 4.6:1 */</span></span></div>
+      <p class="muted" style="font-size:13px">Instances: /pricing 12 · /docs 3 · / 1 · /checkout 1</p>
+      <div class="actbar"><span class="btn">Copy fix</span><span class="btn ghost">Rescan 4 pages</span></div>
+    </aside>
+  </div></div>
+
+  <div class="tradeoffs">
+    <div><h3>Why it works</h3><ul><li>Turns an overwhelming count into a short, motivating list.</li><li>Unique angle vs. generic axe dashboards.</li></ul></div>
+    <div><h3>Watch out</h3><ul><li>Grouping by selector is heuristic; occasionally wrong clusters.</li><li>Less useful for a single small page.</li></ul></div>
+  </div>
+</div>
+</section>
+
+<!-- ================= 05 SPECTRUM ================= -->
+<section class="dir" id="spectrum">
+<div class="wrap">
+  <div class="dhead">
+    <div><h2>Spectrum — your reference, taken literally</h2><p class="thesis">The gradient becomes the data. Each page is a colour band whose tone is its health; a vertical gauge places every finding at its priority score, exactly like the stop rail in your reference. Calm, editorial, unlike any other dev tool.</p></div>
+    <div class="facts">
+      <div><span>Home screen</span><p>Stack of page bands</p></div>
+      <div><span>Primary object</span><p>A page's health</p></div>
+      <div><span>Story</span><p>Move every page toward light</p></div>
+    </div>
+  </div>
+
+  <div class="label"><span>Landing · hero</span><span>Split cards, like the reference</span></div>
+  <div class="scrollx"><div class="frame v5-land">
+    <div class="v5-card v5-grad">
+      <div class="logo"><i style="background:var(--vapor)"></i>Beacon</div>
+      <h3 style="margin-top:56px">Bring every page into the light.</h3>
+      <p>Scan a URL. Beacon scores it, ranks each barrier by impact and walks you to the fix, one stop at a time.</p>
+      <span class="tick" style="top:38%">38%</span><span class="tick" style="top:82%;color:var(--void)">82%</span>
+      <div class="cta"><span class="btn">Scan a page</span><span class="btn ghost" style="background:rgba(6,7,9,.18);color:var(--void)">Sample report</span></div>
+    </div>
+    <div class="v5-card bands">
+      <div class="band b1"><h5>/checkout</h5><dl><dt>SCORE</dt><dd>41</dd><dt>OPEN</dt><dd>3 · 2 critical</dd></dl></div>
+      <div class="band b2"><h5>/pricing</h5><dl><dt>SCORE</dt><dd>58</dd><dt>OPEN</dt><dd>17 · 1 critical</dd></dl></div>
+      <div class="band b3"><h5>/signup</h5><dl><dt>SCORE</dt><dd>82</dd><dt>OPEN</dt><dd>4 · 0 critical</dd></dl></div>
+      <div class="band b4"><h5>/docs</h5><dl><dt>SCORE</dt><dd>96</dd><dt>OPEN</dt><dd>1 · minor</dd></dl></div>
+      <div class="gauge"><span class="lbl" style="top:10px">IMPACT</span><div class="bar"></div>
+        <span class="st" style="top:40px">94</span><span class="st" style="top:34%">76</span><span class="st" style="top:58%">54</span><span class="st" style="top:calc(100% - 40px)">12</span>
+        <span class="lbl" style="bottom:10px">31 OPEN</span></div>
+    </div>
+  </div></div>
+
+  <div class="label"><span>App · page stack + impact rail</span><span>/pages</span></div>
+  <div class="scrollx"><div class="frame v5-app">
+    <div class="stack">
+      <button class="sband b1"><div><h5>/checkout</h5><div class="meta">3 open · scanned 2h ago</div></div><big>41</big></button>
+      <button class="sband b2 on"><div><h5>/pricing</h5><div class="meta">17 open · 1 critical · scanned 9m ago</div><div class="meta" style="margin-top:14px;display:flex;gap:16px;opacity:.9"><span>■ 1</span><span style="color:var(--slate)">■ 9</span><span>○ 5</span><span>· 2</span></div></div><big>58</big></button>
+      <button class="sband b3"><div><h5>/signup</h5><div class="meta">4 open · scanned 1d ago</div></div><big>82</big></button>
+      <button class="sband b4"><div><h5>/docs</h5><div class="meta">1 open · scanned 1d ago</div></div><big>96</big></button>
+    </div>
+    <div class="vgauge"><div class="bar"></div>
+      <span class="st on" style="top:12%">88</span><span class="st" style="top:24%">74</span><span class="st" style="top:31%">71</span><span class="st" style="top:46%">54</span><span class="st" style="top:63%">41</span><span class="st" style="top:82%">22</span>
+    </div>
+    <aside class="v5-detail">
+      <p class="mono dimt">/pricing · stop 1 of 17</p>
+      <h4>Plan badge images have no alt text</h4>
+      <p class="muted" style="font-size:13.5px">Screen reader users hear "image" three times and can't tell which plan is recommended.</p>
+      <div class="code">&lt;<span class="t">img</span> <span class="a">src</span>="/badge-pro.svg"
+<span class="add">     <span class="a">alt</span>="Most popular"</span>     <span class="a">class</span>="plan-badge" /&gt;</div>
+      <div class="page-shot" style="height:120px;background:linear-gradient(160deg,#c9ccd0,#eceef0)"><div class="box" style="left:20px;top:30px;width:70px;height:56px;box-shadow:0 0 0 2px var(--void)"></div></div>
+      <div class="actbar"><span class="btn">Next stop ↓</span><span class="btn ghost">Copy fix</span><span class="btn ghost">Rescan</span></div>
+    </aside>
+  </div></div>
+
+  <div class="tradeoffs">
+    <div><h3>Why it works</h3><ul><li>Most distinctive and on-brand with your reference; nothing else looks like it.</li><li>Calm: one number per page, detail on demand.</li></ul></div>
+    <div><h3>Watch out</h3><ul><li>A colour = health mapping needs labels for accessibility (we show scores).</li><li>Scales to ~8 pages per stack; needs grouping beyond that.</li></ul></div>
+  </div>
+</div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    <div><h3>My pick: Ledger, with Triage's inspector</h3><p>Ledger tells the truest story for a scanner you run repeatedly (fix → prove → don't regress) and gives scheduling a purpose. Borrow Triage's keyboard queue + Verify button for the issue view, and Lens's pins inside the inspector. Spectrum's gradient rail works well as the landing hero for any of them.</p></div>
+    <div><h3>Shared across all five</h3><p>Reference palette only, Schibsted Grotesk + IBM Plex Mono, grain overlay, 14–20px radii, zero hairline borders, severity by luminance and shape, one primary vapor button per screen. Tell me a number (or a mix) and I'll build it into the app.</p></div>
+  </div>
+</footer>
+
+<script>
+{
+const tabs=[...document.querySelectorAll('.tab')];
+function show(id){
+  if(!document.getElementById(id))id='triage';
+  for(const t of tabs)t.setAttribute('aria-selected',t.dataset.t===id);
+  for(const s of document.querySelectorAll('.dir'))s.classList.toggle('on',s.id===id);
+}
+for(const t of tabs)t.addEventListener('click',()=>{location.hash=t.dataset.t;show(t.dataset.t)});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+
+/* ledger timeline */
+const runs=[[3,9,6,4],[3,10,6,4],[2,9,6,3],[2,8,5,3],[4,11,7,3],[3,10,6,2],[2,8,5,2],[2,7,5,2],[1,6,4,2],[3,8,5,2],[2,7,4,1],[1,6,4,1],[1,5,3,1],[2,6,3,1]];
+const max=26;
+document.getElementById('tl').innerHTML=runs.map((r,i)=>{
+  const reg=(i===4||i===9)?` reg" data-t="+${i===4?6:3} deploy`:'"';
+  const cls=['c','s','m','n'];
+  return `<div class="tcol${reg}>${r.map((v,j)=>`<span class="${cls[j]}" style="height:${v/max*82}%"></span>`).join('')}</div>`;
+}).join('');
+
+/* patterns fan */
+const rules=[['.text-muted · contrast',17],['button.icon · name',8],['img.badge · alt',7],['input · label',6],['main · region',3],['h4 · order',2]];
+const fan=document.getElementById('fan');
+let svg='<svg aria-hidden="true">';let nodes='';
+rules.forEach((r,i)=>{
+  const y=8+i*16.8, x=28;
+  nodes+=`<span class="fnode rule" style="left:${x}%;top:${y}%">${r[0]}</span>`;
+  const n=Math.min(r[1],5);
+  for(let k=0;k<n;k++){
+    const ty=y-6+k*3.2, tx=80+((k%2)*10);
+    svg+=`<path d="M ${x+18}% ${y}% L ${tx-6}% ${ty}%" stroke="#343944" stroke-width="1" fill="none"/>`;
+  }
+  nodes+=`<span class="fnode inst" style="left:86%;top:${y}%">×${r[1]} on ${Math.min(4,1+(r[1]>>2))} pages</span>`;
+});
+svg+='</svg>';
+fan.innerHTML=svg.replace(/(\d+(\.\d+)?)% (\d+(\.\d+)?)%/g,'$1 $3').replace('<svg','<svg viewBox="0 0 100 100" preserveAspectRatio="none"')+nodes;
+
+/* patterns matrix */
+const pages=['/','/pricing','/signup','/checkout','/docs'];
+const mat=[[1,12,0,1,3],[0,2,0,6,0],[0,7,0,0,0],[0,0,4,2,0],[0,0,0,0,3],[0,0,0,0,2]];
+const sev=['s-ser','s-crit','s-crit','s-ser','s-mod','s-min'];
+const names=['.text-muted contrast','button.icon name','img.badge alt','input label','main region','h4 heading order'];
+const shade=v=>v===0?['#0e1014','#2a2f38']:v<3?['#272b34','#c9cbd0']:v<6?['#5d626b','#E6E7E9']:v<10?['#858A92','#060709']:['#E6E7E9','#060709'];
+let g='<div class="h">Pattern</div>'+pages.map(p=>`<div class="h">${p}</div>`).join('')+'<div class="h" style="text-align:right">Total</div>';
+mat.forEach((row,i)=>{
+  g+=`<div class="r${i===0?' on':''}"><span class="sev ${sev[i]}"></span><code>${names[i]}</code></div>`;
+  g+=row.map(v=>{const[b,c]=shade(v);return `<div class="cell" style="background:${b};color:${c}">${v||'·'}</div>`}).join('');
+  g+=`<div class="tot">${row.reduce((a,b)=>a+b,0)}</div>`;
+});
+document.getElementById('mgrid').innerHTML=g;
+}
+</script>
+</body>
+</html>

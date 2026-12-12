@@ -1,0 +1,405 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T14:36:54.587083Z",
+  "title": "Design System: Beacon Lens",
+  "extensions": {
+    "colorMeta": {
+      "void": {
+        "role": "neutral",
+        "displayName": "Carbon Void",
+        "canonical": "#060709",
+        "tonalRamp": [
+          "oklch(15% 0.0017 262.0)",
+          "oklch(27% 0.0034 262.0)",
+          "oklch(38% 0.005 262.0)",
+          "oklch(50% 0.0056 262.0)",
+          "oklch(62% 0.0056 262.0)",
+          "oklch(73% 0.005 262.0)",
+          "oklch(85% 0.0039 262.0)",
+          "oklch(95% 0.0011 262.0)"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Cold Graphite",
+        "canonical": "#171a21",
+        "tonalRamp": [
+          "oklch(15% 0.0044 266.9)",
+          "oklch(27% 0.0087 266.9)",
+          "oklch(38% 0.0131 266.9)",
+          "oklch(50% 0.0145 266.9)",
+          "oklch(62% 0.0145 266.9)",
+          "oklch(73% 0.0131 266.9)",
+          "oklch(85% 0.0102 266.9)",
+          "oklch(95% 0.0029 266.9)"
+        ]
+      },
+      "slate": {
+        "role": "neutral",
+        "displayName": "Aero Slate",
+        "canonical": "#858a92",
+        "tonalRamp": [
+          "oklch(15% 0.004 259.8)",
+          "oklch(27% 0.008 259.8)",
+          "oklch(38% 0.012 259.8)",
+          "oklch(50% 0.0133 259.8)",
+          "oklch(62% 0.0133 259.8)",
+          "oklch(73% 0.012 259.8)",
+          "oklch(85% 0.0093 259.8)",
+          "oklch(95% 0.0027 259.8)"
+        ]
+      },
+      "vapor": {
+        "role": "neutral",
+        "displayName": "Vapor White",
+        "canonical": "#e6e7e9",
+        "tonalRamp": [
+          "oklch(15% 0.0009 264.5)",
+          "oklch(27% 0.0017 264.5)",
+          "oklch(38% 0.0026 264.5)",
+          "oklch(50% 0.0029 264.5)",
+          "oklch(62% 0.0029 264.5)",
+          "oklch(73% 0.0026 264.5)",
+          "oklch(85% 0.002 264.5)",
+          "oklch(95% 0.0006 264.5)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Meta ink",
+        "canonical": "#a3a8b0",
+        "tonalRamp": [
+          "oklch(15% 0.0039 259.8)",
+          "oklch(27% 0.0077 259.8)",
+          "oklch(38% 0.0116 259.8)",
+          "oklch(50% 0.0129 259.8)",
+          "oklch(62% 0.0129 259.8)",
+          "oklch(73% 0.0116 259.8)",
+          "oklch(85% 0.009 259.8)",
+          "oklch(95% 0.0026 259.8)"
+        ]
+      },
+      "critical": {
+        "role": "semantic",
+        "displayName": "Critical",
+        "canonical": "#ff5d52",
+        "tonalRamp": [
+          "oklch(15% 0.0597 27.4)",
+          "oklch(27% 0.1195 27.4)",
+          "oklch(38% 0.1792 27.4)",
+          "oklch(50% 0.1991 27.4)",
+          "oklch(62% 0.1991 27.4)",
+          "oklch(73% 0.1792 27.4)",
+          "oklch(85% 0.1394 27.4)",
+          "oklch(95% 0.0398 27.4)"
+        ]
+      },
+      "serious": {
+        "role": "semantic",
+        "displayName": "Serious",
+        "canonical": "#ff9a45",
+        "tonalRamp": [
+          "oklch(15% 0.0465 57.3)",
+          "oklch(27% 0.093 57.3)",
+          "oklch(38% 0.1395 57.3)",
+          "oklch(50% 0.155 57.3)",
+          "oklch(62% 0.155 57.3)",
+          "oklch(73% 0.1395 57.3)",
+          "oklch(85% 0.1085 57.3)",
+          "oklch(95% 0.031 57.3)"
+        ]
+      },
+      "moderate": {
+        "role": "semantic",
+        "displayName": "Moderate",
+        "canonical": "#f2cd5c",
+        "tonalRamp": [
+          "oklch(15% 0.0411 91.1)",
+          "oklch(27% 0.0821 91.1)",
+          "oklch(38% 0.1232 91.1)",
+          "oklch(50% 0.1369 91.1)",
+          "oklch(62% 0.1369 91.1)",
+          "oklch(73% 0.1232 91.1)",
+          "oklch(85% 0.0958 91.1)",
+          "oklch(95% 0.0274 91.1)"
+        ]
+      },
+      "minor": {
+        "role": "semantic",
+        "displayName": "Minor / focus",
+        "canonical": "#7ea6ff",
+        "tonalRamp": [
+          "oklch(15% 0.0411 264.9)",
+          "oklch(27% 0.0822 264.9)",
+          "oklch(38% 0.1233 264.9)",
+          "oklch(50% 0.137 264.9)",
+          "oklch(62% 0.137 264.9)",
+          "oklch(73% 0.1233 264.9)",
+          "oklch(85% 0.0959 264.9)",
+          "oklch(95% 0.0274 264.9)"
+        ]
+      },
+      "ok": {
+        "role": "semantic",
+        "displayName": "Clean",
+        "canonical": "#5fd69b",
+        "tonalRamp": [
+          "oklch(15% 0.0414 159.2)",
+          "oklch(27% 0.0828 159.2)",
+          "oklch(38% 0.1241 159.2)",
+          "oklch(50% 0.1379 159.2)",
+          "oklch(62% 0.1379 159.2)",
+          "oklch(73% 0.1241 159.2)",
+          "oklch(85% 0.0966 159.2)",
+          "oklch(95% 0.0276 159.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "Landing headline"
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Landing section heading"
+      },
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "Workspace page h1"
+      },
+      "total": {
+        "displayName": "Total",
+        "purpose": "Severity totals"
+      },
+      "finding-title": {
+        "displayName": "Finding",
+        "purpose": "Selected finding in the Lens drawer"
+      },
+      "card-title": {
+        "displayName": "Card title",
+        "purpose": "Page card and empty states"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose"
+      },
+      "row": {
+        "displayName": "Row",
+        "purpose": "List rows and controls"
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Second line of rows"
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Buttons"
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Rule ids, HTML, counts, keys"
+      }
+    },
+    "shadows": [
+      {
+        "name": "lift",
+        "value": "var(--lift)",
+        "purpose": "Raised cards, panels, buttons"
+      },
+      {
+        "name": "lift-sm",
+        "value": "var(--lift-sm)",
+        "purpose": "Chips and small controls"
+      },
+      {
+        "name": "well",
+        "value": "var(--well)",
+        "purpose": "Code, fields, segmented track, tags"
+      },
+      {
+        "name": "overlay",
+        "value": "var(--overlay)",
+        "purpose": "Dialogs, menus, popovers"
+      },
+      {
+        "name": "spotlight",
+        "value": "0 0 0 2px var(--c), 0 0 0 100vmax rgb(6 7 9 / 42%)",
+        "purpose": "Dims the capture around the selected element"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(.22,.8,.24,1)",
+        "purpose": "All UI motion"
+      },
+      {
+        "name": "press",
+        "value": "150ms",
+        "purpose": "scale(.97) on press"
+      },
+      {
+        "name": "fast",
+        "value": "200ms",
+        "purpose": "Colour and hover"
+      },
+      {
+        "name": "move",
+        "value": "350ms",
+        "purpose": "Segmented pill, pin pop, rise"
+      },
+      {
+        "name": "glide",
+        "value": "550ms",
+        "purpose": "Spotlight between elements"
+      },
+      {
+        "name": "stagger",
+        "value": "60ms",
+        "purpose": "Pins and list rows"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "lens-narrow-drawer",
+        "value": "1180px"
+      },
+      {
+        "name": "stack",
+        "value": "1023px"
+      },
+      {
+        "name": "tablet",
+        "value": "760px"
+      },
+      {
+        "name": "phone",
+        "value": "640px"
+      },
+      {
+        "name": "small-phone",
+        "value": "420px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action in a view: Scan page, Add page, Get started.",
+      "html": "<button type=\"button\" class=\"ds-btn ds-primary\">Scan page</button>",
+      "css": ":root{--void:#060709;--surface-1:#101218;--surface-3:#1d2129;--ink:#e6e7e9;--ink-2:#c6c9ce;--ink-3:#a3a8b0;--lift:inset 0 1px 0 rgb(255 255 255/5.5%),0 1px 2px rgb(0 0 0/50%),0 18px 40px -22px rgb(0 0 0/90%);--lift-sm:inset 0 1px 0 rgb(255 255 255/4.5%),0 1px 2px rgb(0 0 0/45%);--well:inset 0 1px 3px rgb(0 0 0/70%),0 1px 0 rgb(255 255 255/3.5%);--raised-fill:linear-gradient(180deg,#262b34,#1d2129);--card-fill:linear-gradient(180deg,#121419,#0e1014);--ease-out:cubic-bezier(.22,.8,.24,1)}[data-sev=CRITICAL]{--c:#ff5d52}[data-sev=SERIOUS]{--c:#ff9a45}[data-sev=MODERATE]{--c:#f2cd5c}[data-sev=MINOR]{--c:#7ea6ff}.ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border:0;border-radius:11px;font:600 13.5px/1 var(--font-body,'Funnel Sans',system-ui,sans-serif);cursor:pointer;transition:transform 150ms var(--ease-out),box-shadow 150ms var(--ease-out)}.ds-btn:hover{transform:translateY(-1px)}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:2px solid #7ea6ff;outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-btn{transition:none}.ds-btn:hover,.ds-btn:active{transform:none}}.ds-primary{background:linear-gradient(180deg,#f4f5f6,#cfd2d6);color:#0b0c10;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgb(0 0 0/60%),0 8px 18px -8px rgb(0 0 0/80%)}"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Raised dark action: Rescan, Verify fix, Try the sample page.",
+      "html": "<button type=\"button\" class=\"ds-btn ds-secondary\">Rescan</button>",
+      "css": ":root{--void:#060709;--surface-1:#101218;--surface-3:#1d2129;--ink:#e6e7e9;--ink-2:#c6c9ce;--ink-3:#a3a8b0;--lift:inset 0 1px 0 rgb(255 255 255/5.5%),0 1px 2px rgb(0 0 0/50%),0 18px 40px -22px rgb(0 0 0/90%);--lift-sm:inset 0 1px 0 rgb(255 255 255/4.5%),0 1px 2px rgb(0 0 0/45%);--well:inset 0 1px 3px rgb(0 0 0/70%),0 1px 0 rgb(255 255 255/3.5%);--raised-fill:linear-gradient(180deg,#262b34,#1d2129);--card-fill:linear-gradient(180deg,#121419,#0e1014);--ease-out:cubic-bezier(.22,.8,.24,1)}[data-sev=CRITICAL]{--c:#ff5d52}[data-sev=SERIOUS]{--c:#ff9a45}[data-sev=MODERATE]{--c:#f2cd5c}[data-sev=MINOR]{--c:#7ea6ff}.ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border:0;border-radius:11px;font:600 13.5px/1 var(--font-body,'Funnel Sans',system-ui,sans-serif);cursor:pointer;transition:transform 150ms var(--ease-out),box-shadow 150ms var(--ease-out)}.ds-btn:hover{transform:translateY(-1px)}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:2px solid #7ea6ff;outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-btn{transition:none}.ds-btn:hover,.ds-btn:active{transform:none}}.ds-secondary{background:var(--raised-fill);color:var(--ink);box-shadow:var(--lift)}"
+    },
+    {
+      "name": "Ghost button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Low-emphasis action inside cards.",
+      "html": "<button type=\"button\" class=\"ds-btn ds-ghost\">Rescan</button>",
+      "css": ":root{--void:#060709;--surface-1:#101218;--surface-3:#1d2129;--ink:#e6e7e9;--ink-2:#c6c9ce;--ink-3:#a3a8b0;--lift:inset 0 1px 0 rgb(255 255 255/5.5%),0 1px 2px rgb(0 0 0/50%),0 18px 40px -22px rgb(0 0 0/90%);--lift-sm:inset 0 1px 0 rgb(255 255 255/4.5%),0 1px 2px rgb(0 0 0/45%);--well:inset 0 1px 3px rgb(0 0 0/70%),0 1px 0 rgb(255 255 255/3.5%);--raised-fill:linear-gradient(180deg,#262b34,#1d2129);--card-fill:linear-gradient(180deg,#121419,#0e1014);--ease-out:cubic-bezier(.22,.8,.24,1)}[data-sev=CRITICAL]{--c:#ff5d52}[data-sev=SERIOUS]{--c:#ff9a45}[data-sev=MODERATE]{--c:#f2cd5c}[data-sev=MINOR]{--c:#7ea6ff}.ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border:0;border-radius:11px;font:600 13.5px/1 var(--font-body,'Funnel Sans',system-ui,sans-serif);cursor:pointer;transition:transform 150ms var(--ease-out),box-shadow 150ms var(--ease-out)}.ds-btn:hover{transform:translateY(-1px)}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:2px solid #7ea6ff;outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-btn{transition:none}.ds-btn:hover,.ds-btn:active{transform:none}}.ds-ghost{background:transparent;color:var(--ink-3)}.ds-ghost:hover{background:var(--surface-3);color:var(--ink)}"
+    },
+    {
+      "name": "Severity filter chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Toggles a severity. Neutral fill; colour only on the dot and the count.",
+      "html": "<button type=\"button\" class=\"ds-chip\" data-sev=\"CRITICAL\" aria-pressed=\"true\"><span class=\"ds-dot\"></span>Critical <b>2</b></button>",
+      "css": ":root{--void:#060709;--surface-1:#101218;--surface-3:#1d2129;--ink:#e6e7e9;--ink-2:#c6c9ce;--ink-3:#a3a8b0;--lift:inset 0 1px 0 rgb(255 255 255/5.5%),0 1px 2px rgb(0 0 0/50%),0 18px 40px -22px rgb(0 0 0/90%);--lift-sm:inset 0 1px 0 rgb(255 255 255/4.5%),0 1px 2px rgb(0 0 0/45%);--well:inset 0 1px 3px rgb(0 0 0/70%),0 1px 0 rgb(255 255 255/3.5%);--raised-fill:linear-gradient(180deg,#262b34,#1d2129);--card-fill:linear-gradient(180deg,#121419,#0e1014);--ease-out:cubic-bezier(.22,.8,.24,1)}[data-sev=CRITICAL]{--c:#ff5d52}[data-sev=SERIOUS]{--c:#ff9a45}[data-sev=MODERATE]{--c:#f2cd5c}[data-sev=MINOR]{--c:#7ea6ff}.ds-chip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:0;border-radius:11px;background:var(--surface-3);box-shadow:var(--lift-sm);color:var(--ink-2);font:500 13px var(--font-body,'Funnel Sans',sans-serif);cursor:pointer;transition:opacity 200ms,transform 150ms var(--ease-out)}.ds-chip[aria-pressed=false]{opacity:.5}.ds-chip:active{transform:scale(.95)}.ds-chip b{font-family:var(--font-code,'Martian Mono',ui-monospace,monospace);font-stretch:87.5%;font-size:11.5px;font-weight:600;color:var(--c)}.ds-dot{width:8px;height:8px;border-radius:50%;background:var(--c)}"
+    },
+    {
+      "name": "Severity tag",
+      "kind": "badge",
+      "refersTo": "sev-tag",
+      "description": "Names the severity of the selected finding.",
+      "html": "<span class=\"ds-sevtag\" data-sev=\"SERIOUS\"><span class=\"ds-dot\"></span>Serious</span>",
+      "css": ":root{--void:#060709;--surface-1:#101218;--surface-3:#1d2129;--ink:#e6e7e9;--ink-2:#c6c9ce;--ink-3:#a3a8b0;--lift:inset 0 1px 0 rgb(255 255 255/5.5%),0 1px 2px rgb(0 0 0/50%),0 18px 40px -22px rgb(0 0 0/90%);--lift-sm:inset 0 1px 0 rgb(255 255 255/4.5%),0 1px 2px rgb(0 0 0/45%);--well:inset 0 1px 3px rgb(0 0 0/70%),0 1px 0 rgb(255 255 255/3.5%);--raised-fill:linear-gradient(180deg,#262b34,#1d2129);--card-fill:linear-gradient(180deg,#121419,#0e1014);--ease-out:cubic-bezier(.22,.8,.24,1)}[data-sev=CRITICAL]{--c:#ff5d52}[data-sev=SERIOUS]{--c:#ff9a45}[data-sev=MODERATE]{--c:#f2cd5c}[data-sev=MINOR]{--c:#7ea6ff}.ds-sevtag{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px 0 9px;border-radius:999px;background:var(--surface-1);box-shadow:var(--well);color:var(--c);font-family:var(--font-code,'Martian Mono',ui-monospace,monospace);font-stretch:87.5%;font-size:11.5px;font-weight:600}.ds-dot{width:8px;height:8px;border-radius:50%;background:var(--c)}"
+    },
+    {
+      "name": "Lens pin",
+      "kind": "marker",
+      "refersTo": "lens-pin",
+      "description": "Numbered finding on the capture. The selected pin gets a vapor ring and a severity ping.",
+      "html": "<button type=\"button\" class=\"ds-pin\" data-sev=\"CRITICAL\" aria-label=\"Images must have alternative text, element 1\" aria-current=\"true\">3</button>",
+      "css": ":root{--void:#060709;--surface-1:#101218;--surface-3:#1d2129;--ink:#e6e7e9;--ink-2:#c6c9ce;--ink-3:#a3a8b0;--lift:inset 0 1px 0 rgb(255 255 255/5.5%),0 1px 2px rgb(0 0 0/50%),0 18px 40px -22px rgb(0 0 0/90%);--lift-sm:inset 0 1px 0 rgb(255 255 255/4.5%),0 1px 2px rgb(0 0 0/45%);--well:inset 0 1px 3px rgb(0 0 0/70%),0 1px 0 rgb(255 255 255/3.5%);--raised-fill:linear-gradient(180deg,#262b34,#1d2129);--card-fill:linear-gradient(180deg,#121419,#0e1014);--ease-out:cubic-bezier(.22,.8,.24,1)}[data-sev=CRITICAL]{--c:#ff5d52}[data-sev=SERIOUS]{--c:#ff9a45}[data-sev=MODERATE]{--c:#f2cd5c}[data-sev=MINOR]{--c:#7ea6ff}.ds-pin{position:relative;width:24px;height:24px;border:0;border-radius:50%;background:var(--c);color:#0a0b0e;font-family:var(--font-code,'Martian Mono',ui-monospace,monospace);font-stretch:87.5%;font-size:11.5px;font-weight:700;box-shadow:0 0 0 3px rgb(6 7 9/90%),0 6px 14px rgb(0 0 0/45%);transition:transform 350ms var(--ease-out)}.ds-pin:hover{transform:scale(1.15)}.ds-pin[aria-current=true]{transform:scale(1.22);box-shadow:0 0 0 3px var(--void),0 0 0 5px #e6e7e9,0 8px 18px rgb(0 0 0/50%)}"
+    },
+    {
+      "name": "Segmented control",
+      "kind": "tabs",
+      "refersTo": "segmented",
+      "description": "Pins / Highlighted. A raised pill slides in a well.",
+      "html": "<div class=\"ds-seg\"><button aria-pressed=\"true\">Pins</button><button aria-pressed=\"false\">Highlighted</button></div>",
+      "css": ":root{--void:#060709;--surface-1:#101218;--surface-3:#1d2129;--ink:#e6e7e9;--ink-2:#c6c9ce;--ink-3:#a3a8b0;--lift:inset 0 1px 0 rgb(255 255 255/5.5%),0 1px 2px rgb(0 0 0/50%),0 18px 40px -22px rgb(0 0 0/90%);--lift-sm:inset 0 1px 0 rgb(255 255 255/4.5%),0 1px 2px rgb(0 0 0/45%);--well:inset 0 1px 3px rgb(0 0 0/70%),0 1px 0 rgb(255 255 255/3.5%);--raised-fill:linear-gradient(180deg,#262b34,#1d2129);--card-fill:linear-gradient(180deg,#121419,#0e1014);--ease-out:cubic-bezier(.22,.8,.24,1)}[data-sev=CRITICAL]{--c:#ff5d52}[data-sev=SERIOUS]{--c:#ff9a45}[data-sev=MODERATE]{--c:#f2cd5c}[data-sev=MINOR]{--c:#7ea6ff}.ds-seg{display:inline-flex;padding:4px;border-radius:11px;background:#0a0b0f;box-shadow:var(--well)}.ds-seg button{min-height:30px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--ink-3);font:13px var(--font-body,'Funnel Sans',sans-serif);cursor:pointer}.ds-seg button[aria-pressed=true]{background:var(--raised-fill);box-shadow:var(--lift);color:var(--ink)}"
+    },
+    {
+      "name": "Workspace row",
+      "kind": "list-item",
+      "refersTo": "surface",
+      "description": "Two-line page row in the panel: name, then status dot, open count, age and severity dots.",
+      "html": "<a class=\"ds-row\" href=\"#\" aria-current=\"page\"><span class=\"ds-dot\" data-sev=\"CRITICAL\"></span><span><b>/pricing</b><small>5 open · 4m</small></span></a>",
+      "css": ":root{--void:#060709;--surface-1:#101218;--surface-3:#1d2129;--ink:#e6e7e9;--ink-2:#c6c9ce;--ink-3:#a3a8b0;--lift:inset 0 1px 0 rgb(255 255 255/5.5%),0 1px 2px rgb(0 0 0/50%),0 18px 40px -22px rgb(0 0 0/90%);--lift-sm:inset 0 1px 0 rgb(255 255 255/4.5%),0 1px 2px rgb(0 0 0/45%);--well:inset 0 1px 3px rgb(0 0 0/70%),0 1px 0 rgb(255 255 255/3.5%);--raised-fill:linear-gradient(180deg,#262b34,#1d2129);--card-fill:linear-gradient(180deg,#121419,#0e1014);--ease-out:cubic-bezier(.22,.8,.24,1)}[data-sev=CRITICAL]{--c:#ff5d52}[data-sev=SERIOUS]{--c:#ff9a45}[data-sev=MODERATE]{--c:#f2cd5c}[data-sev=MINOR]{--c:#7ea6ff}.ds-row{display:grid;grid-template-columns:8px 1fr;gap:10px;align-items:start;padding:9px 10px;border-radius:11px;color:var(--ink-2);text-decoration:none;font:500 14px var(--font-body,'Funnel Sans',sans-serif);transition:background-color 200ms}.ds-row:hover{background:var(--surface-3)}.ds-row[aria-current]{background:linear-gradient(180deg,#272c35,#21252d);box-shadow:var(--lift-sm);color:var(--ink)}.ds-row b{display:block;font-weight:500}.ds-row small{color:var(--ink-3);font-size:12.5px}.ds-dot{width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--c)}"
+    },
+    {
+      "name": "Code well",
+      "kind": "code",
+      "refersTo": "well",
+      "description": "Affected HTML in an inset well with numbered lines.",
+      "html": "<pre class=\"ds-well\"><code><span class=\"t\">&lt;img</span> <span class=\"a\">src</span>=<span class=\"v\">\"/coast.webp\"</span><span class=\"t\">&gt;</span></code></pre>",
+      "css": ":root{--void:#060709;--surface-1:#101218;--surface-3:#1d2129;--ink:#e6e7e9;--ink-2:#c6c9ce;--ink-3:#a3a8b0;--lift:inset 0 1px 0 rgb(255 255 255/5.5%),0 1px 2px rgb(0 0 0/50%),0 18px 40px -22px rgb(0 0 0/90%);--lift-sm:inset 0 1px 0 rgb(255 255 255/4.5%),0 1px 2px rgb(0 0 0/45%);--well:inset 0 1px 3px rgb(0 0 0/70%),0 1px 0 rgb(255 255 255/3.5%);--raised-fill:linear-gradient(180deg,#262b34,#1d2129);--card-fill:linear-gradient(180deg,#121419,#0e1014);--ease-out:cubic-bezier(.22,.8,.24,1)}[data-sev=CRITICAL]{--c:#ff5d52}[data-sev=SERIOUS]{--c:#ff9a45}[data-sev=MODERATE]{--c:#f2cd5c}[data-sev=MINOR]{--c:#7ea6ff}.ds-well{margin:0;padding:12px 14px;border-radius:11px;background:#08090c;box-shadow:var(--well);color:var(--ink-2);font-family:var(--font-code,'Martian Mono',ui-monospace,monospace);font-stretch:87.5%;font-size:11.5px;line-height:1.6;white-space:pre-wrap}.ds-well .t{color:#9ec3ff}.ds-well .v{color:#b9f0d2}.ds-well .a{color:var(--ink-3)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The page is the report",
+    "overview": "Beacon captures a page in a real browser and pins every finding where people meet it. The Lens screen leads with the capture: numbered pins, a spotlight that glides to the selected element, and a drawer with the ranked findings and the fix. Pages, Issues and Scans exist to get back to a pin.\n\nThe palette is carbon to vapor with one light source from above, grain and a dot grid. Depth comes from layered shadows and surface steps, never outlines. Severity is the only colour.",
+    "keyCharacteristics": [
+      "Capture first: every finding is one click from its pin.",
+      "Carbon/graphite/slate/vapor neutrals with grain, dot grid and top light.",
+      "Severity hues only on dots, pins, counts, score text and thin bars.",
+      "Funnel Display and Funnel Sans with Martian Mono for anything machine-readable.",
+      "Raised surfaces with --lift; insets with --well; no hairlines."
+    ],
+    "rules": [
+      {
+        "name": "The Severity Rule",
+        "section": "colors",
+        "body": "Severity colour appears only on dots, pins, the spotlight, counts, score text and bars up to 4px. Never as a gradient, tinted fill or button background. Always paired with a name or number."
+      },
+      {
+        "name": "The No-Hairline Rule",
+        "section": "elevation",
+        "body": "No 1px borders or dividers. Separate with surface steps, gaps, --lift and --well. Focus rings are the exception."
+      },
+      {
+        "name": "The One Light Rule",
+        "section": "elevation",
+        "body": "Light comes from above: a 1px top inner highlight on raised things, --top-light on canvases. No coloured glows."
+      },
+      {
+        "name": "The One Primary Rule",
+        "section": "components",
+        "body": "One vapor primary button per view. Everything else is secondary (raised) or ghost."
+      }
+    ],
+    "dos": [
+      "Do use tokens from app/styles/tokens.css and primitives from components/lens.",
+      "Do pair every severity colour with its name or a number.",
+      "Do keep the selected issue in the URL and support J/K.",
+      "Do respect prefers-reduced-motion."
+    ],
+    "donts": [
+      "Don't use coloured gradients or tinted severity fills.",
+      "Don't use border utilities, divide-* or Separator.",
+      "Don't add fonts or a light theme.",
+      "Don't write bg-[var(--*-fill)]; fills are images."
+    ]
+  }
+}

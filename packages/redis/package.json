@@ -8,7 +8,8 @@
     "build": "tsc",
     "build:watch": "tsc --watch",
     "clean": "rm -rf build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check-types": "tsc --noEmit"
   },
   "keywords": [
     "redis",
@@ -19,8 +20,7 @@
   "license": "ISC",
   "dependencies": {
     "ioredis": "^5.7.0",
-    "@beacon/logger": "workspace:*",
-    "dotenv": "^17.2.1"
+    "@beacon/logger": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.0.0"

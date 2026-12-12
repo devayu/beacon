@@ -27,12 +27,10 @@ import React from "react";
 import { useEffect, useState } from "react";
 
 interface CronSelectorProps {
-  onChange?: (cronExpression: string) => void;
   defaultValue?: string;
 }
 
 export function CronSelector({
-  onChange,
   defaultValue = "0 9 * * *",
 }: CronSelectorProps) {
   const [frequency, setFrequency] = useState("daily");
@@ -41,11 +39,9 @@ export function CronSelector({
   const [dayOfMonth, setDayOfMonth] = useState("1");
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(new Date());
-  const [value, setValue] = useState(defaultValue);
 
   useEffect(() => {
-    const cronToUse = value || defaultValue;
-    const parsed = parseCron(cronToUse);
+    const parsed = parseCron(defaultValue);
     if (parsed) {
       setFrequency(parsed.frequency);
       setTime(parsed.time);
@@ -59,20 +55,15 @@ export function CronSelector({
     }
   }, [defaultValue]);
 
-  useEffect(() => {
-    const cronExpression = generateCron(frequency, time, dayOfWeek, dayOfMonth);
-    setValue(cronExpression);
-  }, [frequency, time, dayOfWeek, dayOfMonth, onChange]);
-
   const getCurrentCron = () => {
     return generateCron(frequency, time, dayOfWeek, dayOfMonth);
   };
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="flex flex-wrap gap-4">
         {/* Frequency Selector */}
-        <div className="flex gap-4 items-center">
+        <div className="flex flex-wrap gap-4 items-center">
           <div className="flex flex-col gap-2">
             <Label htmlFor="frequency-select">Frequency</Label>
             <Select value={frequency} onValueChange={setFrequency}>
@@ -153,7 +144,7 @@ export function CronSelector({
               id="time-picker"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="bg-background h-9"
+              className="h-9"
             />
           </div>
         </div>
@@ -162,9 +153,9 @@ export function CronSelector({
       {/* Cron Expression Preview */}
       <div className="mt-4 p-3 bg-muted rounded-md">
         <Label className="text-sm font-medium text-muted-foreground">
-          Generated Cron Expression:
+          Cron expression
         </Label>
-        <code className="block mt-1 text-sm font-mono bg-background px-2 py-1 rounded">
+        <code className="block mt-1 text-sm font-mono bg-surface-1 px-2 py-1 rounded">
           {getCurrentCron()}
         </code>
         <p className="text-xs text-muted-foreground mt-1">
@@ -175,7 +166,6 @@ export function CronSelector({
           })}
         </p>
       </div>
-      <Button disabled={defaultValue === value}>Update</Button>
     </div>
   );
 }

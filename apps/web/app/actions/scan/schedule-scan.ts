@@ -1,5 +1,5 @@
 "use server";
-import { scanQueue } from "@/app/redis/queue";
+import { getScanQueue } from "@/app/redis/queue";
 import { ServerActionResponse } from "@/lib/error";
 import { checkUnauthorizedAccess } from "@/lib/get-session";
 import { prisma } from "@beacon/db";
@@ -20,7 +20,7 @@ export const scheduleScan = async (
   const user = await checkUnauthorizedAccess();
 
   const existingRoute = await prisma.route.findFirst({
-    where: { id },
+    where: { id, userId: user.id },
   });
   if (!existingRoute) {
     return { error: "Invalid route" };
@@ -29,7 +29,7 @@ export const scheduleScan = async (
   logger.info(`Adding scan job for URL: ${url}`);
   const jobStatusId = uuidv4();
 
-  await setCache(jobStatusId, "CREATING", 7200);
+  const statusKey = `scan:${user.id}:${jobStatusId}`;
   const { id: jobDbId } = await prisma.scanJob.create({
     data: {
       routeId: id,
@@ -38,24 +38,32 @@ export const scheduleScan = async (
   });
 
   try {
-    const job = await scanQueue.add(jobStatusId, {
+    await setCache(
+      statusKey,
+      { step: "PENDING", progress: 0, message: "Waiting for scanner..." },
+      7200
+    );
+    const job = await getScanQueue().add(jobStatusId, {
       url,
       timestamp: new Date().toISOString(),
-      statusId: jobStatusId,
+      statusId: statusKey,
       jobDbId,
     });
     if (!job.id) {
-      return { error: "Error occured while trying to schedule a job" };
+      throw new Error("Missing job ID");
     }
-    await setCache(jobStatusId, "PENDING", 7200);
     return {
       jobId: job.id,
       status: "QUEUED",
       statusId: jobStatusId,
       url,
     };
-  } catch (err) {
-    await delCache(jobStatusId);
-    return { error: "Error occured while trying to schedule a job" };
+  } catch {
+    await prisma.scanJob.update({
+      where: { id: jobDbId },
+      data: { status: "FAILED" },
+    });
+    await delCache(statusKey);
+    return { error: "Could not schedule scan" };
   }
 };

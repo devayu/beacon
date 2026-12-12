@@ -8,9 +8,14 @@
     "build": "tsc",
     "build:watch": "tsc --watch",
     "clean": "rm -rf build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check-types": "tsc --noEmit"
   },
-  "keywords": ["logger", "beacon", "shared"],
+  "keywords": [
+    "logger",
+    "beacon",
+    "shared"
+  ],
   "author": "",
   "license": "ISC",
   "devDependencies": {
