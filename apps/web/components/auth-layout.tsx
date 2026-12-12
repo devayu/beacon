@@ -1,20 +1,22 @@
+import { ScreenTransition } from "@/components/screen-transition";
+import { ThemeToggle } from "./theme-toggle";
 import { Brand } from "./lens";
-import { LensDemo } from "./landing/lens-demo";
 import styles from "./auth-layout.module.css";
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className={styles.scene}>
-      <div className={styles.side}>
-        <Brand />
-        <div className={styles.panel}>{children}</div>
-        <p className={styles.small}>Built on axe-core and Playwright.</p>
-      </div>
-      <div className={styles.stage} aria-hidden="true">
-        <div className={styles.stageInner}>
-          <LensDemo />
+    <ScreenTransition>
+      <main className={styles.scene} data-screen="">
+        <div className={styles.side}>
+          <header className="flex items-center justify-between">
+            <Brand />
+            <ThemeToggle />
+          </header>
+          <div className={styles.panel}>{children}</div>
+          <p className={styles.small}>Built on axe-core and Playwright.</p>
         </div>
-      </div>
-    </main>
+        <div className={styles.stage} aria-hidden="true" />
+      </main>
+    </ScreenTransition>
   );
 }

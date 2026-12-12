@@ -1,5 +1,7 @@
 "use client";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { easeOut } from "@/lib/motion";
 
 /** Two to four mutually exclusive views with a sliding selection pill. */
 export function Segmented<T extends string>({
@@ -13,15 +15,10 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [pill, setPill] = useState<{ left: number; width: number }>();
-  useLayoutEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth });
-  }, [value]);
+  const id = useId();
+  const reduced = useReducedMotion();
   return (
-    <div className="segmented" role="group" aria-label={label} ref={ref}>
-      {pill && <span className="segmented-pill" style={pill} />}
+    <div className="segmented" role="group" aria-label={label}>
       {options.map((o) => (
         <button
           type="button"
@@ -29,6 +26,14 @@ export function Segmented<T extends string>({
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
         >
+          {o.value === value && (
+            <motion.span
+              aria-hidden
+              className="segmented-pill"
+              layoutId={id}
+              transition={{ duration: reduced ? 0 : 0.2, ease: easeOut }}
+            />
+          )}
           {o.label}
         </button>
       ))}

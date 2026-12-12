@@ -1,10 +1,12 @@
 import { logger } from "@beacon/logger";
 import { getRedisConnection, closeRedisConnection } from "@beacon/redis";
 import { getScanWorker } from "./worker/scan-worker";
+import { startMonitor } from "./worker/monitor";
 import { config } from "./config";
 
 export class ScannerEngineApp {
   private scanWorker: ReturnType<typeof getScanWorker> | null = null;
+  private stopMonitor?: () => Promise<void>;
   private isShuttingDown = false;
 
   async start(): Promise<void> {
@@ -16,6 +18,7 @@ export class ScannerEngineApp {
       logger.info("Redis connection established");
 
       this.scanWorker = getScanWorker();
+      this.stopMonitor = startMonitor();
       logger.info("Scan worker initialized");
 
       this.setupGracefulShutdown();
@@ -37,6 +40,7 @@ export class ScannerEngineApp {
     logger.info("Shutting down Scanner Engine...");
 
     try {
+      await this.stopMonitor?.();
       if (this.scanWorker) {
         await this.scanWorker.close();
         logger.info("Scan worker closed");

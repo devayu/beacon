@@ -28,13 +28,13 @@ colors:
 typography:
   hero:
     fontFamily: "Funnel Display, system-ui, sans-serif"
-    fontSize: "clamp(40px, 5.4vw, 70px)"
+    fontSize: "clamp(44px, 5.2vw, 76px)"
     fontWeight: 600
     lineHeight: 1
     letterSpacing: "-0.035em"
   section:
     fontFamily: "Funnel Display, system-ui, sans-serif"
-    fontSize: "clamp(28px, 3.4vw, 44px)"
+    fontSize: "clamp(32px, 3.5vw, 48px)"
     fontWeight: 600
     lineHeight: 1.05
   page-title:
@@ -86,12 +86,12 @@ typography:
     lineHeight: 1.6
     fontStretch: "87.5%"
 rounded:
-  xs: "6px"
-  sm: "9px"
-  md: "11px"
-  lg: "14px"
-  xl: "18px"
-  2xl: "26px"
+  xs: "3px"
+  sm: "5px"
+  md: "7px"
+  lg: "9px"
+  xl: "11px"
+  2xl: "14px"
   pill: "999px"
 spacing:
   hairline-free-gap: "2px"
@@ -159,18 +159,22 @@ This file is the contract for every screen in `apps/web`. Code follows it, and `
 
 **North star: the page is the report.** Beacon captures a page in a real browser, then puts each finding where the user meets it, as a numbered pin on the screenshot. Everything else (lists, counts, schedules) supports that view.
 
-- **Lens** (`/routes/[id]`) is the main screen. The capture is on the left with pins and a spotlight. A drawer on the right holds the findings list and the selected finding. The selected issue is kept in the URL (`?issue=`), and J/K move between findings.
-- **Pages** (`/routes`) is home. It shows severity totals, then one card per page with the latest capture as a thumbnail.
+- **Lens** (`/routes/[id]`) is the main screen. The capture is on the left with pins and a spotlight. The Findings button toggles the drawer. Selecting a finding opens its details at full height. All findings returns to the list. Pins shows one marker per finding. Highlighted outlines affected elements on the same image. Use + and − to zoom and the percentage to fit the capture to its width. The selected issue is kept in the URL (`?issue=`), and J/K move between findings.
+- **Projects** (`/routes`) is home. It groups pages by URL host and shows each page’s most recent capture and severity counts. Add page checks reachability before saving. The name and category are optional.
 - **Issues** and **Scans** are flat lists that link back into Lens.
-- The **workspace shell** has an icon rail (60px) and a panel (268px). The panel groups pages by host into soft cards. Each row has two lines: the name, then a meta line with a status dot, open count, age and severity dots.
+- The **workspace shell** has an icon rail (60px) and a panel (268px). The panel starts closed on a report or its settings. Open Pages to see only the current project’s pages and recent scans. Each row has two lines: the name, then a meta line with a status dot, open count, age and severity dots.
 
-Mood: near-black carbon, cold graphite surfaces, vapor-white text. It reads like a dark instrument with a single light source at the top. Polish should match Linear: weight comes from depth and texture, never from outlines.
+Dark mode uses graphite surfaces and vapor-white text. Light mode uses white surfaces, blue-gray wells and deep ink. Both use the same spacing, typography and elevation. The circular Beacon mark with two beam cuts and coastal artwork connect the landing and account screens.
 
 ## Colors
 
 All colours live in `app/styles/tokens.css`. Tailwind names map to them in `app/globals.css` (`bg-surface-3`, `text-ink-2`, `text-critical`…).
 
-### Neutrals (carbon → vapor)
+### Appearance
+
+Dark is the default. The shared `ThemeToggle` changes the root class through `next-themes` and saves the choice under `beacon-theme`. Both palettes live in `tokens.css`. Use semantic tokens for text, surfaces, shadows, code and severity. The palette listed above describes dark mode. In light mode the severity hues darken to keep text readable and numbers on pins become white. Captures keep their original appearance.
+
+### Neutrals (carbon → vapor in dark mode)
 `void` is the page. `base` and `surface-1…5` step up in light. Each step is a distinct layer: use a higher step for anything that sits on top. `vapor` is the brightest neutral and is used for the primary button and the brand mark.
 
 ### Text
@@ -235,11 +239,11 @@ Texture, so nothing is flat:
 - `--dots` 18px dot grid on canvases
 - `--top-light` a radial glow from above
 
-Use `.canvas-texture` to combine them. `--beacon-gradient` (void → graphite 38% → slate 82% → vapor) is reserved for brand stages: the auth panel and the landing hero. Never use it inside the workspace.
+Use `.canvas-texture` to combine them. Reserve `--coast` for the account panel and landing hero. Keep workspace canvases free of artwork.
 
 ## Shapes
 
-`--r-xs` 6 · `--r-sm` 9 · `--r-md` 11 (controls) · `--r-lg` 14 (groups) · `--r-xl` 18 (surfaces) · `--r-2xl` 26 (stages). Chips and tags are pills. Pins are circles. Nested radius equals outer radius minus padding.
+`--r-xs` 3 · `--r-sm` 5 · `--r-md` 7 (controls) · `--r-lg` 9 (groups) · `--r-xl` 11 (surfaces) · `--r-2xl` 14 (stages). Tags are pills. Pins are circles. Use a smaller radius inside a larger surface.
 
 ## Components
 
@@ -252,7 +256,7 @@ React primitives live in `components/lens` (import from `@/components/lens`). CS
 | Two or three exclusive views | `<Segmented>` (sliding `--raised-fill` pill in a `--well` track) |
 | Keyboard hint | `<Kbd>` (`.ld-keys` hides it on touch) |
 | Brand | `<Brand/>` or `<LensMark/>` |
-| Primary action (one per view) | `<Button>`: vapor gradient, dark text |
+| Primary action (one per view) | `<Button>`: contrasting neutral fill and text |
 | Other actions | `<Button variant="secondary">` (raised) or `"ghost"` |
 | Scan / Rescan / Verify fix | `useRouteScan(routeId)` with `<ScanControl>`, or `<ScanButton routeId>` |
 | Add a page | `<RegisterRouteForm compact | secondary />` |
@@ -267,12 +271,17 @@ Copy uses the word **page**, not route. Verbs are short and literal: Scan page, 
 
 ## Motion
 
+**Every interactive element gives animated feedback.** Match the size and duration to the action. A press, focus change, or selection gets a subtle response. Panels, navigation, and changes of context can carry more movement to show where content went. Never delay the action to finish an animation.
+
+Use Motion (motion.dev) for coordinated animations, layout changes, and gestures. Use the shared timing tokens and `motionTiming` helper. Keep a visible immediate state for reduced motion, keyboard focus, and browsers without view transitions. Check opening, closing, and repeated interactions.
+
 Tokens: `--ease-out` cubic-bezier(.22,.8,.24,1).
 
 | Token | Duration | Use |
 |---|---|---|
 | `--dur-press` | 150ms | Press feedback (`scale(.97)`, chips `.95`) |
 | `--dur-fast` | 200ms | Colour and hover |
+| `--dur-panel` | 280ms | Report panels and canvas |
 | `--dur-move` | 350ms | Segmented pill, pin pop, `.rise` entrance |
 | `--dur-glide` | 550ms | Spotlight glides between elements |
 
@@ -281,7 +290,9 @@ Rules:
 - Nothing bounces.
 - Stagger lists by 40–60ms.
 - Hover lifts by 1px. Icons get one small gesture, like the rescan arrow rotating.
-- Things that run (scans, the pin ping) loop. Everything else plays once.
+- Running scans loop. The selected pin pulses twice.
+- Keep Projects visible while the report loads so the site and page labels can move into the header. Keep skeletons local to Issues and Scans.
+- Screen changes use a short fade with a small vertical movement. Theme changes crossfade. Give controls local feedback while keeping selection, typing, and filtering responsive.
 - `prefers-reduced-motion` turns all of it off (`globals.css`).
 
 ## Accessibility (non-negotiable for an accessibility product)
@@ -298,7 +309,7 @@ Rules:
 ### Do
 - Use tokens and the Lens primitives. Add a token before adding a second copy of any value.
 - Give every raised thing `--lift` and every inset thing `--well`.
-- Keep one vapor primary button per view.
+- Keep one primary button per view.
 - Lead with the capture. Every finding should be one click from its pin.
 - Show severity as dot + name, or as a pin with a number.
 
@@ -306,7 +317,7 @@ Rules:
 - Don't use coloured gradients, tinted severity fills or coloured buttons.
 - Don't use hairline borders, `divide-*`, `border` utilities or shadcn `Separator`.
 - Don't use raw hex values in components (allowed only in `layout.tsx` themeColor, `button.tsx` and the landing demo data).
-- Don't use fonts other than the three above. Don't add a light theme (the app is dark only).
+- Don't use fonts other than the three above. Check both light and dark modes when changing the UI.
 - Don't use coloured glows on dots, pins or the brand mark.
 - Don't use `bg-[var(--*-fill)]`.
 

@@ -35,21 +35,6 @@ export const parseCron = (cronExpression: string) => {
   }
 };
 
-export const cronDescription = (
-  frequency: string,
-  config: { time: string; dayOfWeek?: string; dayOfMonth?: string }
-) => {
-  const { time, dayOfWeek, dayOfMonth } = config;
-  switch (frequency) {
-    case "daily":
-      return `Runs daily at ${time}`;
-    case "weekly":
-      return `Runs every ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][parseInt(dayOfWeek ?? "0")]} at ${time}`;
-    case "monthly":
-      return `Runs on the ${dayOfMonth}${getDaySuffix(parseInt(dayOfMonth ?? "0"))} of each month at ${time}`;
-  }
-};
-
 export const getDaySuffix = (day: number) => {
   if (day >= 11 && day <= 13) {
     return "th";

@@ -11,9 +11,15 @@ const scan = ["app", "components", "hooks", "lib"];
 const skip = [/^app\/demo\//, /^components\/landing\/demo\.module\.css$/];
 
 const sev = String.raw`(--sev-[a-z]+|var\(--c\)|#ff5d52|#ff9a45|#f2cd5c|#7ea6ff|#5fd69b)`;
-const fills = String.raw`(raised-fill|card-fill|selected-fill|beacon-gradient|grain|dots|top-light)`;
+const fills = String.raw`(raised-fill|card-fill|selected-fill|primary-fill|group-fill|grain|dots|top-light)`;
 
 const rules = [
+  {
+    id: "theme-choice",
+    why: "Keep the saved light or dark preference available on every screen.",
+    files: /\.tsx$/,
+    test: /\bforcedTheme=/,
+  },
   {
     id: "no-sev-gradient",
     why: "Severity colour is never a gradient or a tint. Use a solid dot, pin, count or thin bar.",

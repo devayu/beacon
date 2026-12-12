@@ -1,8 +1,13 @@
 import "server-only";
 import { cache } from "react";
+import { z } from "zod";
 import { prisma } from "@beacon/db";
 import { checkUnauthorizedAccess } from "@/lib/get-session";
 import { routeMetadata, routeName } from "@/lib/route-metadata";
+
+const scanIcon = z.object({
+  testEnvironment: z.object({ favicon: z.string().max(2048).url() }),
+});
 
 export const getRegisteredRoutes = cache(async () => {
   const user = await checkUnauthorizedAccess();
@@ -13,6 +18,15 @@ export const getRegisteredRoutes = cache(async () => {
       id: true,
       url: true,
       metadata: true,
+      nextScanAt: true,
+      project: {
+        select: {
+          id: true,
+          host: true,
+          monitoringPaused: true,
+          _count: { select: { routes: true } },
+        },
+      },
       ScanJob: {
         where: { status: "COMPLETED", userId: user.id },
         orderBy: { createdAt: "desc" },
@@ -21,6 +35,7 @@ export const getRegisteredRoutes = cache(async () => {
           id: true,
           updatedAt: true,
           screenshotUrl: true,
+          result: true,
           violations: {
             select: {
               id: true,
@@ -38,27 +53,49 @@ export const getRegisteredRoutes = cache(async () => {
     where: { userId: user.id, routeId: { in: routes.map((r) => r.id) } },
     orderBy: { createdAt: "desc" },
     distinct: ["routeId"],
-    select: { routeId: true, status: true, createdAt: true },
+    select: {
+      id: true,
+      routeId: true,
+      status: true,
+      updatedAt: true,
+      paused: true,
+      revision: true,
+    },
   });
   const now = Date.now();
-  return routes.map(({ id, url, metadata, ScanJob }) => {
-    const { name, type } = routeMetadata(metadata);
+  const lastByRoute = new Map(latest.map((job) => [job.routeId, job]));
+  return routes.map(({ id, url, metadata, nextScanAt, project, ScanJob }) => {
+    const { name, type, frequency } = routeMetadata(metadata);
     const scan = ScanJob[0];
-    const last = latest.find((job) => job.routeId === id);
-    // A job older than 15 minutes that never finished is treated as stale.
-    const scanning =
+    const last = lastByRoute.get(id);
+    const favicon = scanIcon.safeParse(scan?.result).data?.testEnvironment
+      .favicon;
+    const active =
       !!last &&
       !["COMPLETED", "FAILED"].includes(last.status) &&
-      now - last.createdAt.getTime() < 15 * 60 * 1000;
+      (last.paused || now - last.updatedAt.getTime() < 15 * 60 * 1000);
     return {
       id,
       url,
       name: routeName(url, name),
+      projectId: project?.id,
+      lastPage: project?._count.routes === 1,
+      monitoringPaused: !!project?.monitoringPaused,
+      projectHost: project?.host,
+      favicon: favicon?.startsWith(new URL(url).origin + "/")
+        ? favicon
+        : undefined,
+      nextScanAt,
+      customName: name,
       type,
+      frequency,
       scannedAt: scan?.updatedAt,
       scanId: scan?.id,
       screenshotUrl: scan?.screenshotUrl ?? null,
-      scanning,
+      activeScanId: active ? last.id : undefined,
+      scanPaused: !!last?.paused,
+      scanRevision: last?.revision ?? 0,
+      scanning: active && !last.paused,
       failed: last?.status === "FAILED",
       issues:
         scan?.violations.map(({ nodes, ...issue }) => ({

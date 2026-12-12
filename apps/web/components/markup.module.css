@@ -2,7 +2,7 @@
   min-width: 0;
   overflow: hidden;
   border-radius: var(--r-md);
-  background: #08090c;
+  background: var(--well-bg);
   box-shadow: var(--well);
 }
 .head {
@@ -55,10 +55,10 @@
   user-select: none;
 }
 .tag {
-  color: #9ec3ff;
+  color: var(--code-tag);
 }
 .value {
-  color: #b9f0d2;
+  color: var(--code-value);
 }
 .added {
   background: rgb(95 214 155 / 10%);

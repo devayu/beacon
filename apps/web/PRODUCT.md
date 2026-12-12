@@ -25,7 +25,7 @@ Developers register a page URL as a route, run a scan, review the report, and re
 ## Capabilities and Constraints
 
 - Playwright renders the page for automated checks. Each route represents one page URL.
-- Scans run on demand. The schedule preview does not start recurring scans.
+- Developers select pages from a sitemap or enter a page directly. Each account has a separate project per site. Scans run on demand and can repeat daily, weekly, or monthly in UTC when monitoring is enabled.
 - Reports group findings by impact. Prioritization can use local scoring when AI credentials are unavailable.
 - A scan describes the page state at the time of the run. Automated checks alone cannot establish accessibility compliance.
 

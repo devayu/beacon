@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
@@ -76,10 +78,10 @@ const SignInForm = () => {
 
   return (
     <div className="w-full max-w-md">
-      <div className="mb-5">
-        <h1 className="text-3xl font-semibold mb-2 font-serif">Sign in</h1>
+      <div className="mb-7">
+        <h1>Sign in</h1>
         <p className="text-muted-foreground font-sans">
-          Welcome back. Continue to your Beacon workspace.
+          Welcome back to your Beacon workspace.
         </p>
       </div>
 
@@ -132,7 +134,7 @@ const SignInForm = () => {
             control={form.control}
             name="rememberMe"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+              <FormItem className="flex items-center">
                 <FormControl>
                   <Checkbox
                     checked={field.value}
@@ -163,9 +165,9 @@ const SignInForm = () => {
 
       <div className="text-center text-sm mt-6">
         Don&apos;t have an account?{" "}
-        <a href="/sign-up" className="text-muted-foreground underline">
+        <Link href="/sign-up" className="text-muted-foreground underline">
           Sign up
-        </a>
+        </Link>
       </div>
     </div>
   );

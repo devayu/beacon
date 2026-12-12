@@ -8,7 +8,7 @@ import {
   BufferScreenshotUpload,
   getUploadThingStorage,
 } from "../services/uploadthing-storage";
-import { prisma } from "@beacon/db";
+import { prisma, checkRun, runWhere } from "@beacon/db";
 
 export class ScanWorker {
   private worker: Worker<ScanJobData, ScanJobResult>;
@@ -46,12 +46,12 @@ export class ScanWorker {
       {
         connection: this.workerConnection,
         concurrency: config.worker.concurrency,
-      }
+      },
     );
 
     this.setupEventListeners();
     logger.info(
-      `Scan worker started and listening (concurrency=${config.worker.concurrency})...`
+      `Scan worker started and listening (concurrency=${config.worker.concurrency})...`,
     );
   }
 
@@ -75,7 +75,7 @@ export class ScanWorker {
 
   private async updateProgress(
     job: Job<ScanJobData, ScanJobResult>,
-    progress: JobProgress
+    progress: JobProgress,
   ): Promise<void> {
     try {
       await Promise.all([
@@ -86,7 +86,7 @@ export class ScanWorker {
       ]);
 
       logger.debug(
-        `Job ${job.id} progress: ${progress.step} (${progress.progress}%)`
+        `Job ${job.id} progress: ${progress.step} (${progress.progress}%)`,
       );
     } catch (error) {
       logger.warn(`Failed to update progress for job ${job.id}:`, error);
@@ -94,33 +94,59 @@ export class ScanWorker {
   }
 
   private async processJob(
-    job: Job<ScanJobData, ScanJobResult>
+    job: Job<ScanJobData, ScanJobResult>,
   ): Promise<ScanJobResult> {
     const startTime = Date.now();
-    const { url, options = {} } = job.data;
+    const { url, options = {}, jobDbId, revision = 0, statusId } = job.data;
+    const where = runWhere(jobDbId, revision);
+    const checkpoint = () => checkRun(jobDbId, revision);
+    const done = (success = true) => ({
+      success,
+      metadata: {
+        processingTime: Date.now() - startTime,
+        timestamp: new Date().toISOString(),
+        workerVersion: "1.1.0",
+      },
+    });
+    let screenshotUrl: string | undefined;
+    let violationsScreenshotUrl: string | undefined;
+    let stored = false;
 
     logger.info(`Processing job ${job.id} for URL: ${url}`);
 
     try {
+      const current = await checkpoint();
+      // Scoring can be resumed from persisted results, including the page context.
+      if (current.status === "SCAN_COMPLETE") {
+        await this.aiQueue.add("priority-scoring", {
+          scanJobId: job.id,
+          jobDbId,
+          revision,
+          url,
+          statusId,
+        });
+        return done();
+      }
+      await prisma.scanJob.update({
+        where: { ...where, status: current.status },
+        data: { status: "SCANNING" },
+        select: { id: true },
+      });
       await this.updateProgress(job, {
         step: "SCANNING",
         progress: 15,
         message: `Scanning ${url}...`,
       });
 
-      const result = await this.scanner.runScan(url, job.id as string, {
-        ...options,
-        inMemoryScreenshots: Boolean(this.uploadStorage),
-      });
-
-      let screenshotUrl: string | undefined;
-      let violationsScreenshotUrl: string | undefined;
-
-      // Start batched in-memory screenshot upload concurrently with persisting violations.
-      let uploadPromise: Promise<{
-        original?: string;
-        violations?: string;
-      }> | null = null;
+      const result = await this.scanner.runScan(
+        url,
+        job.id as string,
+        {
+          ...options,
+          inMemoryScreenshots: Boolean(this.uploadStorage),
+        },
+        checkpoint,
+      );
 
       if (result.screenshotPaths && !this.uploadStorage) {
         const { original, violations } = result.screenshotPaths;
@@ -152,15 +178,19 @@ export class ScanWorker {
         }
 
         if (screenshots.length > 0) {
-          uploadPromise = this.uploadStorage
-            .uploadScreenshotBuffers(screenshots)
-            .catch((error) => {
-              logger.error(
-                `Failed to upload screenshots for job ${job.id}:`,
-                error
-              );
-              return {};
-            });
+          await checkpoint();
+          const uploadedUrls: { original?: string; violations?: string } =
+            await this.uploadStorage
+              .uploadScreenshotBuffers(screenshots)
+              .catch((error) => {
+                logger.error(
+                  `Failed to upload screenshots for job ${job.id}:`,
+                  error,
+                );
+                return {};
+              });
+          screenshotUrl = uploadedUrls.original;
+          violationsScreenshotUrl = uploadedUrls.violations;
         }
       }
 
@@ -171,8 +201,54 @@ export class ScanWorker {
         }
       }
 
-      // Persist violations idempotently (safe on BullMQ retries) in parallel with upload.
-      const dbViolationsPromise = prisma.$transaction(async (tx) => {
+      // Store compact scan metadata in ScanJob.result (avoid duplicating full violation
+      // payloads and avoid leaking local filesystem paths).
+      const compactResult = {
+        url: result.url,
+        timestamp: result.timestamp,
+        violationCount: result.violations.length,
+        passes: result.passes,
+        incomplete: result.incomplete,
+        inapplicable: result.inapplicable,
+        tagsByRule,
+        testEnvironment: result.testEnvironment,
+      };
+
+      // Claim the run and write the capture and findings in one transaction.
+      // A pause, delete or newer revision wins before any findings are mutated.
+      const clean = result.violations.length === 0;
+      stored = await prisma.$transaction(async (tx) => {
+        const saved = await tx.scanJob.updateMany({
+          where: { ...where, status: "SCANNING" },
+          data: {
+            result: compactResult as any,
+            screenshotUrl,
+            violationsScreenshotUrl,
+            status: clean ? "COMPLETED" : "SCAN_COMPLETE",
+            ...(clean
+              ? {
+                  completedAt: new Date(),
+                  transformedResult: [],
+                  priority: {
+                    summary: {
+                      totalViolations: 0,
+                      criticalCount: 0,
+                      highCount: 0,
+                      mediumCount: 0,
+                      lowCount: 0,
+                      averageScore: 0,
+                    },
+                    recommendations: {
+                      immediate: [],
+                      shortTerm: [],
+                      longTerm: [],
+                    },
+                  } as any,
+                }
+              : {}),
+          },
+        });
+        if (!saved.count) return false;
         await tx.accessibilityViolation.deleteMany({
           where: { scanJobId: job.data.jobDbId },
         });
@@ -192,86 +268,19 @@ export class ScanWorker {
             })),
           });
         }
+        return true;
       });
+      if (!stored) return done(false);
 
-      const [uploadedUrls] = await Promise.all([
-        uploadPromise ?? Promise.resolve(null),
-        dbViolationsPromise,
-      ]);
-
-      if (uploadedUrls) {
-        screenshotUrl = uploadedUrls.original;
-        violationsScreenshotUrl = uploadedUrls.violations;
-        logger.info(`Screenshots uploaded successfully for job ${job.id}`);
-      }
-
-      // Store compact scan metadata in ScanJob.result (avoid duplicating full violation
-      // payloads and avoid leaking local filesystem paths).
-      const compactResult = {
-        url: result.url,
-        timestamp: result.timestamp,
-        violationCount: result.violations.length,
-        passes: result.passes,
-        incomplete: result.incomplete,
-        inapplicable: result.inapplicable,
-        tagsByRule,
-        testEnvironment: result.testEnvironment,
-      };
-
-      // Clean page short-circuit: skip the AI queue completely when there are 0 violations.
-      if (result.violations.length === 0) {
-        await prisma.scanJob.update({
-          where: { id: job.data.jobDbId },
-          data: {
-            result: compactResult as any,
-            transformedResult: [],
-            priority: {
-              summary: {
-                totalViolations: 0,
-                criticalCount: 0,
-                highCount: 0,
-                mediumCount: 0,
-                lowCount: 0,
-                averageScore: 0,
-              },
-              recommendations: {
-                immediate: [],
-                shortTerm: [],
-                longTerm: [],
-              },
-            } as any,
-            status: "COMPLETED",
-            completedAt: new Date(),
-            screenshotUrl,
-            violationsScreenshotUrl,
-          },
-        });
-
+      if (clean) {
         await this.updateProgress(job, {
           step: "COMPLETED",
           progress: 100,
           message: "Scan completed with no automated issues",
         });
 
-        return {
-          success: true,
-          metadata: {
-            processingTime: Date.now() - startTime,
-            timestamp: new Date().toISOString(),
-            workerVersion: "1.1.0",
-          },
-        };
+        return done();
       }
-
-      await prisma.scanJob.update({
-        where: { id: job.data.jobDbId },
-        data: {
-          result: compactResult as any,
-          status: "SCAN_COMPLETE",
-          screenshotUrl,
-          violationsScreenshotUrl,
-        },
-      });
 
       await Promise.all([
         this.updateProgress(job, {
@@ -283,7 +292,8 @@ export class ScanWorker {
           scanJobId: job.id,
           jobDbId: job.data.jobDbId,
           url,
-          statusId: job.data.statusId,
+          statusId,
+          revision,
           context: {
             url,
             pageTitle: result.testEnvironment.pageTitle,
@@ -295,22 +305,17 @@ export class ScanWorker {
         }),
       ]);
 
-      return {
-        success: true,
-        metadata: {
-          processingTime: Date.now() - startTime,
-          timestamp: new Date().toISOString(),
-          workerVersion: "1.1.0",
-        },
-      };
+      return done();
     } catch (error) {
+      if (!(await prisma.scanJob.findUnique({ where, select: { id: true } })))
+        return done(false);
       const maxAttempts = job.opts.attempts ?? 1;
       const isFinalAttempt = job.attemptsMade + 1 >= maxAttempts;
 
       if (isFinalAttempt) {
         await prisma.scanJob
-          .update({
-            where: { id: job.data.jobDbId },
+          .updateMany({
+            where,
             data: {
               status: "FAILED",
               error:
@@ -327,11 +332,22 @@ export class ScanWorker {
         });
       } else {
         logger.warn(
-          `Scan job ${job.id} attempt ${job.attemptsMade + 1}/${maxAttempts} failed, retrying...`
+          `Scan job ${job.id} attempt ${job.attemptsMade + 1}/${maxAttempts} failed, retrying...`,
         );
       }
 
       throw error;
+    } finally {
+      if (!stored) {
+        const urls = [screenshotUrl, violationsScreenshotUrl].filter(
+          (url): url is string => !!url,
+        );
+        if (urls.length)
+          await prisma.pendingCaptureDeletion.createMany({
+            data: urls.map((url) => ({ url })),
+            skipDuplicates: true,
+          });
+      }
     }
   }
 

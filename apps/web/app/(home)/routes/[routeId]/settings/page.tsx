@@ -1,31 +1,10 @@
-import { getRouteById } from "@/app/dal/routes/get-routes";
-import { routeMetadata } from "@/lib/route-metadata";
-import { notFound } from "next/navigation";
-import CronSelector from "@/components/cron-selector";
+import { redirect } from "next/navigation";
 
-export default async function SettingsPage(props: {
+export default async function SettingsPage({
+  params,
+}: {
   params: Promise<{ routeId: string }>;
 }) {
-  const routeInfo = await getRouteById((await props.params).routeId);
-
-  if (!routeInfo) notFound();
-
-  return (
-    <div className="ws-page">
-      <header className="ws-heading">
-        <div>
-          <h1>Schedule</h1>
-          <p>
-            Explore a frequency here. Scans currently run only when you select
-            Rescan.
-          </p>
-        </div>
-      </header>
-      <div className="surface p-5">
-        <CronSelector
-          defaultValue={routeMetadata(routeInfo.metadata).frequency}
-        />
-      </div>
-    </div>
-  );
+  const { routeId } = await params;
+  redirect(`/routes/${encodeURIComponent(routeId)}?settings=1`);
 }

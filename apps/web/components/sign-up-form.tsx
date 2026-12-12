@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import {
   Form,
   FormControl,
@@ -82,10 +84,10 @@ const SignUpForm = () => {
 
   return (
     <div className="w-full max-w-md">
-      <div className="mb-5">
-        <h1 className="text-3xl font-bold mb-2">Sign up</h1>
+      <div className="mb-7">
+        <h1>Create your account</h1>
         <p className="text-muted-foreground">
-          Create your Beacon account to scan your first page.
+          Sign up to scan your first page with Beacon.
         </p>
       </div>
 
@@ -187,9 +189,9 @@ const SignUpForm = () => {
 
       <div className="text-center text-sm mt-6">
         Already have an account?{" "}
-        <a href="/sign-in" className="text-muted-foreground underline">
+        <Link href="/sign-in" className="text-muted-foreground underline">
           Sign in
-        </a>
+        </Link>
       </div>
     </div>
   );

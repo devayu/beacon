@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Pause } from "lucide-react";
 import type { getHistory } from "@/app/dal/overview/get-last-runs";
 import { SevDot } from "@/components/lens";
 import { ScanTime } from "./scan-time";
@@ -32,7 +32,9 @@ export function History({
             key={s.id}
             href={`/routes/${s.routeId}${done ? "?run=" + s.id : ""}`}
           >
-            {done ? (
+            {s.paused ? (
+              <Pause size={14} aria-hidden />
+            ) : done ? (
               s.count ? (
                 <i className="sev-dot" data-sev="" aria-hidden="true" />
               ) : (
@@ -47,10 +49,22 @@ export function History({
               <b>
                 <bdi>{s.name}</bdi>
               </b>
-              <small>{done ? "Completed" : failed ? "Failed · open to retry" : "In progress"}</small>
+              <small>
+                {s.paused
+                  ? "Paused"
+                  : done
+                    ? "Completed"
+                    : failed
+                      ? "Failed · open to retry"
+                      : "In progress"}
+              </small>
             </span>
             <span className="row-page">
-              {done ? (s.count ? `${s.count} ${s.count === 1 ? "finding" : "findings"}` : "Clean") : "—"}
+              {done
+                ? s.count
+                  ? `${s.count} ${s.count === 1 ? "finding" : "findings"}`
+                  : "Clean"
+                : "—"}
             </span>
             <span className="row-meta mono">
               <ScanTime date={s.createdAt} />

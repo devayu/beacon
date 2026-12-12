@@ -1,69 +1,155 @@
 "use client";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
+import { ReportLabel } from "@/components/screen-transition";
+import { ManageActions } from "./manage-actions";
+import { cardTitle } from "@/lib/url";
+import { ImageOff, ScanLine } from "lucide-react";
 import { useState } from "react";
-import type { WorkspaceRoute } from "@/app/dal/routes/get-routes";
+import type { ShellRoute } from "@/lib/workspace-page";
 import { ScanButton } from "@/components/dashboard/scan-button";
 import { ScanTime } from "@/components/dashboard/scan-time";
 import { SevDot } from "@/components/lens";
 import { impacts } from "@/lib/issues";
 
-export function PageCard({ route, index }: { route: WorkspaceRoute; index: number }) {
+function OpeningPage() {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <span className="opening-page" role="status">
+      <span className="spinner" aria-hidden />
+      <span className="sr-only">Opening page…</span>
+    </span>
+  ) : null;
+}
+
+function PageCard({ route }: { route: ShellRoute }) {
+  const { prefix, label } = cardTitle(route);
   const [broken, setBroken] = useState(false);
   const counts = impacts
     .map((impact) => ({
       impact,
-      count: route.issues.filter((i) => i.impact === impact).length,
+      count: route.impacts.filter((value) => value === impact).length,
     }))
     .filter((c) => c.count);
   return (
-    <article className="page-card surface rise" style={{ animationDelay: `${index * 50}ms` }}>
+    <article className="page-card surface">
       <Link href={"/routes/" + route.id} className="page-card-link">
         <span className="page-thumb canvas-texture">
           {route.screenshotUrl && !broken ? (
             // eslint-disable-next-line @next/next/no-img-element -- authenticated capture
-            <img src={route.screenshotUrl} alt="" onError={() => setBroken(true)} />
+            <img
+              loading="lazy"
+              src={route.screenshotUrl}
+              alt={`Capture of ${route.name}`}
+              onError={() => setBroken(true)}
+            />
           ) : (
             <span className="page-thumb-empty mono">
-              {route.scanning ? "Scanning…" : "No capture yet"}
+              {route.scanning ? (
+                <span className="spinner" />
+              ) : broken ? (
+                <ImageOff />
+              ) : (
+                <ScanLine />
+              )}
+              {route.scanPaused
+                ? "Scan paused"
+                : route.scanning
+                  ? "Scanning…"
+                  : broken
+                    ? "Capture unavailable"
+                    : "No capture yet"}
             </span>
           )}
         </span>
         <span className="page-card-body">
           <b className="truncate">
-            <bdi>{route.name}</bdi>
+            <ReportLabel pageId={route.id}>
+              {prefix && <span className="page-directory">{prefix}</span>}
+              {label}
+            </ReportLabel>
           </b>
           <small className="truncate">
             <bdi>{route.url}</bdi>
           </small>
+          {route.nextScanAt && (
+            <small className="truncate">
+              {route.monitoringPaused
+                ? "Monitoring paused"
+                : "Monitoring · Next scan " +
+                  route.nextScanAt
+                    .toISOString()
+                    .slice(0, 16)
+                    .replace("T", " ") +
+                  " UTC"}
+            </small>
+          )}
         </span>
+        <OpeningPage />
       </Link>
       <footer className="page-card-foot">
-        <span className="flex flex-wrap items-center gap-3">
-          {route.scannedAt ? (
-            counts.length ? (
-              counts.map((c) => (
-                <span key={c.impact} className="page-count" data-sev={c.impact}>
-                  <SevDot impact={c.impact} />
-                  <b>{c.count}</b>
-                  <span className="sr-only">{c.impact.toLowerCase()}</span>
+        <div className="page-card-status">
+          <div className="flex flex-wrap items-center gap-3">
+            {route.scannedAt ? (
+              counts.length ? (
+                counts.map((c) => (
+                  <span
+                    key={c.impact}
+                    className="page-count"
+                    data-sev={c.impact}
+                  >
+                    <SevDot impact={c.impact} />
+                    <b>{c.count}</b>
+                    <span className="sr-only">{c.impact.toLowerCase()}</span>
+                  </span>
+                ))
+              ) : (
+                <span className="page-count" data-sev="OK">
+                  <SevDot impact="OK" /> Clean
                 </span>
-              ))
+              )
             ) : (
-              <span className="page-count" data-sev="OK">
-                <SevDot impact="OK" /> Clean
+              <span className="text-ink-3 text-[13px]">
+                {route.scanPaused
+                  ? "Scan paused"
+                  : route.scanning
+                    ? "Scan in progress"
+                    : route.failed
+                      ? "Scan failed"
+                      : "Not scanned"}
               </span>
-            )
-          ) : (
-            <span className="text-ink-3 text-[13px]">Not scanned</span>
-          )}
-          {route.scannedAt && (
-            <span className="mono text-ink-4">
-              <ScanTime date={route.scannedAt} />
-            </span>
-          )}
-        </span>
-        <ScanButton routeId={route.id} label={route.scannedAt ? "Rescan" : "Scan"} variant="ghost" />
+            )}
+          </div>
+          {route.scannedAt && <ScanTime date={route.scannedAt} />}
+        </div>
+        <div className="flex items-center gap-1">
+          <ScanButton
+            routeId={route.id}
+            state={route}
+            label={route.scannedAt ? "Rescan" : "Scan page"}
+            variant="secondary"
+          />
+          <ManageActions
+            target={{
+              kind: "page",
+              id: route.id,
+              name: route.url,
+              lastPage: route.lastPage,
+            }}
+          />
+        </div>
       </footer>
     </article>
+  );
+}
+
+export function ProjectCardList({ pages }: { pages: ShellRoute[] }) {
+  return (
+    <ul className="page-grid">
+      {pages.map((page) => (
+        <li key={page.id}>
+          <PageCard route={page} />
+        </li>
+      ))}
+    </ul>
   );
 }

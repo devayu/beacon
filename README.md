@@ -16,7 +16,21 @@ hush run -- pnpm dev
 
 Setup starts the containers, waits for health checks, applies the Prisma schema to the local database, and installs Chromium. Re-run setup after stopping the containers or changing the schema. With the containers running, only the last command is needed. Restart the workers after changing their TypeScript source.
 
-Open [Beacon](http://localhost:3001/sign-up), create a local account, and register a page you control. To try the included page with deliberate accessibility problems, register `http://localhost:3001/demo`. Open the page and choose **Scan page**. Findings appear as numbered pins on the capture; pages scanned before element positions were recorded need a **Rescan** to show pins. Scans are manual. The schedule selector previews cron expressions.
+Open [Beacon](http://localhost:3001/sign-up), create an account and choose **Add page**. Enter a page or an XML sitemap URL you control and choose **Find pages**. For a local example with deliberate accessibility problems, try `http://localhost:3001/demo`. Select the paths you want, then choose **Add & scan** or **Add only**. Findings appear as numbered pins on each page’s capture.
+
+### Projects and monitoring
+
+Each account has its own project per host, including non-default ports. Local setup links existing pages to projects without changing their URLs, reports or scan preferences. Choose **Add pages** beside a project or in **Page settings** to look up more paths on that site. Use **Enter path** for a page missing from the sitemap. Already registered pages are shown as unavailable. Each selected page retains its source sitemap, and the project remembers the root sitemaps for future lookups.
+
+Beacon checks saved sitemaps, declarations in `robots.txt` and common sitemap paths. It reads same-origin XML, nested indexes and gzip files. A lookup is bounded to 10 seconds of discovery after the initial URL check, 32 documents, 8 MiB per sitemap and 10,000 unique pages. For a partial list, enter a smaller sitemap URL. Selections expire after 30 minutes. Add up to 100 pages per batch. If there is no sitemap, you can still add the entered page.
+
+**Monitor selected pages** enables recurring scans. Times are UTC. Change or stop a page’s daily, weekly or monthly schedule in **Page settings**. Existing pages stay manual until enabled. Leave the scanner worker, database and Redis running. After downtime, the worker picks up pending imports and runs an overdue schedule once. It monitors only the selected URLs. New sitemap entries need to be selected explicitly.
+
+Open the project menu beside **Add pages** and choose **Pause monitoring** to stop future scheduled runs for that site. Manual scans still work and current runs continue. **Resume monitoring** keeps each page’s settings and skips missed runs.
+
+Use **Pause scan** on a page card or report to pause a single run. The current browser operation or AI request may finish before the worker stops. **Resume scan** continues the same history entry, reusing a saved capture or starting the capture again if it was interrupted. Scheduled runs for that page are skipped while its scan is paused.
+
+Use the project menu to **Delete project**, or the page menu or **Page settings** to **Delete page**. Type `Yes I want to delete this project` or `Yes I want to delete this page` exactly as shown, then confirm. Beacon permanently removes the affected schedules, scans and findings. Deleting the last page also removes its project. The scanner worker removes stored screenshots in the background.
 
 Use this setup on a trusted development machine. The scanner can reach services accessible from its host. Keep the development app private.
 
@@ -30,16 +44,32 @@ The repository's `.hush.json` selects the development environment and lists requ
 | `BETTER_AUTH_SECRET` | Random signing secret shared across web restarts |
 | `BETTER_AUTH_URL` | `http://localhost:3001` |
 | `UPSTASH_REDIS_URL` | `redis://127.0.0.1:56379`. Use `rediss://` for TLS. |
-| `REDIS_SCAN_QUEUE_ID` | Queue shared by the web app and scanner |
+| `REDIS_SCAN_QUEUE_ID` | Queue for the scanner and its dispatch loop |
 | `REDIS_AI_QUEUE_ID` | Separate queue shared by the scanner and scoring worker |
 
 Changing the database URL password in Hush does not change the password inside an existing PostgreSQL volume.
 
 Without provider keys, the scoring worker estimates priority using axe findings and the scanner stores PNGs in `apps/scanner-engine/accessibility-reports/screenshots`. The web app serves them through an authenticated route on the same filesystem. Adding `GEMINI_API_KEY` or `OPENAI_API_KEY` enables external analysis of violations, with Gemini taking precedence. Adding `UPLOADTHING_TOKEN` enables external screenshot uploads with public URLs.
 
+## Production
+
+The Next.js 16 web app runs on Vercel at https://beacon.offspace.studio. The project root is `apps/web`. Install from the repository root with `pnpm install --frozen-lockfile` and build with `pnpm exec turbo run build --filter=web`. Cloudflare hosts the DNS-only CNAME to Vercel.
+
+Railway builds two services from the root Dockerfile. Set `BEACON_WORKER` to `scanner-engine` or `ai-engine` respectively. Both start with `node build/index.js` in the worker directory. Keep both workers running. The web app persists manual and scheduled runs and temporary sitemap selections in PostgreSQL. The scanner dispatches jobs over private Redis, so Vercel does not need a Redis connection. In production the browser connects through a local proxy that rejects non-public destinations. Configure UploadThing for screenshots because the hosts do not share a filesystem.
+
+Use the Hush project `beacon` and environment `prod` as the production source of truth. Keep the default development login separate. Supply a scoped `HUSH_TOKEN` to the CLI through a secure environment. Sync only the keys each service needs when rotating secrets and redeploy the affected services. A change in Hush alone does not restart running services.
+
+| Target | Hush keys |
+| --- | --- |
+| Vercel production | `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` |
+| Railway scanner | `DATABASE_URL`, `UPSTASH_REDIS_URL`, `REDIS_SCAN_QUEUE_ID`, `REDIS_AI_QUEUE_ID`, `UPLOADTHING_TOKEN` |
+| Railway scoring | `DATABASE_URL`, `UPSTASH_REDIS_URL`, `REDIS_AI_QUEUE_ID`, `GEMINI_API_KEY` |
+
+For schema changes, review the production diff before deployment. Run `hush run -p beacon -e prod -- pnpm --filter @beacon/db db:push` for additive changes. This also links existing pages to their projects. Use the local setup command only for development.
+
 ## Checks
 
-Run lint, type checks and the production build with the dev server stopped. Both Next.js modes use the same build directory.
+Run lint, type checks and the production build from the repository root.
 
 ```sh
 pnpm lint
@@ -47,6 +77,6 @@ pnpm check-types
 hush run -- pnpm build
 ```
 
-With the local stack running and optional providers unset, run `hush run -- pnpm smoke` in a second terminal. This creates a temporary account, tests sign-up, sign-out and sign-in, scans two local fixtures, checks pins, deep links and J/K navigation in the Lens report, verifies screenshot access, and removes test records and screenshots. Set `SMOKE_SHOTS=<dir>` to also scan `/demo` and save desktop and mobile screenshots.
+With the local stack running and optional providers unset, run `hush run -- pnpm smoke` in a second terminal. This creates a temporary account, tests sign-up, sign-out and sign-in, scans local fixtures, checks pins, deep links and J/K navigation in the Lens report, verifies screenshot access, imports a compressed sitemap through an index, verifies scheduled scans, monitoring opt-out, pause and resume, account isolation and deletion, and removes test records and screenshots. Set `SMOKE_SHOTS=<dir>` to also scan `/demo` and save desktop and mobile screenshots.
 
 Stop the app with Ctrl+C. To stop the containers while keeping database data, run `docker stop beacon-postgres-1 beacon-redis-1`.

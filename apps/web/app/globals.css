@@ -66,6 +66,7 @@
   --font-mono: var(--font-code);
   --font-serif: var(--font-display);
 
+  --radius-xs: var(--r-xs);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
@@ -154,12 +155,12 @@
   outline-offset: 2px;
 }
 :is(
-    [data-slot="form-control"],
-    [data-slot="input"],
-    [data-slot="select-trigger"],
-    [data-slot="checkbox"],
-    [data-beacon-button]
-  ):focus-visible {
+  [data-slot="form-control"],
+  [data-slot="input"],
+  [data-slot="select-trigger"],
+  [data-slot="checkbox"],
+  [data-beacon-button]
+):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   box-shadow: none;
@@ -215,11 +216,11 @@ main:focus {
   background: var(--surface-4);
 }
 :is(
-    [data-slot="dropdown-menu-content"],
-    [data-slot="dropdown-menu-sub-content"],
-    [data-slot="popover-content"],
-    [data-slot="select-content"]
-  ) {
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="popover-content"],
+  [data-slot="select-content"]
+) {
   background: var(--surface-3);
   border-radius: var(--r-lg);
   box-shadow: var(--overlay);
@@ -318,6 +319,25 @@ main:focus {
     min-width: 2.75rem;
   }
 }
+/* Lightweight feedback for controls without their own gesture animation. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(
+      a[href],
+      button,
+      summary,
+      [role="button"],
+      [role="option"],
+      [role="menuitem"]
+    ):not(:disabled, [aria-disabled="true"]):active,
+  :where(input, select, textarea, [contenteditable="true"]):focus-visible {
+    animation: control-response var(--dur-press) var(--ease-out);
+  }
+  @keyframes control-response {
+    from {
+      opacity: 0.72;
+    }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html body *,
   html body *::before,
@@ -325,5 +345,69 @@ main:focus {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+.theme-fade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 250;
+}
+
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: none;
+  }
+  /* History traversals can commit synchronously, outside React transitions. */
+  :root:not(:active-view-transition) [data-screen] {
+    transition: opacity var(--dur-fast) var(--ease-out);
+    @starting-style {
+      opacity: 0.5;
+    }
+  }
+  ::view-transition-group(.report-label),
+  ::view-transition-image-pair(.report-label),
+  ::view-transition-old(.report-label),
+  ::view-transition-new(.report-label) {
+    animation-duration: var(--dur-move);
+    animation-timing-function: var(--ease-out);
+  }
+  ::view-transition-group(.report-label) {
+    z-index: 1;
+  }
+  ::view-transition-group(beacon-screen) {
+    animation: none;
+  }
+  ::view-transition-old(beacon-screen),
+  ::view-transition-new(beacon-screen) {
+    object-position: top left;
+    object-fit: none;
+    mix-blend-mode: normal;
+    animation: screen-enter var(--dur-fast) var(--ease-out) both;
+  }
+  ::view-transition-old(beacon-screen) {
+    animation: screen-leave var(--dur-press) var(--ease-out) both;
+  }
+  @keyframes screen-enter {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+  @keyframes screen-leave {
+    to {
+      opacity: 0;
+    }
   }
 }

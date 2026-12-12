@@ -4,7 +4,7 @@
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 8px;
   padding: 8px;
-  background: #040506;
+  background: var(--void);
 }
 .side {
   display: flex;
@@ -18,16 +18,16 @@
   padding: 32px 0;
 }
 .panel h1 {
-  font: 600 34px/1.1 var(--font-display) !important;
+  font: 600 36px/1.1 var(--font-display);
   letter-spacing: -0.03em;
-  margin-bottom: 8px !important;
+  margin-bottom: 10px;
 }
-.panel p {
+.panel p:not([role="alert"], [data-slot="form-message"]) {
   color: var(--ink-3);
 }
 .panel form {
   display: grid;
-  gap: 16px;
+  gap: 18px;
 }
 .panel form > div {
   margin: 0;
@@ -38,8 +38,11 @@
   font-weight: 600;
 }
 .panel input {
-  height: 44px;
+  height: 48px;
   font-size: 16px;
+  background: var(--surface-2);
+  padding-inline: 14px;
+  box-shadow: var(--well);
 }
 .panel [type="submit"] {
   width: 100%;
@@ -47,23 +50,28 @@
   margin-top: 6px;
   font-size: 15px;
 }
+.panel a {
+  color: var(--ink);
+}
+.panel [role="checkbox"] {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-xs);
+}
+.panel [role="checkbox"][data-state="unchecked"] {
+  background: var(--surface-5);
+}
+.panel [data-slot="form-item"]:has([role="checkbox"]) {
+  min-height: 44px;
+}
 .small {
   color: var(--ink-4);
   font-size: 13px;
 }
 .stage {
-  position: relative;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
   border-radius: var(--r-2xl);
-  background:
-    radial-gradient(1.2px 1.2px at 1px 1px, rgb(6 7 9 / 22%) 99%, transparent) 0 0 / 16px 16px,
-    var(--beacon-gradient);
+  background: var(--coast) 80% center / cover;
   box-shadow: var(--lift);
-}
-.stageInner {
-  width: min(88%, 760px);
 }
 @media (max-width: 960px) {
   .scene {

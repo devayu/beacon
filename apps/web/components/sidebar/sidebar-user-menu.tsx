@@ -8,7 +8,13 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { ChevronsUpDown, LogOut } from "lucide-react";
 import { toast } from "sonner";
-export function UserMenu({ user }: { user: { name: string; email: string } }) {
+export function UserMenu({
+  user,
+  compact = false,
+}: {
+  user: { name: string; email: string };
+  compact?: boolean;
+}) {
   const initials = user.name
     .trim()
     .split(/\s+/)
@@ -29,20 +35,33 @@ export function UserMenu({ user }: { user: { name: string; email: string } }) {
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="account">
+      <DropdownMenuTrigger
+        className="account"
+        data-compact={compact}
+        aria-label={`Account for ${user.name}`}
+        title={user.name}
+      >
         <span className="avatar" aria-hidden="true">
           {initials}
         </span>
-        <span className="min-w-0 flex-1 text-start">
-          <b className="block truncate">{user.name}</b>
-          <span className="block truncate text-xs text-muted-foreground">
-            {user.email}
-          </span>
-        </span>
-        <ChevronsUpDown size={15} />
+        {!compact && (
+          <>
+            <span className="min-w-0">
+              <b className="block truncate">{user.name}</b>
+              <span className="block truncate text-[13px] text-ink-3">
+                {user.email}
+              </span>
+            </span>
+            <ChevronsUpDown
+              size={15}
+              className="ms-auto shrink-0"
+              aria-hidden
+            />
+          </>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-56">
-        <div className="break-all rounded-[9px] bg-surface-4 p-2 mb-1 text-sm">
+        <div className="break-all rounded-sm bg-surface-4 p-2 mb-1 text-sm">
           {user.name}
           <p className="text-muted-foreground">{user.email}</p>
         </div>

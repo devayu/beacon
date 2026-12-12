@@ -22,7 +22,7 @@ export default async function RoutePage({ params, searchParams }: Props) {
   if (run && history.report?.id !== run) notFound();
   return (
     <RouteLens
-      key={(history.report?.id ?? "none") + (issue ?? "")}
+      key={history.report?.id ?? route.id}
       route={route}
       history={history}
       issueId={issue}

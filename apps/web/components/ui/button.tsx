@@ -10,12 +10,12 @@ import { cn } from "@/lib/utils";
  * Depth comes from --lift; no outlines, no coloured fills.
  */
 const buttonVariants = cva(
-  "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[11px] font-sans text-[13.5px] font-semibold transition-[transform,box-shadow,background-color,color] duration-150 ease-[var(--ease-out)] disabled:pointer-events-none disabled:opacity-60 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none active:scale-[0.97]",
+  "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-sans text-[13.5px] font-semibold transition-[transform,box-shadow,background-color,color] duration-150 ease-[var(--ease-out)] disabled:pointer-events-none disabled:opacity-60 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none active:scale-[0.97]",
   {
     variants: {
       variant: {
         default:
-          "bg-[linear-gradient(180deg,#f4f5f6,#cfd2d6)] text-[#0b0c10] shadow-[inset_0_1px_0_#fff,0_1px_2px_rgb(0_0_0/60%),0_8px_18px_-8px_rgb(0_0_0/80%)] hover:-translate-y-px",
+          "[background-image:var(--primary-fill)] text-primary-foreground shadow-[var(--primary-lift)] hover:-translate-y-px",
         secondary:
           "[background-image:var(--raised-fill)] hover:[background-image:var(--selected-fill)] text-ink shadow-[var(--lift)] hover:-translate-y-px",
         outline:

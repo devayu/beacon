@@ -71,6 +71,7 @@ export interface ScanResult {
     userAgent: string;
     viewport: { width: number; height: number };
     pageTitle?: string;
+    favicon?: string;
     colorSchemesTested?: Array<"light" | "dark">;
   };
   screenshotPaths?: {

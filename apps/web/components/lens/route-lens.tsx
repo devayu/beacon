@@ -1,13 +1,30 @@
 "use client";
 import Link from "next/link";
+import { animate } from "motion";
+import { findingZoom, pinPlacement } from "@/lib/pin-placement";
+import { motionTiming } from "@/lib/motion";
+import { toggleFindings } from "@/components/workspace/toggle-panel";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  ArrowLeft,
   ArrowUpRight,
-  CalendarClock,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ImageOff,
+  Minus,
+  PanelRightClose,
+  PanelRightOpen,
+  Plus,
 } from "lucide-react";
 import type { ScanHistory } from "@/app/dal/overview/get-last-runs";
 import type { WorkspaceRoute } from "@/app/dal/routes/get-routes";
@@ -24,10 +41,13 @@ import { ScanControl, useRouteScan } from "@/components/dashboard/scan-button";
 import { ScanTime, dateLabel } from "@/components/dashboard/scan-time";
 import { impactNames, impacts, type Impact } from "@/lib/issues";
 import { fixes } from "@/lib/fixes";
+import { PageSettings } from "./page-settings";
+import { ElementPicker } from "./element-picker";
 import { Kbd } from "./kbd";
 import { Segmented } from "./segmented";
 import { SevDot, SevTag } from "./severity";
-import { host, pagePath } from "@/lib/url";
+import { host, pagePath, projectUrl } from "@/lib/url";
+import { ProjectPageSwitcher } from "@/components/workspace/project-index";
 
 type Report = NonNullable<ScanHistory["report"]>;
 type Finding = Report["issues"][number];
@@ -35,6 +55,98 @@ type Box = NonNullable<Finding["elements"][number]["box"]>;
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
+function boxBounds(box: Box, padding = 0) {
+  return {
+    left: `calc(${pct(box.x, box.pw)} - ${padding}px)`,
+    top: `calc(${pct(box.y, box.ph)} - ${padding}px)`,
+    width: `calc(${pct(box.w, box.pw)} + ${padding * 2}px)`,
+    height: `calc(${pct(box.h, box.ph)} + ${padding * 2}px)`,
+  };
+}
+
+function firstLocation(issue: Finding) {
+  return Math.max(
+    0,
+    issue.elements.findIndex((item) => item.box),
+  );
+}
+
+const factorLabels = [
+  ["impact", "User impact"],
+  ["reach", "Reach"],
+  ["frequency", "Frequency"],
+  ["legalRisk", "Compliance risk"],
+  ["reuseFactor", "Component reuse"],
+  ["effort", "Ease of fix"],
+] as const;
+
+function FindingAnalysis({ finding, fix }: { finding: Finding; fix?: string }) {
+  const { analysis, description, help } = finding;
+  if (!analysis) return null;
+  const {
+    factors,
+    detailedExplanation,
+    plainRecommendation,
+    priority,
+    localEstimate,
+  } = analysis;
+  const summary = analysis.explanation || description;
+  const detail =
+    !localEstimate &&
+    detailedExplanation !== summary &&
+    detailedExplanation !== description
+      ? detailedExplanation
+      : undefined;
+  const suggestion =
+    plainRecommendation &&
+    ![help, fix, summary, detail].includes(plainRecommendation)
+      ? plainRecommendation
+      : undefined;
+  const rows = factorLabels.flatMap(([key, label]) => {
+    const factor = factors?.[key];
+    return factor ? [{ label, ...factor }] : [];
+  });
+  if (!detail && !suggestion && !rows.length) return null;
+
+  return (
+    <details className="ld-analysis" open>
+      <summary>
+        <strong>
+          {localEstimate
+            ? "Local estimate"
+            : detailedExplanation
+              ? "AI analysis"
+              : "Priority breakdown"}
+        </strong>
+        {priority && (
+          <span>
+            {priority[0]}
+            {priority.slice(1).toLowerCase()} priority
+          </span>
+        )}
+        <ChevronDown size={16} aria-hidden />
+      </summary>
+      {detail && <p>{detail}</p>}
+      {suggestion && <p>{suggestion}</p>}
+      {rows.length > 0 && (
+        <dl aria-label="Priority factors">
+          {rows.map(({ label, score, reasoning }) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd className="mono">
+                <span className="ld-meter" aria-hidden>
+                  <span style={{ width: pct(score, 10) }} />
+                </span>
+                {score}/10
+              </dd>
+              {reasoning && <dd>{reasoning}</dd>}
+            </div>
+          ))}
+        </dl>
+      )}
+    </details>
+  );
+}
 
 export function RouteLens({
   route,
@@ -46,9 +158,10 @@ export function RouteLens({
   issueId?: string;
 }) {
   const router = useRouter();
-  const scan = useRouteScan(route.id);
+  const scan = useRouteScan(route.id, route);
   const { runs, report } = history;
   const path = "/routes/" + route.id;
+  const site = route.projectHost ?? host(route.url);
   const issues = useMemo(() => report?.issues ?? [], [report]);
 
   const [shown, setShown] = useState<Record<Impact, boolean>>({
@@ -58,53 +171,221 @@ export function RouteLens({
     MINOR: true,
   });
   const visible = issues.filter((i) => shown[i.impact]);
-  const [chosen, setChosen] = useState(issueId ?? issues[0]?.id);
+  const [chosen, setChosen] = useState(issueId);
+  const [detailOpen, setDetailOpen] = useState(!!issueId);
   const current = visible.find((i) => i.id === chosen) ?? visible[0];
-  const [el, setEl] = useState(0);
+  const [element, setElement] = useState<number | null>(null);
+  const el = element ?? (current ? firstLocation(current) : 0);
   const [mode, setMode] = useState<"pins" | "highlighted">("pins");
   const [broken, setBroken] = useState<string[]>([]);
 
+  const [findingsOpen, setFindingsOpen] = useState(!!report);
+  const [overviewZoom, setOverviewZoom] = useState<number | null>(null);
+  const [detailZoom, setDetailZoom] = useState<number | null>(null);
+  const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
+  const [autoZoom, setAutoZoom] = useState(100);
+  const [shotWidth, setShotWidth] = useState(0);
   const view = useRef<HTMLDivElement>(null);
   const shot = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const detail = useRef<HTMLElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const showDetail = detailOpen && !!current;
 
-  const page = issues
-    .flatMap((i) => i.elements)
-    .find((e) => e.box)?.box as Box | undefined;
+  const page = issues.flatMap((i) => i.elements).find((e) => e.box)?.box as
+    | Box
+    | undefined;
   const pinned = !!page;
   const number = new Map(issues.map((i, n) => [i.id, n + 1]));
-  const currentBox = current?.elements[el]?.box;
+  const currentBox = chosen ? current?.elements[el]?.box : undefined;
+  const focusBox = showDetail ? currentBox : undefined;
+  const placePin = pinPlacement(shotWidth, focusBox);
+  const scale = focusBox
+    ? (detailZoom ??
+      findingZoom(focusBox, viewportSize.width, viewportSize.height))
+    : (overviewZoom ?? autoZoom);
+  const setZoom = focusBox ? setDetailZoom : setOverviewZoom;
+  const beforeZoom = useRef<DOMRect | undefined>(undefined);
 
-  const select = useCallback(
-    (id: string, element = 0) => {
-      setChosen(id);
-      setEl(element);
-      const url = new URL(window.location.href);
-      url.searchParams.set("issue", id);
-      window.history.replaceState(null, "", url);
-    },
-    [],
-  );
+  // A settings save refreshes the report with new box objects. Recenter
+  // only if the selected coordinates actually changed.
+  const centerX = focusBox ? (focusBox.x + focusBox.w / 2) / focusBox.pw : 0.5;
+  const centerY = currentBox
+    ? (currentBox.y + currentBox.h / 2) / currentBox.ph
+    : 0;
 
-  // Glide the capture so the spotlighted element sits in view.
+  const select = useCallback((id: string, element: number | null = null) => {
+    beforeZoom.current = shot.current?.getBoundingClientRect();
+    setDetailZoom(null);
+    setChosen(id);
+    setElement(element);
+    setDetailOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.set("issue", id);
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  function selectElement(index: number) {
+    if (current) select(current.id, index);
+  }
+
+  // Use the same bitmap for both overlays. Legacy reports without boxes
+  // can still show their pre-rendered highlighted image.
+  const src =
+    !pinned && mode === "highlighted"
+      ? report?.violationsScreenshotUrl
+      : report?.screenshotUrl;
+  const hasCapture = !!src && !broken.includes(src);
+
+  // Keep every pin inside the initial frame, even on short, wide pages.
+  const extent = useMemo(() => {
+    let farthest = 0;
+    for (const issue of issues) {
+      for (const { box } of issue.elements) {
+        if (!box) continue;
+        farthest = Math.max(farthest, Math.abs((box.x + box.w) / box.pw - 0.5));
+      }
+    }
+    return farthest;
+  }, [issues]);
+
+  // Let short captures fill more of the desktop canvas. On narrow screens the
+  // canvas is sized by its contents, so always start at the full page width.
   useEffect(() => {
-    if (!currentBox || !view.current || !shot.current || mode !== "pins") return;
-    const h = shot.current.clientHeight;
-    const y = (currentBox.y / currentBox.ph) * h;
-    const elH = (currentBox.h / currentBox.ph) * h;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    view.current.scrollTo({
-      top: Math.max(0, y + elH / 2 - view.current.clientHeight / 2),
-      behavior: reduce ? "auto" : "smooth",
+    const viewport = view.current;
+    const image = shot.current?.querySelector("img");
+    if (!viewport || !image) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry || !image.naturalHeight) return;
+      const { width, height } = entry.contentRect;
+      setViewportSize({ width, height });
+      const ratio = image.naturalWidth / image.naturalHeight;
+      const fit =
+        width && matchMedia("(min-width: 1024px)").matches
+          ? Math.round((height * ratio * 100) / width)
+          : 100;
+      const limit =
+        extent && width
+          ? Math.floor(((width / 2 - 26) * 100) / (extent * width))
+          : 140;
+      setAutoZoom(Math.max(100, Math.min(140, limit, fit)));
     });
-  }, [currentBox, mode]);
+    function measure() {
+      if (viewport) observer.observe(viewport);
+    }
+    if (image.complete) measure();
+    else image.addEventListener("load", measure);
+    return () => {
+      image.removeEventListener("load", measure);
+      observer.disconnect();
+    };
+  }, [src, extent]);
 
-  // Keep the selected row in view in the list.
+  useLayoutEffect(() => {
+    const viewport = view.current;
+    const capture = shot.current;
+    if (!viewport || !capture) return;
+    const previous = beforeZoom.current;
+    beforeZoom.current = undefined;
+    function center() {
+      if (!viewport || !capture) return;
+      setShotWidth(capture.clientWidth);
+      viewport.scrollTo({
+        left:
+          capture.offsetLeft +
+          centerX * capture.clientWidth -
+          viewport.clientWidth / 2,
+        top:
+          capture.offsetTop +
+          centerY * capture.clientHeight -
+          viewport.clientHeight / 2,
+        behavior: "instant",
+      });
+    }
+    center();
+    const observer = new ResizeObserver(center);
+    observer.observe(capture);
+    observer.observe(viewport);
+
+    // Lay out the destination once. Animate from the old frame without resizing
+    // a full-page bitmap or recalculating all pin positions on every frame.
+    let motion;
+    if (
+      previous &&
+      capture.clientWidth &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      const frame = capture.getBoundingClientRect();
+      const dx = previous.left - frame.left;
+      const dy = previous.top - frame.top;
+      if (Math.abs(dy) < viewport.clientHeight * 2) {
+        motion = animate(
+          capture,
+          {
+            transform: [
+              `translate(${dx}px, ${dy}px) scale(${previous.width / frame.width})`,
+              "translate(0px, 0px) scale(1)",
+            ],
+          },
+          motionTiming("panel"),
+        );
+      }
+    }
+    const transition = motion;
+    return () => {
+      observer.disconnect();
+      transition?.cancel();
+    };
+  }, [centerX, centerY, src, scale, chosen, el, showDetail]);
+
+  // Only scroll the list, never the whole mobile report.
   useEffect(() => {
-    listRef.current
-      ?.querySelector('[aria-current="true"]')
-      ?.scrollIntoView({ block: "nearest" });
-  }, [current?.id]);
+    const list = listRef.current;
+    const row = list?.querySelector('[aria-current="true"]');
+    if (!list || !row || !findingsOpen) return;
+    const bounds = list.getBoundingClientRect();
+    const item = row.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop += item.top - bounds.top;
+    else if (item.bottom > bounds.bottom)
+      list.scrollTop += item.bottom - bounds.bottom;
+  }, [current?.id, findingsOpen, showDetail]);
+
+  useEffect(() => {
+    const content = showDetail ? detail.current : listRef.current;
+    if (!content || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    const slide = animate(
+      content,
+      {
+        opacity: [0, 1],
+        transform: [
+          `translateX(${showDetail ? 12 : -12}px)`,
+          "translateX(0px)",
+        ],
+      },
+      motionTiming("fast"),
+    );
+    return () => slide.stop();
+  }, [showDetail]);
+
+  function showList() {
+    beforeZoom.current = shot.current?.getBoundingClientRect();
+    setDetailOpen(false);
+    requestAnimationFrame(() =>
+      listRef.current
+        ?.querySelector<HTMLButtonElement>('[aria-current="true"]')
+        ?.focus({ preventScroll: true }),
+    );
+  }
+
+  const moveFinding = useCallback(
+    (step: number) => {
+      const index = visible.findIndex((issue) => issue.id === current?.id);
+      const next = visible[(index + step + visible.length) % visible.length];
+      if (next) select(next.id);
+    },
+    [visible, current?.id, select],
+  );
 
   // J / K move between findings.
   useEffect(() => {
@@ -115,43 +396,44 @@ export function RouteLens({
       if (document.querySelector('[role="dialog"]')) return;
       const k = e.key.toLowerCase();
       if (k !== "j" && k !== "k") return;
-      const i = visible.findIndex((v) => v.id === current?.id);
-      const next = visible[(i + (k === "j" ? 1 : -1) + visible.length) % visible.length];
-      if (next) {
-        e.preventDefault();
-        select(next.id);
-      }
+      if (!visible.length) return;
+      e.preventDefault();
+      moveFinding(k === "j" ? 1 : -1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [visible, current?.id, select]);
+  }, [visible.length, moveFinding]);
 
   const counts = impacts.map((impact) => ({
     impact,
     count: issues.filter((i) => i.impact === impact).length,
   }));
-  const src =
-    mode === "highlighted" ? report?.violationsScreenshotUrl : report?.screenshotUrl;
   const advice = current?.analysis?.recommendation;
   const fix =
-    current && (advice && advice !== current.help ? advice : fixes.get(current.ruleId));
-  const localEstimate = current?.analysis?.detailedExplanation?.endsWith(
-    "Priority estimated locally.",
-  );
+    current &&
+    (advice && advice !== current.help ? advice : fixes.get(current.ruleId));
 
   return (
-    <div className="lens-page">
-      <section className="lens-canvas surface canvas-texture" aria-label="Page capture">
+    <div className="lens-page" data-findings={findingsOpen}>
+      <section
+        className="lens-canvas surface canvas-texture"
+        aria-label="Page capture"
+      >
         <header className="lc-bar">
           <div className="min-w-0">
             <div className="lc-crumbs">
-              <span className="text-ink-3 truncate">
-                <bdi>{host(route.url)}</bdi>
-              </span>
-              <span className="text-ink-4">/</span>
-              <h1 className="truncate">
-                <bdi>{pagePath(route.name, route.url)}</bdi>
-              </h1>
+              <Link
+                href={projectUrl(site, route.id)}
+                className="lc-project"
+                aria-label={`Back to ${site} in Projects`}
+              >
+                <ArrowLeft size={15} />
+              </Link>
+              <ProjectPageSwitcher
+                site={site}
+                id={route.id}
+                name={pagePath(route.name, route.url)}
+              />
               <a
                 href={route.url}
                 target="_blank"
@@ -162,13 +444,15 @@ export function RouteLens({
                 <ArrowUpRight />
               </a>
             </div>
-            <p className="lc-meta mono" role="status">
-              {scan.busy ? (
+            <p className="lc-meta" role="status">
+              {scan.busy || scan.paused ? (
                 scan.message
               ) : report ? (
                 <>
                   Captured <ScanTime date={report.createdAt} />
-                  {!pinned && issues.length > 0 && " · Rescan to pin findings on the capture"}
+                  {!pinned &&
+                    issues.length > 0 &&
+                    " · Rescan to pin findings on the capture"}
                 </>
               ) : (
                 "Not scanned yet"
@@ -198,22 +482,35 @@ export function RouteLens({
                 </SelectContent>
               </Select>
             )}
-            <Link
-              href={path + "/settings"}
-              className="icon-action"
-              aria-label="Schedule"
-              title="Schedule"
-            >
-              <CalendarClock />
-            </Link>
-            <ScanControl scan={scan} label={report ? "Rescan" : "Scan page"} variant={report ? "secondary" : "default"} />
+            <PageSettings route={route} />
+            {report && (
+              <>
+                <ScanControl scan={scan} label="Rescan" variant="secondary" />
+                <Button
+                  variant="secondary"
+                  aria-label={findingsOpen ? "Hide findings" : "Show findings"}
+                  aria-expanded={findingsOpen}
+                  aria-controls="report-findings"
+                  onClick={() =>
+                    toggleFindings(() => setFindingsOpen((open) => !open))
+                  }
+                >
+                  {findingsOpen ? <PanelRightClose /> : <PanelRightOpen />}
+                  Findings
+                </Button>
+              </>
+            )}
           </div>
         </header>
         <div className="lc-progress" aria-hidden="true">
-          <i style={{ transform: `scaleX(${scan.busy ? Math.max(scan.progress, 4) / 100 : 0})` }} />
+          <i
+            style={{
+              transform: `scaleX(${scan.busy ? Math.max(scan.progress, 4) / 100 : 0})`,
+            }}
+          />
         </div>
 
-        {report && issues.length > 0 && (
+        {report && (issues.length > 0 || hasCapture) && (
           <div className="lc-filters">
             {counts
               .filter((c) => c.count)
@@ -223,35 +520,89 @@ export function RouteLens({
                   className="filter-chip"
                   data-sev={c.impact}
                   aria-pressed={shown[c.impact]}
-                  onClick={() => setShown((s) => ({ ...s, [c.impact]: !s[c.impact] }))}
+                  onClick={() => {
+                    setElement(null);
+                    if (current?.impact === c.impact) setDetailOpen(false);
+                    setShown((s) => ({ ...s, [c.impact]: !s[c.impact] }));
+                  }}
                 >
                   <SevDot impact={c.impact} />
                   {impactNames[c.impact]}
                   <b>{c.count}</b>
                 </button>
               ))}
-            {report.violationsScreenshotUrl && report.screenshotUrl && (
-              <div className="ms-auto">
-                <Segmented
-                  label="Capture view"
-                  value={mode}
-                  onChange={setMode}
-                  options={[
-                    { value: "pins", label: "Pins" },
-                    { value: "highlighted", label: "Highlighted" },
-                  ]}
-                />
-              </div>
-            )}
+            <div className="lc-tools">
+              {issues.length > 0 &&
+                (pinned || report.violationsScreenshotUrl) &&
+                report.screenshotUrl && (
+                  <Segmented
+                    label="Capture view"
+                    value={mode}
+                    onChange={setMode}
+                    options={[
+                      { value: "pins", label: "Pins" },
+                      { value: "highlighted", label: "Highlighted" },
+                    ]}
+                  />
+                )}
+              {hasCapture && (
+                <div className="lc-zoom" role="group" aria-label="Capture zoom">
+                  <button
+                    className="icon-action"
+                    aria-label="Zoom out"
+                    disabled={scale <= 100}
+                    onClick={() => setZoom(Math.max(100, scale - 25))}
+                  >
+                    <Minus />
+                  </button>
+                  <button
+                    title="Fit to width"
+                    aria-label={`Fit to width, currently ${scale}%`}
+                    onClick={() => setZoom(100)}
+                  >
+                    {scale}%
+                  </button>
+                  <button
+                    className="icon-action"
+                    aria-label="Zoom in"
+                    disabled={scale >= 300}
+                    onClick={() => setZoom(Math.min(300, scale + 25))}
+                  >
+                    <Plus />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
-        <div className="lc-view" ref={view} tabIndex={0} aria-label="Captured page">
-          {src && !broken.includes(src) ? (
+        {!findingsOpen && current && chosen && (
+          <div className="lc-selection">
+            <span className="finding-pin" data-sev={current.impact}>
+              {number.get(current.id)}
+            </span>
+            <span className="truncate">{current.help}</span>
+            <ElementPicker
+              elements={current.elements}
+              index={el}
+              onChange={selectElement}
+            />
+          </div>
+        )}
+        <div
+          className="lc-view"
+          ref={view}
+          tabIndex={0}
+          aria-label="Captured page"
+        >
+          {hasCapture ? (
             <div
               className="lc-shot"
               ref={shot}
-              style={pinned && mode === "pins" ? { aspectRatio: `${page.pw} / ${page.ph}` } : undefined}
+              style={{
+                width: `${scale}%`,
+                aspectRatio: pinned ? `${page.pw} / ${page.ph}` : undefined,
+              }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- authenticated full-page PNG */}
               <img
@@ -259,46 +610,68 @@ export function RouteLens({
                 alt={`Capture of ${route.name}`}
                 onError={() => setBroken((b) => [...b, src])}
               />
-              {mode === "pins" && pinned && (
-                <>
-                  {currentBox && (
-                    <span
-                      className="lens-spot"
-                      data-sev={current.impact}
-                      style={{
-                        left: `calc(${pct(currentBox.x, currentBox.pw)} - 5px)`,
-                        top: `calc(${pct(currentBox.y, currentBox.ph)} - 5px)`,
-                        width: `calc(${pct(currentBox.w, currentBox.pw)} + 10px)`,
-                        height: `calc(${pct(currentBox.h, currentBox.ph)} + 10px)`,
-                      }}
-                    />
-                  )}
-                  {visible.flatMap((issue, n) =>
-                    issue.elements.map((e, j) =>
-                      e.box ? (
-                        <button
-                          key={issue.id + j}
-                          className="lens-pin"
-                          data-sev={issue.impact}
-                          aria-current={issue.id === current?.id && j === el}
-                          aria-label={`${issue.help}, element ${j + 1}`}
-                          title={issue.help}
-                          style={
-                            {
-                              left: pct(Math.min(e.box.x + e.box.w, e.box.pw - 14), e.box.pw),
-                              top: pct(Math.max(e.box.y, 14), e.box.ph),
-                              "--i": n,
-                            } as React.CSSProperties
-                          }
-                          onClick={() => select(issue.id, j)}
-                        >
-                          {number.get(issue.id)}
-                        </button>
-                      ) : null,
-                    ),
-                  )}
-                </>
+              {pinned &&
+                mode === "highlighted" &&
+                (showDetail ? [current] : visible).flatMap((issue) =>
+                  issue.elements.map(({ box }, index) =>
+                    box ? (
+                      <button
+                        key={`${issue.id}-${index}`}
+                        className="lens-outline"
+                        style={boxBounds(box, 1)}
+                        data-sev={issue.impact}
+                        aria-label={`${issue.help}, element ${index + 1}`}
+                        title={issue.help}
+                        tabIndex={-1}
+                        onClick={() => select(issue.id, index)}
+                      />
+                    ) : null,
+                  ),
+                )}
+              {current && currentBox && (
+                <span
+                  key={current.id + "-" + el}
+                  className="lens-spot"
+                  data-sev={current.impact}
+                  style={boxBounds(currentBox, 4)}
+                />
               )}
+              {pinned &&
+                mode === "pins" &&
+                visible.map((issue, n) => {
+                  const active = issue.id === current?.id;
+                  const index = active ? el : firstLocation(issue);
+                  const box = issue.elements[index]?.box;
+                  if (!box) return null;
+                  const label = `${issue.help}, element ${index + 1} of ${issue.elements.length}`;
+                  const { leader, ...position } = placePin(box);
+                  return (
+                    <Fragment key={issue.id}>
+                      {leader && (
+                        <span
+                          aria-hidden
+                          className="pin-leader"
+                          data-sev={issue.impact}
+                          style={{ ...position, ...leader }}
+                        />
+                      )}
+                      <button
+                        className="lens-pin"
+                        data-sev={issue.impact}
+                        aria-current={active && !!chosen}
+                        aria-label={label}
+                        title={label}
+                        style={{
+                          ...position,
+                          animationDelay: `${Math.min(n, 5) * 60}ms`,
+                        }}
+                        onClick={() => select(issue.id, index)}
+                      >
+                        {number.get(issue.id)}
+                      </button>
+                    </Fragment>
+                  );
+                })}
               {scan.busy && <span className="lens-sweep" />}
             </div>
           ) : (
@@ -310,12 +683,22 @@ export function RouteLens({
                 </>
               ) : (
                 <>
-                  <h2>Scan this page</h2>
+                  <h2>
+                    {scan.paused
+                      ? "Scan paused"
+                      : scan.busy
+                        ? "Scanning this page…"
+                        : "Scan this page"}
+                  </h2>
                   <p>
-                    Beacon opens it in Chromium, runs the axe-core rules and pins each
-                    barrier to the element that causes it.
+                    Beacon opens it in Chromium, runs the axe-core rules and
+                    pins each barrier to the element that causes it.
                   </p>
-                  <ScanControl scan={scan} label="Scan page" variant="default" />
+                  <ScanControl
+                    scan={scan}
+                    label="Scan page"
+                    variant="default"
+                  />
                 </>
               )}
               {scan.busy && <span className="lens-sweep" />}
@@ -324,16 +707,55 @@ export function RouteLens({
         </div>
       </section>
 
-      <aside className="lens-drawer surface" aria-label="Findings">
+      <aside
+        id="report-findings"
+        hidden={!findingsOpen}
+        className="lens-drawer surface"
+        aria-label="Findings"
+      >
         <header className="ld-head">
-          <h2>
-            Findings <span className="text-ink-3 font-sans font-medium">{visible.length}</span>
-          </h2>
-          {visible.length > 1 && (
-            <span className="ld-keys flex items-center gap-1 text-[12.5px] text-ink-3">
-              <Kbd>J</Kbd>
-              <Kbd>K</Kbd> to move
-            </span>
+          {showDetail ? (
+            <>
+              <button ref={back} className="ld-back" onClick={showList}>
+                <ArrowLeft size={16} /> All findings
+              </button>
+              <div className="ld-pager">
+                <span aria-live="polite">
+                  {visible.indexOf(current) + 1} of {visible.length}
+                </span>
+                <button
+                  className="icon-action"
+                  disabled={visible.length < 2}
+                  aria-label="Previous finding"
+                  onClick={() => moveFinding(-1)}
+                >
+                  <ChevronLeft />
+                </button>
+                <button
+                  className="icon-action"
+                  disabled={visible.length < 2}
+                  aria-label="Next finding"
+                  onClick={() => moveFinding(1)}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2>
+                Findings{" "}
+                <span className="text-ink-3 font-sans font-medium">
+                  {visible.length}
+                </span>
+              </h2>
+              {visible.length > 1 && (
+                <span className="ld-keys flex items-center gap-1 text-[12.5px] text-ink-3">
+                  <Kbd>J</Kbd>
+                  <Kbd>K</Kbd> to move
+                </span>
+              )}
+            </>
           )}
         </header>
 
@@ -342,35 +764,47 @@ export function RouteLens({
             <SevDot impact="OK" className="size-3" />
             <h3>No automated issues found</h3>
             <p>
-              The axe-core rules passed. Check the page with a keyboard and a screen
-              reader too, since automated rules miss many barriers.
+              The axe-core rules passed. Check the page with a keyboard and a
+              screen reader too, since automated rules miss many barriers.
             </p>
           </div>
         ) : !report ? (
-          <p className="ld-clean text-ink-3">Findings appear here after the first scan.</p>
+          <p className="ld-clean text-ink-3">
+            Findings appear here after the first scan.
+          </p>
         ) : (
           <>
-            <ul className="ld-list" ref={listRef}>
+            <ul className="ld-list" ref={listRef} hidden={showDetail}>
               {visible.map((i) => (
                 <li key={i.id}>
-                <button
-                  className="ld-row"
-                  data-sev={i.impact}
-                  aria-current={i.id === current?.id}
-                  onClick={() => select(i.id)}
-                >
-                  <SevDot impact={i.impact} />
-                  <span className="min-w-0">
-                    <b>{i.help}</b>
-                    <small>
-                      {i.count} {i.count === 1 ? "element" : "elements"} · {i.ruleId}
-                    </small>
-                  </span>
-                  <span className="ld-score">
-                    <span>{i.priorityScore}</span>
-                    <i style={{ width: `${Math.max(i.priorityScore, 1) * 4}px` }} />
-                  </span>
-                </button>
+                  <button
+                    className="ld-row"
+                    data-sev={i.impact}
+                    aria-current={i.id === current?.id}
+                    onClick={() => {
+                      select(i.id);
+                      requestAnimationFrame(() =>
+                        back.current?.focus({ preventScroll: true }),
+                      );
+                    }}
+                  >
+                    <span className="finding-pin mono">{number.get(i.id)}</span>
+                    <span className="min-w-0">
+                      <b>{i.help}</b>
+                      <small>
+                        {impactNames[i.impact]} · {i.count}{" "}
+                        {i.count === 1 ? "element" : "elements"} · {i.ruleId}
+                      </small>
+                    </span>
+                    <span className="ld-score">
+                      <span>{i.priorityScore}</span>
+                      <i
+                        style={{
+                          width: `${Math.max(i.priorityScore, 1) * 4}px`,
+                        }}
+                      />
+                    </span>
+                  </button>
                 </li>
               ))}
               {!visible.length && (
@@ -380,67 +814,75 @@ export function RouteLens({
               )}
             </ul>
 
-            {current && (
-              <article className="ld-detail rise" key={current.id} aria-labelledby="finding-title">
-                <div className="flex flex-wrap gap-1.5">
-                  <SevTag impact={current.impact} />
-                  <span className="tag">{current.ruleId}</span>
-                  <span className="tag" title={localEstimate ? "Estimated locally" : undefined}>
-                    Priority {current.priorityScore}/10
-                  </span>
-                </div>
-                <h3 id="finding-title">{current.help}</h3>
-                <p>{current.analysis?.explanation || current.description}</p>
-                {fix && (
-                  <section>
-                    <h4 className="ld-label">How to fix it</h4>
-                    <p className="text-ink-2">{fix}</p>
-                  </section>
-                )}
-                {current.elements.length > 0 && (
-                  <section>
-                    <div className="ld-label flex items-center justify-between">
-                      <h4>
-                        Element {el + 1} of {current.elements.length}
-                      </h4>
-                      {current.elements.length > 1 && (
-                        <span className="flex gap-1">
-                          <button
-                            className="icon-action size-7"
-                            aria-label="Previous element"
-                            onClick={() =>
-                              setEl((el - 1 + current.elements.length) % current.elements.length)
-                            }
-                          >
-                            <ChevronLeft />
-                          </button>
-                          <button
-                            className="icon-action size-7"
-                            aria-label="Next element"
-                            onClick={() => setEl((el + 1) % current.elements.length)}
-                          >
-                            <ChevronRight />
-                          </button>
-                        </span>
+            {showDetail && (
+              <article
+                ref={detail}
+                className="ld-detail"
+                key={current.id}
+                aria-labelledby="finding-title"
+              >
+                <div className="ld-scroll">
+                  <div className="ld-tags">
+                    <SevTag impact={current.impact} />
+                    <span className="mono text-ink-3">{current.ruleId}</span>
+                    <span
+                      className="tag"
+                      title={
+                        current.analysis?.localEstimate
+                          ? "Estimated locally"
+                          : undefined
+                      }
+                    >
+                      <span className="sr-only">Priority </span>
+                      {current.priorityScore}/10
+                    </span>
+                  </div>
+                  <h3 id="finding-title">{current.help}</h3>
+                  <p>{current.analysis?.explanation || current.description}</p>
+                  {fix && (
+                    <section>
+                      <h4 className="ld-label">How to fix it</h4>
+                      <p className="text-ink-2">{fix}</p>
+                    </section>
+                  )}
+                  {current.elements.length > 0 && (
+                    <section>
+                      <div className="ld-label flex items-center justify-between">
+                        <h4>Affected element</h4>
+                        <ElementPicker
+                          elements={current.elements}
+                          index={el}
+                          onChange={selectElement}
+                        />
+                      </div>
+                      {current.elements[el] && (
+                        <>
+                          {!currentBox && (
+                            <p>Position unavailable for this element.</p>
+                          )}
+                          <Markup key={el} html={current.elements[el].html} />
+                          {current.elements[el].failureSummary && (
+                            <details className="ld-details">
+                              <summary>Check details</summary>
+                              <p className="whitespace-pre-line">
+                                {current.elements[el].failureSummary}
+                              </p>
+                            </details>
+                          )}
+                        </>
                       )}
-                    </div>
-                    {current.elements[el] && (
-                      <>
-                        <Markup html={current.elements[el].html} />
-                        {current.elements[el].failureSummary && (
-                          <details className="ld-details">
-                            <summary>Check details</summary>
-                            <p className="whitespace-pre-line">
-                              {current.elements[el].failureSummary}
-                            </p>
-                          </details>
-                        )}
-                      </>
-                    )}
-                  </section>
-                )}
+                    </section>
+                  )}
+                  <FindingAnalysis finding={current} fix={fix} />
+                </div>
                 <div className="ld-actions">
-                  <ScanControl scan={scan} label="Verify fix" variant="default" />
+                  {!scan.canToggle && (
+                    <ScanControl
+                      scan={scan}
+                      label="Verify fix"
+                      variant="default"
+                    />
+                  )}
                   <Button variant="secondary" asChild>
                     <a href={current.helpUrl} target="_blank" rel="noreferrer">
                       Rule docs <ArrowUpRight />

@@ -5,6 +5,7 @@ export interface ScanJobData {
   options?: ScanOptions;
   jobId?: string;
   jobDbId: string;
+  revision?: number;
   statusId?: string;
   timestamp?: string;
 }

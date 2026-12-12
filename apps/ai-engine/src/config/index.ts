@@ -46,7 +46,7 @@ export const config: Config = {
   },
   model: {
     openai: process.env.OPENAI_API_KEY,
-    gemini: process.env.GEMINI_API_KEY,
+    gemini: process.env.AI_PROVIDER === "openai" ? undefined : process.env.GEMINI_API_KEY,
     timeoutMs: parseIntEnv(process.env.AI_TIMEOUT_MS, 25000, 1000),
     batchSize: parseIntEnv(process.env.AI_BATCH_SIZE, 15, 1),
     batchConcurrency: parseIntEnv(process.env.AI_BATCH_CONCURRENCY, 3, 1),

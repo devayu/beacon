@@ -22,6 +22,20 @@
   --surface-5: #313742;
   --slate: #858a92;
   --vapor: #e6e7e9;
+  --primary-highlight: #f4f5f6;
+  --primary-fill: linear-gradient(180deg, var(--primary-highlight), #cfd2d6);
+  --primary-lift:
+    inset 0 1px 0 #fff, 0 1px 2px rgb(0 0 0 / 60%),
+    0 8px 18px -8px rgb(0 0 0 / 80%);
+  --group-fill: linear-gradient(180deg, #191c23, #15181e);
+  --well-bg: #08090c;
+  --code-tag: #9ec3ff;
+  --code-value: #b9f0d2;
+  --hover-bg: rgb(255 255 255 / 4%);
+  --stage-shadow: 0 36px 80px -24px rgb(0 0 0 / 80%);
+  --capture-shadow:
+    0 0 0 6px rgb(6 7 9 / 35%), 0 40px 80px -30px rgb(0 0 0 / 95%);
+  --coast: url("/coast/afterglow.webp");
 
   /* Text */
   --ink: #e6e7e9;
@@ -41,13 +55,6 @@
   --card-fill: linear-gradient(180deg, #121419, #0e1014);
   --raised-fill: linear-gradient(180deg, #262b34, #1d2129);
   --selected-fill: linear-gradient(180deg, #272c35, #21252d);
-  --beacon-gradient: linear-gradient(
-    180deg,
-    #060709 0%,
-    #171a21 38%,
-    #858a92 82%,
-    #e6e7e9 100%
-  );
 
   /* Depth (no outlines) */
   --lift:
@@ -73,12 +80,12 @@
   );
 
   /* Shape */
-  --r-xs: 6px;
-  --r-sm: 9px;
-  --r-md: 11px;
-  --r-lg: 14px;
-  --r-xl: 18px;
-  --r-2xl: 26px;
+  --r-xs: 3px;
+  --r-sm: 5px;
+  --r-md: 7px;
+  --r-lg: 9px;
+  --r-xl: 11px;
+  --r-2xl: 14px;
 
   /* Type (variables set by next/font in app/layout.tsx) */
   --font-display: var(--font-funnel-display), system-ui, sans-serif;
@@ -90,6 +97,7 @@
   --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1);
   --dur-press: 150ms;
   --dur-fast: 200ms;
+  --dur-panel: 280ms;
   --dur-move: 350ms;
   --dur-glide: 550ms;
 
@@ -130,4 +138,65 @@
   --chart-3: var(--sev-moderate);
   --chart-4: var(--sev-minor);
   --chart-5: var(--ok);
+}
+
+/* The same semantic roles in daylight. Ink and severity tones darken for contrast. */
+:root.light {
+  color-scheme: light;
+  --void: #f4f6f9;
+  --base: #ffffff;
+  --surface-1: #f0f3f7;
+  --surface-2: #e9edf3;
+  --surface-3: #e3e8ef;
+  --surface-4: #d6dde7;
+  --surface-5: #b4becc;
+  --slate: #627086;
+  --vapor: #172131;
+  --primary-highlight: #111a2a;
+  --ink: #141d2b;
+  --ink-2: #303c4f;
+  --ink-3: #475469;
+  --ink-4: #505c70;
+  --sev-critical: #bf312b;
+  --sev-serious: #a84709;
+  --sev-moderate: #806000;
+  --sev-minor: #285bb5;
+  --ok: #127448;
+  --on-sev: #fff;
+  --field: #eef1f6;
+  --well-bg: #e9eef4;
+  --code-tag: #174fa4;
+  --code-value: #086046;
+  --hover-bg: rgb(24 44 78 / 6%);
+  --primary-fill: linear-gradient(180deg, #263349, var(--primary-highlight));
+  --primary-lift:
+    inset 0 1px 0 rgb(255 255 255 / 22%), 0 3px 7px rgb(25 35 50 / 16%);
+  --card-fill: linear-gradient(180deg, #fff, #fcfdff);
+  --group-fill: linear-gradient(180deg, #eff2f6, #edf1f6);
+  --raised-fill: linear-gradient(180deg, #fff, #f5f7fa);
+  --selected-fill: linear-gradient(180deg, #dbe3ee, #e2e8f0);
+  --lift:
+    inset 0 1px 0 #fff, 0 1px 3px rgb(25 39 61 / 13%),
+    0 12px 32px -18px rgb(25 39 61 / 20%);
+  --lift-sm:
+    inset 0 1px 0 rgb(255 255 255 / 80%), 0 1px 3px rgb(25 39 61 / 16%);
+  --well: inset 0 1px 3px rgb(25 39 61 / 15%), 0 1px 0 #fff;
+  --overlay:
+    0 2px 6px rgb(25 39 61 / 12%), 0 20px 60px -12px rgb(25 39 61 / 26%);
+  --stage-shadow: 0 24px 64px -18px rgb(26 42 71 / 23%);
+  --capture-shadow:
+    0 3px 6px rgb(25 39 61 / 12%), 0 20px 36px -14px rgb(25 39 61 / 28%);
+  --dots: radial-gradient(
+      1.2px 1.2px at 1px 1px,
+      rgb(30 52 92 / 13%) 99%,
+      transparent
+    )
+    0 0 / 18px 18px;
+  --top-light: radial-gradient(
+    60% 50% at 50% 0%,
+    rgb(255 255 255 / 70%),
+    transparent 70%
+  );
+  --coast: url("/coast/twilight.webp");
+  --popover: var(--base);
 }

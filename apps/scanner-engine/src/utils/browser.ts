@@ -1,4 +1,5 @@
 import { chromium, Browser, BrowserContext, Page } from "playwright";
+import { startPublicProxy } from "./public-proxy";
 import { logger } from "@beacon/logger";
 import { ScanOptions } from "../types";
 
@@ -8,6 +9,7 @@ const FONTS_READY_CAP_MS = 2000;
 const LAZY_SCROLL_MAX_STEPS = 5;
 
 export class BrowserManager {
+  private proxy?: ReturnType<typeof startPublicProxy>;
   private browser: Browser | null = null;
   private launching: Promise<Browser> | null = null;
   private activeContexts = 0;
@@ -18,11 +20,15 @@ export class BrowserManager {
       return this.browser;
     }
 
+    const production = process.env.NODE_ENV === "production";
+    const proxy = production ? await (this.proxy ??= startPublicProxy()) : undefined;
     if (!this.launching) {
       this.launching = chromium
         .launch({
           headless: true,
+          proxy: proxy ? {server:proxy.server, bypass:"<-loopback>"} : undefined,
           args: [
+            ...(production ? ["--disable-quic","--force-webrtc-ip-handling-policy=disable_non_proxied_udp"] : []),
             "--disable-dev-shm-usage",
             "--disable-background-timer-throttling",
             "--disable-backgrounding-occluded-windows",
@@ -179,11 +185,14 @@ export class BrowserManager {
   }
 
   async closeBrowser(): Promise<void> {
+    const proxy = this.proxy;
+    this.proxy = undefined;
     const browser = this.browser;
     this.browser = null;
     this.scansSinceLaunch = 0;
     if (browser) {
       await browser.close().catch(() => undefined);
     }
+    if (proxy) (await proxy).close();
   }
 }

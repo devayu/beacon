@@ -8,30 +8,66 @@ export const demoFindings: {
   k: string;
   impact: Impact;
   title: string;
+  label: string;
   fix: string;
 }[] = [
-  { k: "hero", impact: "CRITICAL", title: "Hero illustration has no alt text", fix: 'alt="Invoice marked paid, reminder sent"' },
-  { k: "menu", impact: "CRITICAL", title: "Menu button has no accessible name", fix: 'aria-label="Open menu"' },
-  { k: "email", impact: "SERIOUS", title: "Email field has no label", fix: '<label for="email">Work email</label>' },
-  { k: "cta", impact: "SERIOUS", title: "Trial button text is 2.6:1", fix: "background: #3a4351;  /* 9.8:1 */" },
-  { k: "footer", impact: "MODERATE", title: "Footer links sit outside a landmark", fix: "<footer> instead of <div>" },
-  { k: "h4", impact: "MINOR", title: "Plan names jump from h2 to h4", fix: '<h3 class="plan">' },
+  {
+    k: "hero",
+    label: "Missing image alt text",
+    impact: "CRITICAL",
+    title: "Hero illustration has no alt text",
+    fix: 'alt="Invoice marked paid, reminder sent"',
+  },
+  {
+    k: "menu",
+    label: "Unnamed menu button",
+    impact: "CRITICAL",
+    title: "Menu button has no accessible name",
+    fix: 'aria-label="Open menu"',
+  },
+  {
+    k: "email",
+    label: "Unlabeled email field",
+    impact: "SERIOUS",
+    title: "Email field has no label",
+    fix: '<label for="email">Work email</label>',
+  },
+  {
+    k: "cta",
+    label: "Low contrast on trial button",
+    impact: "SERIOUS",
+    title: "Trial button text is 2.6:1",
+    fix: "background: #3a4351;  /* 9.8:1 */",
+  },
+  {
+    k: "footer",
+    label: "Links outside a landmark",
+    impact: "MODERATE",
+    title: "Footer links sit outside a landmark",
+    fix: "<footer> instead of <div>",
+  },
+  {
+    k: "h4",
+    label: "Skipped heading level",
+    impact: "MINOR",
+    title: "Plan names jump from h2 to h4",
+    fix: '<h3 class="plan">',
+  },
 ];
 
 type Rect = { x: number; y: number; w: number; h: number };
 
 export function LensDemo({
-  onStatus,
-  autoplay = true,
+  active,
+  scanning,
+  onSelect,
 }: {
-  onStatus?: (s: string) => void;
-  autoplay?: boolean;
+  active: number;
+  scanning: boolean;
+  onSelect: (index: number) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [rects, setRects] = useState<Record<string, Rect>>({});
-  const [active, setActive] = useState(0);
-  const [phase, setPhase] = useState<"idle" | "sweep" | "pins">(autoplay ? "idle" : "pins");
-  const [held, setHeld] = useState(false);
 
   // Measure sample elements so pins land on them at any size.
   useEffect(() => {
@@ -42,62 +78,24 @@ export function LensDemo({
       const next: Record<string, Rect> = {};
       el.querySelectorAll<HTMLElement>("[data-k]").forEach((n) => {
         const r = n.getBoundingClientRect();
-        next[n.dataset.k!] = { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
+        next[n.dataset.k!] = {
+          x: r.left - o.left,
+          y: r.top - o.top,
+          w: r.width,
+          h: r.height,
+        };
       });
       setRects(next);
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    el.querySelectorAll("[data-k]").forEach((node) => ro.observe(node));
     return () => ro.disconnect();
   }, []);
 
-  // Sweep, then reveal pins, then cycle through findings.
-  useEffect(() => {
-    if (!autoplay) return;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      setPhase("pins");
-      onStatus?.("6 barriers found");
-      return;
-    }
-    const t1 = setTimeout(() => {
-      setPhase("sweep");
-      onStatus?.("Capturing page and running axe-core");
-    }, 1400);
-    const t2 = setTimeout(() => {
-      setPhase("pins");
-      onStatus?.("6 barriers found");
-    }, 3000);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
-  }, [autoplay, onStatus]);
-
-  useEffect(() => {
-    if (phase !== "pins" || held) return;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return;
-    const id = setInterval(() => {
-      if (!document.hidden) setActive((a) => (a + 1) % demoFindings.length);
-    }, 2800);
-    return () => clearInterval(id);
-  }, [phase, held]);
-
   const f = demoFindings[active]!;
   const r = rects[f.k];
-  const width = root.current?.clientWidth ?? 0;
-  let cardX = r ? r.x + r.w + 16 : 0;
-  let cardY = r ? r.y - 8 : 0;
-  if (r && cardX + 260 > width) {
-    cardX = Math.max(8, r.x - 276);
-    if (cardX === 8) {
-      cardX = Math.min(Math.max(8, r.x), width - 268);
-      cardY = r.y + r.h + 14;
-    }
-  }
-  cardY = Math.max(8, Math.min(cardY, (root.current?.clientHeight ?? 0) - 130));
 
   return (
     <div className={styles.lens} ref={root}>
@@ -122,7 +120,10 @@ export function LensDemo({
         <div className={styles.hero}>
           <div>
             <h3>Invoices your clients actually pay on time.</h3>
-            <p>Send, chase and reconcile in one place. Reminders go out before you remember to.</p>
+            <p>
+              Send, chase and reconcile in one place. Reminders go out before
+              you remember to.
+            </p>
             <div className={styles.form}>
               <span className={styles.input} data-k="email">
                 you@company.com
@@ -165,15 +166,20 @@ export function LensDemo({
         </div>
       </div>
       <div className={styles.overlay}>
-        {phase === "sweep" && <span className="lens-sweep" />}
-        {phase === "pins" && r && (
+        {scanning && <span className="lens-sweep" />}
+        {!scanning && r && (
           <span
             className="lens-spot"
             data-sev={f.impact}
-            style={{ left: r.x - 5, top: r.y - 5, width: r.w + 10, height: r.h + 10 }}
+            style={{
+              left: r.x - 5,
+              top: r.y - 5,
+              width: r.w + 10,
+              height: r.h + 10,
+            }}
           />
         )}
-        {phase === "pins" &&
+        {!scanning &&
           demoFindings.map((d, i) => {
             const b = rects[d.k];
             if (!b) return null;
@@ -184,34 +190,21 @@ export function LensDemo({
                 className="lens-pin"
                 data-sev={d.impact}
                 aria-current={i === active}
-                aria-label={`${impactNames[d.impact]}: ${d.title}`}
+                aria-label={`${i + 1}. ${impactNames[d.impact]}, ${d.title}`}
                 style={
                   {
-                    left: Math.min(b.x + b.w - 4, width - 16),
-                    top: Math.max(b.y + 4, 16),
+                    left: `clamp(22px, ${d.k === "hero" || d.k === "email" ? b.x : b.x + b.w - 4}px, 100% - 22px)`,
+                    top: `clamp(22px, ${b.y + 4}px, 100% - 22px)`,
                     "--i": i,
                   } as React.CSSProperties
                 }
-                onClick={() => {
-                  setHeld(true);
-                  setActive(i);
-                }}
+                onClick={() => onSelect(i)}
               >
                 {i + 1}
               </button>
             );
           })}
       </div>
-      {phase === "pins" && r && (
-        <div className={styles.card} style={{ left: cardX, top: cardY }} aria-live="polite">
-          <span className="sev-tag" data-sev={f.impact}>
-            <i className="sev-dot" data-sev={f.impact} />
-            {impactNames[f.impact]}
-          </span>
-          <h4>{f.title}</h4>
-          <code>{f.fix}</code>
-        </div>
-      )}
     </div>
   );
 }

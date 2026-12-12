@@ -125,18 +125,9 @@ export class UploadThingStorageService {
   }
 
   async deleteScreenshots(fileUrls: string[]): Promise<void> {
-    try {
-      const fileKeys = fileUrls
-        .map((url) => url.split("/").pop())
-        .filter((key): key is string => Boolean(key));
-
-      if (fileKeys.length > 0) {
-        await this.utapi.deleteFiles(fileKeys);
-        logger.info(`Screenshots deleted: ${fileKeys.join(", ")}`);
-      }
-    } catch (error) {
-      logger.warn("Error deleting screenshots:", error);
-    }
+    const keys = fileUrls.map(url => new URL(url).pathname.split("/").pop()!);
+    const response = await this.utapi.deleteFiles(keys);
+    if (!response.success) throw new Error("Screenshot deletion failed");
   }
 }
 

@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:push": "prisma db push",
+    "db:push": "prisma db push && node prisma/link-projects.mjs",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "check-types": "tsc --noEmit"
@@ -26,12 +26,13 @@
   "license": "ISC",
   "dependencies": {
     "@beacon/logger": "workspace:*",
-    "@prisma/client": "^6.0.0"
+    "@prisma/client": "^6.0.0",
+    "cron-parser": "5.10.7"
   },
   "devDependencies": {
+    "@types/node": "^22.0.0",
     "prisma": "^6.0.0",
     "tsx": "^4.0.0",
-    "typescript": "^5.0.0",
-    "@types/node": "^22.0.0"
+    "typescript": "^5.0.0"
   }
 }

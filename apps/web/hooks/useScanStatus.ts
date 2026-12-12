@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 type ScanStatus = { step: string; progress: number; message: string };
 
-export function useScanStatus() {
+export function useScanStatus(interrupted = false) {
   const [status, setStatus] = useState<ScanStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [id, setId] = useState<string | null>(null);
@@ -16,6 +16,11 @@ export function useScanStatus() {
   }
   useEffect(() => {
     if (!id) return;
+    if (interrupted) {
+      setStatus(null);
+      setId(null);
+      return;
+    }
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     let attempts = 0;
@@ -38,6 +43,10 @@ export function useScanStatus() {
         const next: ScanStatus = await response.json();
         if (abort.signal.aborted) return;
         setStatus(next);
+        if (next.step === "PAUSED") {
+          setId(null);
+          return;
+        }
         if (next.step === "FAILED")
           return fail("Scan failed. Check the URL and try again.");
         if (next.step === "COMPLETED") {
@@ -50,7 +59,7 @@ export function useScanStatus() {
         if (abort.signal.aborted) return;
         if (++attempts >= 3)
           return fail(
-            "Lost connection. Reload the page to check scan history."
+            "Lost connection. Reload the page to check scan history.",
           );
       }
       timer = setTimeout(poll, 1500);
@@ -60,6 +69,6 @@ export function useScanStatus() {
       abort.abort();
       clearTimeout(timer);
     };
-  }, [id]);
+  }, [id, interrupted]);
   return { status, startPolling, isPolling: !!id, error };
 }

@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { RefreshCw } from "lucide-react";
+import { setScanPaused } from "@/app/actions/route/manage";
+import { RefreshCw, Pause, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Button, type ButtonVariants } from "@/components/ui/button";
 import { useScanStatus } from "@/hooks/useScanStatus";
@@ -9,40 +10,79 @@ import { scheduleScan } from "@/app/actions/scan/schedule-scan";
 import { isActionError } from "@/lib/error";
 
 /** Starts a scan for a page and follows it until it finishes. */
-export function useRouteScan(routeId: string) {
-  const { status, startPolling, isPolling, error } = useScanStatus();
+type ScanState = {
+  activeScanId?: string;
+  scanPaused: boolean;
+  scanRevision: number;
+};
+export function useRouteScan(
+  routeId: string,
+  { activeScanId, scanPaused, scanRevision }: ScanState,
+) {
+  const [manualId, setManualId] = useState<string>();
+  const [changing, startTransition] = useTransition();
+  const { status, startPolling, isPolling, error } = useScanStatus(
+    scanPaused || (activeScanId === manualId && scanRevision > 0),
+  );
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
-  const busy = submitting || isPolling;
+  const id = activeScanId ?? (isPolling ? manualId : undefined);
+  const busy = !scanPaused && (submitting || !!id);
+  function toggle() {
+    if (!id || changing) return;
+    startTransition(async () => {
+      const result = await setScanPaused(id, !scanPaused).catch(() => ({
+        error: "Couldn’t update the scan. Try again.",
+      }));
+      if (result.error) {
+        toast.error(result.error);
+        router.refresh();
+      }
+    });
+  }
   useEffect(() => {
     if (isPolling || !status) return;
     if (status.step === "COMPLETED" && window.location.search)
       router.replace("/routes/" + routeId);
-    else if (status.step === "COMPLETED" || status.step === "FAILED")
+    else if (["COMPLETED", "FAILED", "PAUSED"].includes(status.step))
       router.refresh();
   }, [status, isPolling, router, routeId]);
   async function scan() {
-    if (busy) return;
+    if (busy || scanPaused) return;
     setSubmitting(true);
     try {
       const result = await scheduleScan(routeId);
       if (isActionError(result)) throw new Error(result.error);
+      setManualId(result.jobDbId);
       startPolling(result.statusId);
       router.refresh();
     } catch {
-      toast.error("Could not start the scan. Check your connection and try again.", {
-        duration: Infinity,
-      });
+      toast.error(
+        "Could not start the scan. Check your connection and try again.",
+        {
+          duration: Infinity,
+        },
+      );
     } finally {
       setSubmitting(false);
     }
   }
   return {
     busy,
+    paused: scanPaused,
+    canToggle: !!id,
+    changing,
+    toggle,
     scan,
     error,
     progress: submitting ? 0 : (status?.progress ?? 0),
-    message: submitting ? "Queuing scan…" : (status?.message ?? "Starting…"),
+    message: scanPaused
+      ? "Scan paused"
+      : activeScanId && !isPolling
+        ? "Scan in progress…"
+        : submitting
+          ? "Queuing scan…"
+          : (status?.message ?? "Starting…"),
   };
 }
 export type RouteScan = ReturnType<typeof useRouteScan>;
@@ -56,6 +96,19 @@ export function ScanControl({
   label?: string;
   variant?: ButtonVariants["variant"];
 }) {
+  if (scan.canToggle)
+    return (
+      <Button
+        variant={variant}
+        className="min-w-[112px]"
+        onClick={scan.toggle}
+        disabled={scan.changing}
+        title={scan.message}
+      >
+        {scan.paused ? <Play /> : <Pause />}
+        {scan.paused ? "Resume scan" : "Pause scan"}
+      </Button>
+    );
   return (
     <Button
       variant={variant}
@@ -71,26 +124,32 @@ export function ScanControl({
             : "transition-transform duration-500 ease-[var(--ease-out)] group-hover:rotate-180"
         }
       />
-      {scan.busy ? `Scanning ${scan.progress}%` : label}
+      {scan.busy
+        ? scan.progress
+          ? `Scanning ${scan.progress}%`
+          : "Scanning…"
+        : label}
     </Button>
   );
 }
 
 export function ScanButton({
   routeId,
+  state,
   label = "Scan",
   variant,
 }: {
   routeId: string;
+  state: ScanState;
   label?: string;
   variant?: ButtonVariants["variant"];
 }) {
-  const scan = useRouteScan(routeId);
+  const scan = useRouteScan(routeId, state);
   return (
     <>
       <ScanControl scan={scan} label={label} variant={variant} />
       <span role="status" className="sr-only">
-        {scan.busy ? scan.message : scan.error}
+        {scan.busy || scan.paused ? scan.message : scan.error}
       </span>
     </>
   );

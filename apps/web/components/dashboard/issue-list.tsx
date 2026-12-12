@@ -36,7 +36,7 @@ export function IssueList({
         <p className="mt-1 text-ink-3">
           No findings on the latest scan of any page.{" "}
           <Link href="/routes" className="underline">
-            Go to pages
+            Go to projects
           </Link>
         </p>
       </div>
@@ -86,7 +86,7 @@ export function IssueList({
             <SevDot impact={i.impact} />
             <span className="min-w-0">
               <b>{i.help}</b>
-              <small className="mono">{i.ruleId}</small>
+              <small>{impactNames[i.impact]} · <span className="mono">{i.ruleId}</span></small>
             </span>
             <bdi className="row-page truncate">{i.routeName}</bdi>
             <span className="row-meta mono">

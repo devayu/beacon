@@ -66,7 +66,8 @@ export class AccessibilityScanner {
   async scan(
     url: string,
     jobId: string,
-    options: ScanOptions = {}
+    options: ScanOptions = {},
+    checkpoint?: () => Promise<unknown>
   ): Promise<ScanResult> {
     const {
       includeSelectors = [],
@@ -88,6 +89,7 @@ export class AccessibilityScanner {
     try {
       await this.browserManager.setupPage(page, context, url, options);
 
+      await checkpoint?.();
       const axeOpts = { tags, disableRules, includeSelectors, excludeSelectors };
       const primaryScheme: "light" | "dark" =
         colorScheme === "dark" ? "dark" : "light";
@@ -117,6 +119,7 @@ export class AccessibilityScanner {
 
         if (supportsDark) {
           colorSchemesTested.push("dark");
+          await checkpoint?.();
           const darkResults = await this.buildAxe(page, axeOpts).analyze();
           const darkViolations = this.normalizeViolations(
             darkResults.violations,
@@ -136,6 +139,7 @@ export class AccessibilityScanner {
         }
       }
 
+      await checkpoint?.();
       let screenshotPaths: ScreenshotPaths = {};
       if (screenshot) {
         screenshotPaths = await this.screenshotManager.takeScreenshots(
@@ -152,6 +156,8 @@ export class AccessibilityScanner {
       const envInfo = await page.evaluate(() => ({
         userAgent: navigator.userAgent,
         pageTitle: document.title || undefined,
+        favicon: Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"], link[rel="apple-touch-icon"]'))
+          .find((link) => link.href.startsWith(location.origin + "/"))?.href,
       }));
       const viewport = options.viewport || config.scanner.defaultViewport;
 
@@ -167,6 +173,7 @@ export class AccessibilityScanner {
           userAgent: envInfo.userAgent,
           viewport,
           pageTitle: envInfo.pageTitle,
+          favicon: envInfo.favicon,
           colorSchemesTested,
         },
         screenshotPaths,
@@ -207,12 +214,13 @@ export class AccessibilityScanner {
   async runScan(
     url: string,
     jobId: string,
-    options: ScanOptions = {}
+    options: ScanOptions = {},
+    checkpoint?: () => Promise<unknown>
   ): Promise<ScanResult> {
     return this.scan(url, jobId, {
       colorScheme: "both",
       ...options,
-    });
+    }, checkpoint);
   }
 
   async close(): Promise<void> {

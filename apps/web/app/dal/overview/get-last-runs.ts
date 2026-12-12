@@ -15,6 +15,7 @@ export async function getHistory(page = 1, limit = 20) {
       id: true,
       createdAt: true,
       status: true,
+      paused: true,
       route: { select: { id: true, url: true, metadata: true } },
       _count: { select: { violations: true } },
     },
@@ -30,14 +31,48 @@ export async function getHistory(page = 1, limit = 20) {
   };
 }
 
-const analysis = z.array(
-  z.object({
-    ruleId: z.string(),
-    recommendation: z.string(),
-    detailedExplanation: z.string(),
-    explanation: z.string(),
+const analysisText = z.string().trim().optional().catch(undefined);
+const factor = z
+  .object({
+    score: z.number().min(1).max(10),
+    reasoning: analysisText,
   })
-);
+  .optional()
+  .catch(undefined);
+const analysis = z
+  .object({
+    ruleId: z.string(),
+    recommendation: analysisText,
+    plainRecommendation: analysisText,
+    detailedExplanation: analysisText,
+    explanation: analysisText,
+    priority: z
+      .enum(["URGENT", "HIGH", "MEDIUM", "LOW"])
+      .optional()
+      .catch(undefined),
+    factors: z
+      .object({
+        impact: factor,
+        reach: factor,
+        frequency: factor,
+        legalRisk: factor,
+        reuseFactor: factor,
+        reuseFactory: factor, // Older reports used this spelling.
+        effort: factor,
+      })
+      .transform(({ reuseFactory, ...scores }) => ({
+        ...scores,
+        reuseFactor: scores.reuseFactor ?? reuseFactory,
+      }))
+      .optional()
+      .catch(undefined),
+  })
+  .transform((result) => ({
+    ...result,
+    localEstimate: result.detailedExplanation?.endsWith(
+      "Priority estimated locally.",
+    ),
+  }));
 const element = z.object({
   html: z.string(),
   target: z.array(z.unknown()).optional(),
@@ -60,7 +95,11 @@ export async function getLastRuns(routeId: string, runId?: string) {
   const runs = await prisma.scanJob.findMany({
     where,
     orderBy: { createdAt: "desc" },
-    select: { id: true, createdAt: true, _count: { select: { violations: true } } },
+    select: {
+      id: true,
+      createdAt: true,
+      _count: { select: { violations: true } },
+    },
   });
   const selected = runs.find((run) => run.id === runId) ?? runs[0];
   if (!selected) return { runs, report: null };
@@ -88,11 +127,18 @@ export async function getLastRuns(routeId: string, runId?: string) {
     },
   });
   const { transformedResult, violations, ...summary } = scan;
-  const recommendations = analysis.safeParse(transformedResult).data;
+  // A partial or older result shouldn't hide analysis for the other findings.
+  const recommendations = new Map<string, z.infer<typeof analysis>>();
+  if (Array.isArray(transformedResult)) {
+    for (const entry of transformedResult) {
+      const result = analysis.safeParse(entry);
+      if (result.success) recommendations.set(result.data.ruleId, result.data);
+    }
+  }
   const issues = violations.map(({ nodes, ...issue }) => ({
     ...issue,
     count: nodes.length,
-    analysis: recommendations?.find((item) => item.ruleId === issue.ruleId),
+    analysis: recommendations.get(issue.ruleId),
     elements: nodes
       .map((node) => element.safeParse(node).data)
       .filter((node) => !!node),

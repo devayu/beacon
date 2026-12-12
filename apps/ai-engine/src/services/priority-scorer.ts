@@ -96,7 +96,7 @@ export class PriorityScorer {
       config.provider ?? (envConfig.model.gemini ? "gemini" : "openai");
     this.config = {
       provider,
-      model: provider === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini",
+      model: provider === "gemini" ? "gemini-3.5-flash-lite" : "gpt-4o-mini",
       temperature: 0,
       maxTokens: 8192,
       timeoutMs: envConfig.model.timeoutMs,
@@ -121,7 +121,8 @@ export class PriorityScorer {
 
   async createPriorityScore(
     violations: AccessibilityViolation[],
-    context?: ViolationContext
+    context?: ViolationContext,
+    checkpoint?: () => Promise<unknown>
   ): Promise<BatchPriorityResult> {
     if (!violations || violations.length === 0) {
       return this.createEmptyResult();
@@ -244,6 +245,7 @@ export class PriorityScorer {
         };
 
         for (let i = 0; i < batches.length; i += batchConcurrency) {
+          await checkpoint?.();
           const windowBatches = batches.slice(i, i + batchConcurrency);
           await Promise.all(windowBatches.map(runBatch));
         }
@@ -387,9 +389,10 @@ export class PriorityScorer {
         maxOutputTokens: this.config.maxTokens ?? 8192,
         responseMimeType: "application/json",
         responseSchema: GEMINI_RESPONSE_SCHEMA,
-        thinkingConfig: {
-          thinkingBudget: this.config.geminiThinkingBudget ?? 0,
-        },
+        // Flash Lite rejects an explicit zero budget. Use its default unless configured.
+        thinkingConfig: this.config.geminiThinkingBudget
+          ? { thinkingBudget: this.config.geminiThinkingBudget }
+          : undefined,
         abortSignal: AbortSignal.timeout(timeoutMs),
       },
     });

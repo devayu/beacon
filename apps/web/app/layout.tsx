@@ -23,9 +23,9 @@ const code = Martian_Mono({
 export const metadata: Metadata = {
   title: { default: "Beacon", template: "%s · Beacon" },
   description:
-    "Beacon captures your page, pins every accessibility barrier to the element that causes it, and shows the fix.",
+    "Beacon captures a web page, pins accessibility findings to the affected elements, and helps you check your fixes.",
 };
-export const viewport: Viewport = { themeColor: "#060709" };
+export const viewport: Viewport = { colorScheme: "dark light" };
 
 export default function RootLayout({
   children,
@@ -35,13 +35,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${display.variable} ${body.variable} ${code.variable}`}
+      className={`${display.variable} ${body.variable} ${code.variable}`}
       suppressHydrationWarning
     >
       <body>
         <ThemeProvider
           attribute="class"
-          forcedTheme="dark"
+          storageKey="beacon-theme"
           defaultTheme="dark"
           disableTransitionOnChange
         >
