@@ -109,6 +109,7 @@ export class ScanWorker {
       },
     });
     let screenshotUrl: string | undefined;
+    let thumbnailUrl: string | undefined;
     let violationsScreenshotUrl: string | undefined;
     let stored = false;
 
@@ -149,8 +150,9 @@ export class ScanWorker {
       );
 
       if (result.screenshotPaths && !this.uploadStorage) {
-        const { original, violations } = result.screenshotPaths;
+        const { original, thumbnail, violations } = result.screenshotPaths;
         if (original) screenshotUrl = `/api/screenshots/${original.name}`;
+        if (thumbnail) thumbnailUrl = `/api/screenshots/${thumbnail.name}`;
         if (violations) {
           violationsScreenshotUrl = `/api/screenshots/${violations.name}`;
         }
@@ -162,35 +164,24 @@ export class ScanWorker {
         });
 
         const screenshots: BufferScreenshotUpload[] = [];
-        if (result.screenshotPaths.original?.buffer) {
-          screenshots.push({
-            buffer: result.screenshotPaths.original.buffer,
-            fileName: result.screenshotPaths.original.name,
-            type: "original",
-          });
-        }
-        if (result.screenshotPaths.violations?.buffer) {
-          screenshots.push({
-            buffer: result.screenshotPaths.violations.buffer,
-            fileName: result.screenshotPaths.violations.name,
-            type: "violations",
-          });
+        for (const type of ["original", "thumbnail", "violations"] as const) {
+          const asset = result.screenshotPaths[type];
+          if (asset?.buffer) {
+            screenshots.push({ buffer: asset.buffer, fileName: asset.name, type });
+          }
         }
 
         if (screenshots.length > 0) {
           await checkpoint();
-          const uploadedUrls: { original?: string; violations?: string } =
-            await this.uploadStorage
-              .uploadScreenshotBuffers(screenshots)
-              .catch((error) => {
-                logger.error(
-                  `Failed to upload screenshots for job ${job.id}:`,
-                  error,
-                );
-                return {};
-              });
-          screenshotUrl = uploadedUrls.original;
-          violationsScreenshotUrl = uploadedUrls.violations;
+          const uploadedUrls = await this.uploadStorage
+            .uploadScreenshotBuffers(screenshots)
+            .catch((error) => {
+              logger.error(`Failed to upload screenshots for job ${job.id}:`, error);
+              return null;
+            });
+          thumbnailUrl = uploadedUrls?.thumbnail;
+          screenshotUrl = uploadedUrls?.original;
+          violationsScreenshotUrl = uploadedUrls?.violations;
         }
       }
 
@@ -223,6 +214,7 @@ export class ScanWorker {
           data: {
             result: compactResult as any,
             screenshotUrl,
+            thumbnailUrl,
             violationsScreenshotUrl,
             status: clean ? "COMPLETED" : "SCAN_COMPLETE",
             ...(clean
@@ -339,7 +331,7 @@ export class ScanWorker {
       throw error;
     } finally {
       if (!stored) {
-        const urls = [screenshotUrl, violationsScreenshotUrl].filter(
+        const urls = [screenshotUrl, thumbnailUrl, violationsScreenshotUrl].filter(
           (url): url is string => !!url,
         );
         if (urls.length)

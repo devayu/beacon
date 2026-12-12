@@ -4,12 +4,13 @@ import { logger } from "@beacon/logger";
 import { config } from "../config";
 import {
   ScanOptions,
+  ScreenshotPaths,
   ScanResult,
   AccessibilityViolation,
   ViolationNode,
 } from "../types";
 import { BrowserManager } from "../utils/browser";
-import { ScreenshotManager, ScreenshotPaths } from "../utils/screenshot";
+import { ScreenshotManager } from "../utils/screenshot";
 import { ReportManager } from "../utils/report";
 import { DarkModeDetector } from "../utils/dark-mode";
 

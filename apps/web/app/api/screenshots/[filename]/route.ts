@@ -11,14 +11,18 @@ export async function GET(
   if (!user) return new Response(null, { status: 401 });
 
   const { filename } = await params;
-  if (!/^[a-f0-9-]+(?:_violations)?\.png$/.test(filename)) {
+  if (!/^[a-f0-9-]+(?:_violations|_thumb)?\.(?:png|webp)$/.test(filename)) {
     return new Response(null, { status: 400 });
   }
   const url = `/api/screenshots/${filename}`;
   const scan = await prisma.scanJob.findFirst({
     where: {
       userId: user.id,
-      OR: [{ screenshotUrl: url }, { violationsScreenshotUrl: url }],
+      OR: [
+        { screenshotUrl: url },
+        { thumbnailUrl: url },
+        { violationsScreenshotUrl: url },
+      ],
     },
     select: { id: true },
   });
@@ -36,8 +40,9 @@ export async function GET(
     const image = await readFile(path);
     return new Response(new Uint8Array(image), {
       headers: {
-        "Content-Type": "image/png",
-        "Cache-Control": "private, no-store",
+        "Content-Type": filename.endsWith(".webp") ? "image/webp" : "image/png",
+        "Cache-Control": "private, max-age=3600, immutable",
+        Vary: "Cookie",
       },
     });
   } catch (error) {

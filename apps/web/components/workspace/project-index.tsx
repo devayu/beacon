@@ -36,7 +36,7 @@ import {
 } from "@/lib/url";
 import type { ShellRoute } from "@/lib/workspace-page";
 import { ProjectIcon } from "./project-icon";
-import { ProjectCardList } from "./page-card";
+import { preloadReport, ProjectCardList } from "./page-card";
 
 function RouteRow({
   route,
@@ -67,6 +67,7 @@ function RouteRow({
       title={status + " · " + route.url}
       prefetch={false}
       onClick={onNavigate}
+      onNavigate={() => preloadReport(route)}
       aria-current={current ? "page" : undefined}
       className="ws-row"
     >

@@ -49,7 +49,7 @@ The repository's `.hush.json` selects the development environment and lists requ
 
 Changing the database URL password in Hush does not change the password inside an existing PostgreSQL volume.
 
-Without provider keys, the scoring worker estimates priority using axe findings and the scanner stores PNGs in `apps/scanner-engine/accessibility-reports/screenshots`. The web app serves them through an authenticated route on the same filesystem. Adding `GEMINI_API_KEY` or `OPENAI_API_KEY` enables external analysis of violations, with Gemini taking precedence. Adding `UPLOADTHING_TOKEN` enables external screenshot uploads with public URLs.
+Without provider keys, the scoring worker estimates priority using axe findings and the scanner stores full-resolution lossless WebP or PNG captures and 480 × 300 WebP previews in `apps/scanner-engine/accessibility-reports/screenshots`. The web app serves them through an authenticated route on the same filesystem. Adding `GEMINI_API_KEY` or `OPENAI_API_KEY` enables external analysis of violations, with Gemini taking precedence. Adding `UPLOADTHING_TOKEN` enables external screenshot uploads with public URLs.
 
 ## Production
 

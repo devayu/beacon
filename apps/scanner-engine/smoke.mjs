@@ -286,7 +286,10 @@ try {
         assert.match(src, /^\/api\/screenshots\//);
         const image = await page.request.get(src);
         assert.equal(image.status(), 200);
-        assert.equal(image.headers()["content-type"], "image/png");
+        assert.match(src, /\.(?:png|webp)$/);
+        assert.equal(image.headers()["content-type"], src.endsWith(".webp") ? "image/webp" : "image/png");
+        assert.match(image.headers()["cache-control"], /private/);
+        assert.match(image.headers().vary, /cookie/i);
         assert.equal((await fetch(origin + src)).status, 401);
       }
       await page.getByRole("button", { name: "Pins", exact: true }).click();
@@ -566,6 +569,16 @@ try {
   await manualCard.locator("time").waitFor({timeout:60000});
   const finished = await db.prisma.scanJob.findUniqueOrThrow({where:{id:interrupted.id}});
   assert(!finished.paused && finished.status === "COMPLETED");
+  assert.match(finished.thumbnailUrl, /_thumb\.webp$/);
+  const preview = manualCard.locator(".page-thumb img");
+  await preview.scrollIntoViewIfNeeded();
+  assert.equal(await preview.getAttribute("src"), finished.thumbnailUrl);
+  assert.deepEqual(await preview.evaluate(async (img) => {
+    await img.decode();
+    return [img.naturalWidth, img.naturalHeight];
+  }), [480, 300]);
+  assert.equal((await fetch(origin + finished.thumbnailUrl)).status, 401);
+  console.log("Project preview loaded at card resolution and required authentication");
   assert.equal(await db.prisma.scanJob.count({where:{routeId:manualPage.id}}),1);
   console.log("Paused an active scan, reloaded, resumed from a card and completed the same run");
   await manualCard.getByRole("button",{name:/Page actions/}).click();
@@ -594,12 +607,14 @@ try {
   await manualCard.waitFor({state:"hidden"});
   assert.equal(await db.prisma.scanJob.count({where:{id:finished.id}}),0);
   assert.equal(await db.prisma.route.count({where:{projectId:project.id}}),4);
+  const previewPath = "accessibility-reports/screenshots/"+finished.thumbnailUrl.split("/").pop();
   const capturePath = "accessibility-reports/screenshots/"+finished.screenshotUrl.split("/").pop();
   const cleanupDeadline=Date.now()+15000;
   while(await db.prisma.pendingCaptureDeletion.count({where:{url:finished.screenshotUrl}})) {
     assert(Date.now()<cleanupDeadline,"capture cleanup took too long");
     await page.waitForTimeout(250);
   }
+  await assert.rejects(access(previewPath),{code:"ENOENT"});
   await assert.rejects(access(capturePath),{code:"ENOENT"});
   console.log("Page deletion, cancellation and captured file cleanup passed");
   // Recreate an interruption between capture and scoring for the fixture.
@@ -676,8 +691,8 @@ try {
     const where = { userId: user.id };
     const jobs = await db.prisma.scanJob.findMany({ where });
     for (const job of jobs) {
-      for (const src of [job.screenshotUrl, job.violationsScreenshotUrl]) {
-        if (src && /^\/api\/screenshots\/[a-f0-9_-]+\.png$/.test(src)) {
+      for (const src of [job.screenshotUrl, job.thumbnailUrl, job.violationsScreenshotUrl]) {
+        if (src && /^\/api\/screenshots\/[a-z0-9_-]+\.(?:png|webp)$/.test(src)) {
           await unlink(
             "accessibility-reports/screenshots/" + src.split("/").pop()
           );

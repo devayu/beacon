@@ -604,9 +604,10 @@ export function RouteLens({
                 aspectRatio: pinned ? `${page.pw} / ${page.ph}` : undefined,
               }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- authenticated full-page PNG */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- authenticated full-page capture */}
               <img
                 src={src}
+                fetchPriority="high"
                 alt={`Capture of ${route.name}`}
                 onError={() => setBroken((b) => [...b, src])}
               />

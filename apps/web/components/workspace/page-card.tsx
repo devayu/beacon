@@ -5,6 +5,7 @@ import { ManageActions } from "./manage-actions";
 import { cardTitle } from "@/lib/url";
 import { ImageOff, ScanLine } from "lucide-react";
 import { useState } from "react";
+import { preload } from "react-dom";
 import type { ShellRoute } from "@/lib/workspace-page";
 import { ScanButton } from "@/components/dashboard/scan-button";
 import { ScanTime } from "@/components/dashboard/scan-time";
@@ -21,9 +22,19 @@ function OpeningPage() {
   ) : null;
 }
 
+// Start fetching the full capture alongside navigation, only for the chosen page.
+export function preloadReport(route: ShellRoute) {
+  if (route.screenshotUrl)
+    preload(route.screenshotUrl, { as: "image", fetchPriority: "high" });
+}
+
 function PageCard({ route }: { route: ShellRoute }) {
   const { prefix, label } = cardTitle(route);
-  const [broken, setBroken] = useState(false);
+  const [failed, setFailed] = useState<string[]>([]);
+  const preview = [route.thumbnailUrl, route.screenshotUrl].find(
+    (url) => url && !failed.includes(url),
+  );
+  const broken = !preview && !!(route.thumbnailUrl || route.screenshotUrl);
   const counts = impacts
     .map((impact) => ({
       impact,
@@ -32,15 +43,20 @@ function PageCard({ route }: { route: ShellRoute }) {
     .filter((c) => c.count);
   return (
     <article className="page-card surface">
-      <Link href={"/routes/" + route.id} className="page-card-link">
+      <Link
+        href={"/routes/" + route.id}
+        className="page-card-link"
+        onNavigate={() => preloadReport(route)}
+      >
         <span className="page-thumb canvas-texture">
-          {route.screenshotUrl && !broken ? (
+          {preview ? (
             // eslint-disable-next-line @next/next/no-img-element -- authenticated capture
             <img
               loading="lazy"
-              src={route.screenshotUrl}
+              decoding="async"
+              src={preview}
               alt={`Capture of ${route.name}`}
-              onError={() => setBroken(true)}
+              onError={() => setFailed((urls) => [...urls, preview])}
             />
           ) : (
             <span className="page-thumb-empty mono">

@@ -35,6 +35,7 @@ export const getRegisteredRoutes = cache(async () => {
           id: true,
           updatedAt: true,
           screenshotUrl: true,
+          thumbnailUrl: true,
           result: true,
           violations: {
             select: {
@@ -92,6 +93,7 @@ export const getRegisteredRoutes = cache(async () => {
       scannedAt: scan?.updatedAt,
       scanId: scan?.id,
       screenshotUrl: scan?.screenshotUrl ?? null,
+      thumbnailUrl: scan?.thumbnailUrl ?? null,
       activeScanId: active ? last.id : undefined,
       scanPaused: !!last?.paused,
       scanRevision: last?.revision ?? 0,

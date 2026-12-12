@@ -7,12 +7,9 @@ import {
   AccessibilityViolation,
   ElementBox,
   ScreenshotAsset,
+  ScreenshotPaths,
 } from "../types";
-
-export interface ScreenshotPaths {
-  original?: ScreenshotAsset;
-  violations?: ScreenshotAsset;
-}
+import { compressCapture, createThumbnail } from "./capture-images";
 
 interface OverlayBox {
   id: string;
@@ -36,28 +33,31 @@ export class ScreenshotManager {
     }
 
     const screenshotPaths: ScreenshotPaths = {};
-    // Pure UUID guarantees filenames always match /^[a-f0-9-]+(?:_violations)?\.png$/
     const imageId = uuidv4();
-    const originalName = `${imageId}.png`;
+    async function save(name: string, buffer: Buffer): Promise<ScreenshotAsset> {
+      if (inMemory) return { name, buffer };
+      const file = path.join(screenshotDir, name);
+      await writeFile(file, buffer);
+      return { name, path: file };
+    }
 
-    const originalBuffer = await page.screenshot({
+    async function saveCapture(id: string, png: Buffer) {
+      const buffer = await compressCapture(png).catch(() => png);
+      return save(id + (buffer === png ? ".png" : ".webp"), buffer);
+    }
+
+    const original = await page.screenshot({
       fullPage: true,
       animations: "disabled",
     });
-
-    if (inMemory) {
-      screenshotPaths.original = {
-        name: originalName,
-        buffer: originalBuffer,
-      };
-    } else {
-      const screenshotPath = path.join(screenshotDir, originalName);
-      await writeFile(screenshotPath, originalBuffer);
-      logger.debug(`Screenshot saved: ${screenshotPath}`);
-      screenshotPaths.original = {
-        path: screenshotPath,
-        name: originalName,
-      };
+    screenshotPaths.original = await saveCapture(imageId, original);
+    try {
+      screenshotPaths.thumbnail = await save(
+        `${imageId}_thumb.webp`,
+        await createThumbnail(original),
+      );
+    } catch (error) {
+      logger.warn("Could not create preview, using the original capture", error);
     }
 
     if (
@@ -65,27 +65,14 @@ export class ScreenshotManager {
       (violations.length > 0 || possibleViolations.length > 0)
     ) {
       await this.renderHighlightOverlay(page, violations, possibleViolations);
-
-      const highlightedName = `${imageId}_violations.png`;
-      const highlightedBuffer = await page.screenshot({
+      const highlighted = await page.screenshot({
         fullPage: true,
         animations: "disabled",
       });
-
-      if (inMemory) {
-        screenshotPaths.violations = {
-          name: highlightedName,
-          buffer: highlightedBuffer,
-        };
-      } else {
-        const highlightedPath = path.join(screenshotDir, highlightedName);
-        await writeFile(highlightedPath, highlightedBuffer);
-        logger.debug(`Violations screenshot saved: ${highlightedPath}`);
-        screenshotPaths.violations = {
-          path: highlightedPath,
-          name: highlightedName,
-        };
-      }
+      screenshotPaths.violations = await saveCapture(
+        `${imageId}_violations`,
+        highlighted,
+      );
     }
 
     return screenshotPaths;

@@ -109,12 +109,16 @@ export async function deletePages(
       return false;
     const ids = pages.map((page) => page.id);
     const jobs = await tx.$queryRaw<
-      { screenshotUrl: string | null; violationsScreenshotUrl: string | null }[]
+      {
+        screenshotUrl: string | null;
+        thumbnailUrl: string | null;
+        violationsScreenshotUrl: string | null;
+      }[]
     >`
-      SELECT "screenshotUrl", "violationsScreenshotUrl" FROM scan_job
+      SELECT "screenshotUrl", "thumbnailUrl", "violationsScreenshotUrl" FROM scan_job
       WHERE "routeId" = ANY(${ids}::text[]) FOR UPDATE`;
     const urls = jobs
-      .flatMap((job) => [job.screenshotUrl, job.violationsScreenshotUrl])
+      .flatMap((job) => [job.screenshotUrl, job.thumbnailUrl, job.violationsScreenshotUrl])
       .filter((url): url is string => !!url);
     if (urls.length)
       await tx.pendingCaptureDeletion.createMany({

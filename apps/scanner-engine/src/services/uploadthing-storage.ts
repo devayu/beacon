@@ -2,17 +2,20 @@ import { logger } from "@beacon/logger";
 import { UTApi } from "uploadthing/server";
 import { readFile, unlink } from "node:fs/promises";
 import { config } from "../config";
+import type { ScreenshotPaths } from "../types";
+
+type CaptureUrls = Partial<Record<keyof ScreenshotPaths, string>>;
 
 export interface FileScreenshotUpload {
   fileName: string;
   filePath: string;
-  type: "original" | "violations";
+  type: keyof ScreenshotPaths;
 }
 
 export interface BufferScreenshotUpload {
   fileName: string;
   buffer: Buffer;
-  type: "original" | "violations";
+  type: keyof ScreenshotPaths;
 }
 
 export class UploadThingStorageService {
@@ -52,13 +55,13 @@ export class UploadThingStorageService {
    */
   async uploadScreenshotBuffers(
     screenshots: BufferScreenshotUpload[]
-  ): Promise<{ original?: string; violations?: string }> {
+  ): Promise<CaptureUrls> {
     if (screenshots.length === 0) return {};
 
     const files = screenshots.map(
       (s) =>
         new File([new Uint8Array(s.buffer)], s.fileName, {
-          type: "image/png",
+          type: s.fileName.endsWith(".webp") ? "image/webp" : "image/png",
         })
     );
 
@@ -67,7 +70,7 @@ export class UploadThingStorageService {
     );
 
     const responses = await this.utapi.uploadFiles(files);
-    const results: { original?: string; violations?: string } = {};
+    const results: CaptureUrls = {};
 
     responses.forEach((res, idx) => {
       const target = screenshots[idx];
@@ -95,7 +98,7 @@ export class UploadThingStorageService {
    */
   async uploadScreenshots(
     screenshots: FileScreenshotUpload[]
-  ): Promise<{ original?: string; violations?: string }> {
+  ): Promise<CaptureUrls> {
     if (screenshots.length === 0) return {};
 
     const buffers = await Promise.all(

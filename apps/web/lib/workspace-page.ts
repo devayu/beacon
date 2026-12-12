@@ -19,6 +19,7 @@ export function workspacePage(route: WorkspaceRoute) {
     lastPage: route.lastPage,
     failed: route.failed,
     screenshotUrl: route.screenshotUrl,
+    thumbnailUrl: route.thumbnailUrl,
     nextScanAt: route.nextScanAt,
     impacts: route.issues
       .map((issue) => issue.impact)

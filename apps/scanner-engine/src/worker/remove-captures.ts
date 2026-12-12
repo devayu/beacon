@@ -21,20 +21,21 @@ export async function removeCaptures() {
     where: {
       OR: [
         { screenshotUrl: { in: urls } },
+        { thumbnailUrl: { in: urls } },
         { violationsScreenshotUrl: { in: urls } },
       ],
     },
-    select: { screenshotUrl: true, violationsScreenshotUrl: true },
+    select: { screenshotUrl: true, thumbnailUrl: true, violationsScreenshotUrl: true },
   });
   const keep = new Set(
-    used.flatMap((job) => [job.screenshotUrl, job.violationsScreenshotUrl]),
+    used.flatMap((job) => [job.screenshotUrl, job.thumbnailUrl, job.violationsScreenshotUrl]),
   );
   const remote: string[] = [];
   const done: string[] = [];
   for (const url of urls) {
     if (!keep.has(url)) {
       const local =
-        /^\/api\/screenshots\/([a-f0-9-]+(?:_violations)?\.png)$/.exec(url);
+        /^\/api\/screenshots\/([a-f0-9-]+(?:_violations|_thumb)?\.(?:png|webp))$/.exec(url);
       if (local)
         await rm(
           join(config.scanner.defaultOutputDir, "screenshots", local[1]),

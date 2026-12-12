@@ -48,6 +48,7 @@ model ScanJob {
   transformedResult       Json?
   userId                  String?
   screenshotUrl           String?
+  thumbnailUrl            String?
   violationsScreenshotUrl String?
   createdAt               DateTime   @default(now())
   updatedAt               DateTime   @updatedAt

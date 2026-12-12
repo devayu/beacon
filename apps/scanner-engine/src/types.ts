@@ -59,6 +59,8 @@ export interface ScreenshotAsset {
   buffer?: Buffer;
 }
 
+export type ScreenshotPaths = Partial<Record<"original" | "thumbnail" | "violations", ScreenshotAsset>>;
+
 export interface ScanResult {
   url: string;
   timestamp: string;
@@ -74,10 +76,7 @@ export interface ScanResult {
     favicon?: string;
     colorSchemesTested?: Array<"light" | "dark">;
   };
-  screenshotPaths?: {
-    original?: ScreenshotAsset;
-    violations?: ScreenshotAsset;
-  };
+  screenshotPaths?: ScreenshotPaths;
 }
 
 export interface DarkModeInfo {

@@ -15,11 +15,12 @@ export async function generateMetadata({ params }: Props) {
   return { title: (await findRoute(params))?.name ?? "Route" };
 }
 export default async function RoutePage({ params, searchParams }: Props) {
-  const route = await findRoute(params);
-  if (!route) notFound();
-  const { run, issue } = await searchParams;
-  const history = await getLastRuns(route.id, run);
-  if (run && history.report?.id !== run) notFound();
+  const [{ routeId }, { run, issue }] = await Promise.all([params, searchParams]);
+  const [route, history] = await Promise.all([
+    findRoute(params),
+    getLastRuns(routeId, run),
+  ]);
+  if (!route || (run && history.report?.id !== run)) notFound();
   return (
     <RouteLens
       key={history.report?.id ?? route.id}
