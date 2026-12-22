@@ -164,7 +164,7 @@ This file is the contract for every screen in `apps/web`. Code follows it, and `
 - **Issues** and **Scans** are flat lists that link back into Lens.
 - The **workspace shell** has an icon rail (60px) and a panel (268px). The panel starts closed on a report or its settings. Open Pages to see only the current project’s pages and recent scans. Each row has two lines: the name, then a meta line with a status dot, open count, age and severity dots.
 
-Dark mode uses graphite surfaces and vapor-white text. Light mode uses white surfaces, blue-gray wells and deep ink. Both use the same spacing, typography and elevation. The circular Beacon mark with two beam cuts and coastal artwork connect the landing and account screens.
+Dark mode uses graphite surfaces and vapor-white text. Light mode uses white surfaces, blue-gray wells and deep ink. Both use the same spacing, typography and elevation. The circular Beacon mark with two beam cuts and the product itself (the sample Lens report) connect the landing and account screens. No illustrations or scenery.
 
 ## Colors
 
@@ -239,7 +239,9 @@ Texture, so nothing is flat:
 - `--dots` 18px dot grid on canvases
 - `--top-light` a radial glow from above
 
-Use `.canvas-texture` to combine them. Reserve `--coast` for the account panel and landing hero. Keep workspace canvases free of artwork.
+Use `.canvas-texture` to combine them. `--horizon` (Carbon Void into Cold Graphite, 180°, stops 38/82) is the marketing ground for the landing footer and the account panel. No illustrations or scenery anywhere; show the product instead.
+
+**The mark is the lamp; the light is never drawn (landing).** The sample report's page starts behind reeded glass (`--glass-tint`, `--flute-shade`; `components/landing/demo.module.css`). The first time the report comes into view, the header's Beacon mark turns once towards it and back (`--ease-sweep`), and the glass clears flute by flute (opacity only, 520ms `--ease-in-out`, 55ms apart), then the pins land. Replay scan runs it again. Nothing moves while someone reads. No beams, rays or reveal-on-scroll. Reduced motion: no glass, no sweep. No script: the glass clears by itself after 3s.
 
 ## Shapes
 

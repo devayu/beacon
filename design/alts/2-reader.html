@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Alt 2 · What the screen reader hears</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.frame{background:#000}
+.top{position:relative;z-index:3;display:flex;align-items:center;gap:30px;padding:26px 64px;font-size:14.5px;color:var(--ink2)}
+.top .brand{margin-right:auto;color:var(--ink)}
+.top .btn{height:40px;padding:0 16px;font-size:14px}
+.bgpage{position:absolute!important;left:50%;top:120px;width:1180px;translate:-50% 0;opacity:.16;filter:blur(1.5px) grayscale(1)}
+.ring{position:absolute;z-index:2;left:1220px;top:157px;width:46px;height:46px;border-radius:10px;box-shadow:0 0 0 3px var(--crit),0 0 0 10px rgb(255 93 82/18%)}
+.shade{position:absolute;inset:0;background:radial-gradient(60% 70% at 30% 60%,#000 30%,rgb(0 0 0/70%) 70%,rgb(0 0 0/30%));z-index:1}
+.copy{position:absolute;z-index:3;left:64px;top:190px;width:900px}
+.k{font:500 13px var(--mono);font-stretch:87.5%;color:var(--ink3);display:flex;gap:10px;align-items:center}
+.k .key{padding:3px 8px;border-radius:5px;background:var(--s3);box-shadow:var(--lift);color:var(--ink)}
+.said{font:600 150px/.9 var(--display);letter-spacing:-.05em;margin:22px 0 10px}
+.said span{color:var(--crit)}
+.trans{font:500 18px var(--mono);font-stretch:87.5%;color:var(--ink3);display:grid;gap:8px;margin-top:20px}
+.trans div{display:flex;gap:18px}
+.trans b{width:70px;color:var(--ink4);font-weight:400}
+.trans .now{color:var(--ink)}
+.side{position:absolute;z-index:3;right:64px;bottom:72px;width:420px}
+.side h1{font:600 38px/1.06 var(--display);letter-spacing:-.03em}
+.side p{margin:14px 0 24px;color:var(--ink2);font-size:17px}
+.side .row{display:flex;gap:10px}
+/* signup */
+.su{display:grid;grid-template-columns:560px 1fr;height:100%;background:var(--void)}
+.su .l{padding:28px 64px;display:flex;flex-direction:column}
+.su form{margin:auto 0;display:grid;gap:20px}
+.su h1{font:600 40px/1.05 var(--display);letter-spacing:-.03em}
+.su .sub{color:var(--ink3);margin:-8px 0 6px}
+.fld{position:relative}
+.fld .o{position:absolute;left:-40px;top:36px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 11.5px var(--mono);color:var(--ink3);background:var(--s3)}
+.fld.cur .o{background:var(--ink);color:#000}
+.fld.cur input{box-shadow:0 0 0 2px var(--ink),0 0 0 6px rgb(230 231 233/14%)}
+.su .btn{justify-content:center}
+.r{background:#000;position:relative;display:flex;flex-direction:column;justify-content:center;padding:0 90px;border-radius:14px;margin:8px}
+.r .k{margin-bottom:26px}
+.r .line{font:600 54px/1.1 var(--display);letter-spacing:-.035em;color:var(--s5)}
+.r .line.on{color:var(--ink)}
+.r .line em{font-style:normal;color:var(--ok)}
+.r .foot{margin-top:40px;font:13px var(--mono);color:var(--ink3)}
+</style></head><body>
+<section class="frame" id="landing">
+  <div class="bgpage" data-nw></div><div class="ring"></div><div class="shade"></div>
+  <nav class="top"><a class="brand" href="#"><i data-mark></i>Beacon</a><a>Sample report</a><a>How it works</a><a>FAQ</a><a>Sign in</a><a class="btn">Get started</a></nav>
+  <div class="copy">
+    <div class="k"><span class="key">Tab</span><span class="key">Tab</span><span class="key">Tab</span> on northwind.app, a screen reader says:</div>
+    <div class="said">“Button.”<br><span>Nothing else.</span></div>
+    <div class="trans">
+      <div><b>01</b>Northwind, link</div>
+      <div><b>02</b>Sign in, link</div>
+      <div class="now"><b>03</b>button  ← no name, critical, WCAG 4.1.2</div>
+    </div>
+  </div>
+  <div class="side"><h1>Find what blocks people on your page.</h1><p>Beacon scans a page in a real browser, pins each issue where it happens and shows the code that fixes it.</p><div class="row"><a class="btn">Scan your first page →</a><a class="btn ghost">See a report</a></div></div>
+</section>
+<section class="frame" id="signup">
+  <div class="su">
+    <div class="l"><a class="brand"><i data-mark></i>Beacon</a>
+      <form><h1>Create your account</h1><p class="sub">Every field here is labelled. We checked.</p>
+        <div class="fld"><span class="o">1</span><label class="lb">Full name</label><input class="f" value="Asha Rao"></div>
+        <div class="fld cur"><span class="o">2</span><label class="lb">Email</label><input class="f" placeholder="you@example.com"></div>
+        <div class="fld"><span class="o">3</span><label class="lb">Password</label><input class="f" placeholder="At least 8 characters"></div>
+        <div class="fld"><span class="o">4</span><a class="btn" style="width:100%">Create account</a></div></form></div>
+    <div class="r"><div class="k"><span class="key">Tab</span> focus moves to field 2. It is announced as:</div>
+      <div class="line">Full name, edit text,</div><div class="line">Asha Rao.</div><div class="line on">Email, edit text,</div><div class="line on">required. <em>✓</em></div>
+      <div class="foot">This is what Beacon checks on your pages.</div></div>
+  </div>
+</section>
+<script src="northwind.js"></script></body></html>

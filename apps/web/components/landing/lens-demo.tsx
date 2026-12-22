@@ -57,13 +57,40 @@ export const demoFindings: {
 
 type Rect = { x: number; y: number; w: number; h: number };
 
+/** Flutes in the reeded glass over the sample page. */
+const FLUTES = 12;
+/** The glass clears flute by flute: 55ms apart, 520ms each. */
+export const CLEAR_MS = (FLUTES - 1) * 55 + 520;
+
+/** Beacon's mark is the lamp: it turns once towards the page as the glass
+ *  clears, and back. The light itself is never drawn. */
+export function sweepMark() {
+  const mark = document.querySelector<SVGElement>("header .lens-mark");
+  const easing = getComputedStyle(document.documentElement)
+    .getPropertyValue("--ease-sweep")
+    .trim();
+  mark?.animate(
+    [
+      { transform: "rotate(0deg)" },
+      { transform: "rotate(38deg)", offset: 0.45 },
+      { transform: "rotate(0deg)" },
+    ],
+    { duration: CLEAR_MS + 300, easing: easing || "ease-in-out" },
+  );
+}
+
 export function LensDemo({
   active,
   scanning,
+  glass = "off",
   onSelect,
 }: {
   active: number;
   scanning: boolean;
+  /** Reeded glass over the page: "on" hides it, "off" clears it flute by
+   *  flute. "idle" is the server render: on, and clears by itself after a
+   *  few seconds if the script never takes over. */
+  glass?: "idle" | "on" | "off";
   onSelect: (index: number) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -165,8 +192,13 @@ export function LensDemo({
           <span>Contact</span>
         </div>
       </div>
+      <div className={styles.glass} data-glass={glass} aria-hidden="true">
+        {Array.from({ length: FLUTES }, (_, i) => (
+          <i key={i} style={{ "--i": i } as React.CSSProperties} />
+        ))}
+      </div>
       <div className={styles.overlay}>
-        {scanning && <span className="lens-sweep" />}
+        {scanning && glass === "off" && <span className="lens-sweep" />}
         {!scanning && r && (
           <span
             className="lens-spot"

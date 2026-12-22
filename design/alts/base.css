@@ -1,0 +1,29 @@
+@import url("https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;500;600;700&family=Funnel+Sans:wght@400;500;600&family=Martian+Mono:wdth,wght@87.5,400;87.5,500;87.5,600&display=block");
+:root {
+  --void: #060709; --base: #0b0c10;
+  --s1: #101218; --s2: #171a21; --s3: #1e222a; --s4: #272c35; --s5: #313742;
+  --ink: #e6e7e9; --ink2: #c6c9ce; --ink3: #a3a8b0; --ink4: #7d828a;
+  --crit: #ff5d52; --ser: #ff9a45; --mod: #f2cd5c; --min: #7ea6ff; --ok: #5fd69b;
+  --display: "Funnel Display", system-ui, sans-serif;
+  --body: "Funnel Sans", system-ui, sans-serif;
+  --mono: "Martian Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --lift: inset 0 1px 0 rgb(255 255 255 / 5.5%), 0 1px 2px rgb(0 0 0 / 50%), 0 18px 40px -22px rgb(0 0 0 / 90%);
+  --well: inset 0 1px 3px rgb(0 0 0 / 70%), 0 1px 0 rgb(255 255 255 / 3.5%);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--void); color: var(--ink); font: 15px/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .09; mix-blend-mode: overlay; background-image: var(--grain); z-index: 99; }
+.frame { position: relative; width: 1440px; height: 900px; overflow: hidden; }
+.mono { font-family: var(--mono); font-stretch: 87.5%; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+[data-s=c] { --c: var(--crit); } [data-s=s] { --c: var(--ser); } [data-s=m] { --c: var(--mod); } [data-s=n] { --c: var(--min); } [data-s=o] { --c: var(--ok); }
+.pin { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: #0a0b0e; font: 600 11.5px var(--mono); box-shadow: 0 0 0 3px var(--void); }
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px; border-radius: 9px; font: 600 15.5px var(--body); color: #0a0b0e; background: linear-gradient(180deg, #f4f5f6, #cfd2d6); box-shadow: var(--lift); text-decoration: none; }
+.btn.ghost { color: var(--ink); background: linear-gradient(180deg, #262b34, #1d2129); }
+.mark { width: 26px; height: 26px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font: 600 22px var(--display); letter-spacing: -.02em; color: inherit; }
+input.f { width: 100%; height: 48px; padding: 0 14px; border: 0; border-radius: 7px; background: var(--s2); color: var(--ink); font: 16px var(--body); box-shadow: var(--well); }
+label.lb { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+a{color:inherit;text-decoration:none}

@@ -1,26 +1,72 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, Globe2, RotateCw, ScanLine } from "lucide-react";
 import { SevDot } from "@/components/lens";
 import { Button } from "@/components/ui/button";
 import { impactNames } from "@/lib/issues";
-import { demoFindings, LensDemo } from "./lens-demo";
+import { CLEAR_MS, demoFindings, LensDemo, sweepMark } from "./lens-demo";
 import styles from "./hero-stage.module.css";
 
 export function HeroStage() {
   const [active, setActive] = useState(0);
-  const [scanning, setScanning] = useState(false);
+  // Before the script runs the page waits behind glass ("idle"); it scans
+  // when the report first comes into view, and again on Replay scan.
+  const [glass, setGlass] = useState<"idle" | "on" | "off">("idle");
+  const [scanning, setScanning] = useState(true);
+  const canvas = useRef<HTMLDivElement>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const finding = demoFindings[active]!;
 
+  const scan = useCallback((replay: boolean) => {
+    timers.current.forEach(clearTimeout);
+    timers.current.length = 0;
+    setScanning(true);
+    setGlass("on");
+    // On replay the glass closes first (200ms), then clears again.
+    timers.current.push(
+      setTimeout(
+        () => {
+          setGlass("off");
+          sweepMark();
+        },
+        replay ? 450 : 120,
+      ),
+      setTimeout(() => setScanning(false), (replay ? 450 : 120) + CLEAR_MS),
+    );
+  }, []);
+
   useEffect(() => {
-    if (!scanning) return;
-    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 400
-      : 1600;
-    const timer = setTimeout(() => setScanning(false), duration);
-    return () => clearTimeout(timer);
-  }, [scanning]);
+    const list = timers.current;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setGlass("off");
+      setScanning(false);
+      return;
+    }
+    setGlass("on");
+    const el = canvas.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        io.disconnect();
+        scan(false);
+      },
+      { threshold: 0.45 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      list.forEach(clearTimeout);
+    };
+  }, [scan]);
+
+  const replay = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setScanning(true);
+      timers.current.push(setTimeout(() => setScanning(false), 400));
+    } else scan(true);
+  };
 
   return (
     <section
@@ -48,19 +94,24 @@ export function HeroStage() {
           variant="secondary"
           aria-label="Replay scan"
           disabled={scanning}
-          onClick={() => setScanning(true)}
+          onClick={replay}
         >
           <RotateCw aria-hidden />
           <span>Replay scan</span>
         </Button>
       </header>
       <div className={styles.body}>
-        <div className={`${styles.canvas} canvas-texture`}>
-          <LensDemo active={active} onSelect={setActive} scanning={scanning} />
+        <div className={`${styles.canvas} canvas-texture`} ref={canvas}>
+          <LensDemo
+            active={active}
+            onSelect={setActive}
+            scanning={scanning}
+            glass={glass}
+          />
         </div>
         <div className={styles.inspector}>
           <h3>
-            Findings <span className="mono">{demoFindings.length}</span>
+            Findings <span>{demoFindings.length}</span>
           </h3>
           <ol className={styles.list}>
             {demoFindings.map((item, index) => (
@@ -70,7 +121,10 @@ export function HeroStage() {
                   aria-current={active === index}
                   onClick={() => setActive(index)}
                 >
-                  <span className="finding-pin mono" data-sev={item.impact}>
+                  <span
+                    className={`finding-pin ${styles.pin}`}
+                    data-sev={item.impact}
+                  >
                     {index + 1}
                   </span>
                   {item.label}

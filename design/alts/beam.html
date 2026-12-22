@@ -1,0 +1,304 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beacon · beam</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--bg:#060709;--field:#0f1115;--field2:#161920;--field3:#1d2129;--tx:#eceef0;--tx2:#aab0b7;--tx3:#71767e;--w:min(1240px,88vw)}
+body{background:var(--bg);color:var(--tx)}
+.wrap{width:var(--w);margin-inline:auto}
+/* nav */
+.nav{position:fixed;inset:0 0 auto;z-index:20;transition:background .3s}
+.nav.s{background:rgb(6 7 9/80%);backdrop-filter:blur(14px)}
+.nav .wrap{display:flex;align-items:center;height:68px}
+.nav .brand{font-size:21px;margin-right:auto}
+.nav .links{display:flex;gap:34px;font-size:14.5px;color:var(--tx2);position:absolute;left:50%;translate:-50% 0}
+.nav .links a:hover,.nav .si:hover{color:var(--tx)}
+.nav .si{font-size:14.5px;color:var(--tx2);margin-right:22px}
+.cta{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;background:var(--tx);color:#07080a;font:600 14.5px var(--body);transition:scale .15s var(--ease)}
+.cta:active{scale:.97}
+/* section marker: a Beacon pin, not a code comment */
+.mk{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:var(--tx2)}
+.mk i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--field3);font:600 11.5px var(--mono);color:var(--tx);box-shadow:inset 0 1px 0 rgb(255 255 255/6%)}
+.mk.live i{background:var(--crit);color:#0a0b0e}
+h2.big{font:500 clamp(40px,4.6vw,64px)/1.02 var(--display);letter-spacing:-.045em;margin-top:22px}
+h2.big em{font-style:normal;color:var(--tx3)}
+/* url field */
+.url{display:flex;align-items:center;gap:6px;width:min(460px,100%);padding:6px 6px 6px 18px;border-radius:14px;background:var(--field2);box-shadow:inset 0 1px 0 rgb(255 255 255/5%),0 24px 60px -30px rgb(0 0 0/90%)}
+.url span{flex:1;font-size:16px;color:var(--tx3)}
+.url a{height:44px;padding:0 18px;border-radius:10px;background:var(--tx);color:#07080a;display:flex;align-items:center;gap:8px;font:600 15px var(--body)}
+/* ---------- HERO: sticky scroll scan ---------- */
+#hero{height:260vh;position:relative}
+#hero .stick{position:sticky;top:0;height:100vh;display:grid;align-items:center}
+#hero .grid{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:64px;align-items:center;padding-top:40px}
+#hero h1{font:500 clamp(48px,5.4vw,80px)/.98 var(--display);letter-spacing:-.05em;margin:26px 0 24px}
+#hero h1 em{font-style:normal;color:var(--tx3)}
+#hero .sub{font-size:18px;line-height:1.55;color:var(--tx2);max-width:40ch;margin-bottom:34px}
+#hero .facts{margin-top:18px;font-size:13.5px;color:var(--tx3);display:flex;gap:18px}
+#hero .facts span{display:flex;align-items:center;gap:7px}
+#hero .hint{position:absolute;left:max(6vw,calc((100vw - 1240px)/2));bottom:32px;font-size:13px;color:var(--tx3);display:flex;align-items:center;gap:10px}
+#hero .hint b{width:18px;height:28px;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--tx3);position:relative}
+#hero .hint b::after{content:"";position:absolute;left:50%;top:6px;width:3px;height:6px;margin-left:-1.5px;border-radius:2px;background:var(--tx2);animation:wheel 1.8s var(--ease) infinite}
+@keyframes wheel{to{translate:0 8px;opacity:0}}
+.view{position:relative;border-radius:16px;background:var(--field);padding:14px;box-shadow:0 50px 120px -40px rgb(0 0 0/95%),inset 0 1px 0 rgb(255 255 255/5%)}
+.view .bar{display:flex;align-items:center;gap:10px;padding:2px 6px 12px;font-size:13px;color:var(--tx3)}
+.view .bar b{font-weight:500;color:var(--tx2)}
+.view .bar .st{margin-left:auto;display:flex;align-items:center;gap:7px}
+.cap{position:relative;border-radius:10px;overflow:hidden}
+.cap .nw{border-radius:10px}
+.cap .base{filter:blur(5px) grayscale(.7) brightness(.5)}
+.cap .sharp{position:absolute;inset:0;-webkit-mask-image:linear-gradient(105deg,#000 calc(var(--b) - 6%),transparent calc(var(--b) + 1%));mask-image:linear-gradient(105deg,#000 calc(var(--b) - 6%),transparent calc(var(--b) + 1%))}
+.beam{position:absolute;top:-20%;bottom:-20%;width:90px;left:calc(var(--b) - 45px);rotate:15deg;background:linear-gradient(90deg,transparent,rgb(255 248 230/28%) 50%,transparent);filter:blur(8px);pointer-events:none;opacity:var(--bo,1)}
+.cap .pin{position:absolute;translate:-50% -50%;scale:0;transition:scale .45s var(--ease);box-shadow:0 0 0 3px var(--bg)}
+.cap .pin.on{scale:1}
+.cap .spot{position:absolute;border-radius:9px;box-shadow:0 0 0 2px var(--crit),0 0 0 9px rgb(255 93 82/16%);opacity:0;transition:opacity .4s}
+.card{position:absolute;left:-44px;bottom:-40px;width:320px;padding:18px;border-radius:14px;background:var(--field3);box-shadow:0 30px 70px -20px rgb(0 0 0/90%),inset 0 1px 0 rgb(255 255 255/6%);opacity:0;translate:0 24px}
+.card .sv{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--crit)}
+.card h4{font:500 18px/1.25 var(--display);letter-spacing:-.02em;margin:6px 0 4px}
+.card p{font-size:13.5px;color:var(--tx2)}
+.card code{display:block;margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--bg);font:12px/1.6 var(--mono);font-stretch:87.5%;color:#b9f0d2}
+/* ---------- STATEMENT: words come into focus ---------- */
+#why{padding:140px 0 180px}
+#why p{font:500 clamp(34px,3.8vw,54px)/1.14 var(--display);letter-spacing:-.04em;max-width:21ch}
+#why .w{display:inline-block;color:var(--tx);opacity:.14;filter:blur(7px);transition:opacity .5s var(--ease),filter .5s var(--ease)}
+#why .w.on{opacity:1;filter:none}
+#why .note{margin:56px 0 0 auto;max-width:38ch;color:var(--tx2);font-size:17px}
+/* ---------- HOW: sticky steps + changing product ---------- */
+#how{height:330vh;position:relative}
+#how .stick{position:sticky;top:0;height:100vh;display:grid;align-items:center}
+#how .grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:72px;align-items:center}
+.steps{margin-top:48px;display:grid;gap:10px}
+.step{display:grid;grid-template-columns:34px 1fr;column-gap:16px;row-gap:0;padding:18px 20px;border-radius:14px;transition:background .4s var(--ease)}
+.step i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--field3);font:600 12px var(--mono);color:var(--tx3);transition:all .4s var(--ease)}
+.step h3{font:500 24px/1.2 var(--display);letter-spacing:-.025em;color:var(--tx3);transition:color .4s;margin-top:1px}
+.step p{grid-column:2;color:var(--tx2);max-height:0;overflow:hidden;opacity:0;transition:max-height .5s var(--ease),opacity .4s,margin .4s}
+.step .bar{grid-column:2;height:3px;border-radius:2px;background:var(--field3);overflow:hidden;opacity:0;margin-top:0}
+.step .bar b{display:block;height:100%;width:var(--sp,0%);background:var(--tx2)}
+.step.on{background:var(--field)}
+.step.on i{background:var(--tx);color:#07080a}
+.step.on h3{color:var(--tx)}
+.step.on p{max-height:120px;opacity:1;margin-top:8px}
+.step.on .bar{opacity:1;margin-top:16px}
+.stage{position:relative;height:min(620px,72vh)}
+.state{position:absolute;inset:0;border-radius:18px;background:var(--field);padding:22px;opacity:0;translate:0 30px;scale:.98;transition:all .6s var(--ease);box-shadow:0 50px 120px -40px rgb(0 0 0/95%),inset 0 1px 0 rgb(255 255 255/5%);display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.state.on{opacity:1;translate:0 0;scale:1}
+.s-url{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;background:var(--bg);font-size:15px}
+.s-url .caret{width:2px;height:18px;background:var(--tx);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.s-url .go{margin-left:auto;padding:7px 14px;border-radius:8px;background:var(--tx);color:#07080a;font-weight:600;font-size:13.5px}
+.prog{height:4px;border-radius:2px;background:var(--field3);overflow:hidden}
+.prog b{display:block;height:100%;width:62%;background:var(--tx);border-radius:2px;animation:load 2.4s var(--ease) infinite}
+@keyframes load{from{width:8%}}
+.log{display:grid;gap:9px;font:13px var(--mono);font-stretch:87.5%;color:var(--tx3)}
+.log span{display:flex;gap:10px}
+.log .ok{color:var(--ok)}
+.split{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;flex:1;min-height:0}
+.split .left{display:grid;gap:14px;align-content:start}
+.flist{display:grid;gap:4px;align-content:start}
+.flist div{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;font-size:13.5px;color:var(--tx2)}
+.flist div.on{background:var(--field3);color:var(--tx)}
+.flist .pin{width:22px;height:22px;box-shadow:none;font-size:11px}
+.det{padding:16px 18px;border-radius:12px;background:var(--bg);display:block;font-size:14.5px}
+.det b{display:block;font-size:12px;color:var(--crit);font-weight:600}
+.det code{display:block;margin-top:10px;font:12px/1.6 var(--mono);font-stretch:87.5%;color:#b9f0d2;overflow-wrap:anywhere}
+.hist{display:grid;gap:10px}
+.hrow{display:grid;grid-template-columns:110px 1fr 90px;gap:16px;align-items:center;padding:16px 18px;border-radius:12px;background:var(--bg)}
+.hrow b{font:500 15px var(--display)}
+.hrow small{display:block;font-size:12.5px;color:var(--tx3)}
+.hrow .dots{display:flex;gap:6px}
+.hrow .n{font:500 30px var(--display);letter-spacing:-.03em;text-align:right}
+.hrow.new{background:var(--field3)}
+.fixed{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:12px;background:var(--bg);font-size:14px;color:var(--tx2)}
+.fixed s{color:var(--tx3)}
+.fixed .tag{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--ok);font-weight:600;font-size:13px}
+/* ---------- PROJECTS ---------- */
+#projects{background:var(--field);padding:170px 0 0;border-radius:36px 36px 0 0;position:relative}
+#projects .head{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:end}
+#projects .head p{color:var(--tx2);font-size:17px;max-width:42ch}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:72px}
+.feat div{padding:28px;border-radius:16px;background:var(--field2)}
+.feat .mk{margin-bottom:56px}
+.feat h3{font:500 23px/1.2 var(--display);letter-spacing:-.025em;margin-bottom:10px}
+.feat p{color:var(--tx2);font-size:15px}
+.mon{margin-top:16px;border-radius:18px 18px 0 0;background:var(--bg);padding:8px 8px 0}
+.mhead{display:flex;align-items:center;gap:10px;padding:18px 18px 16px}
+.mhead h4{font:500 21px var(--display);letter-spacing:-.02em;margin-right:auto}
+.pill{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:999px;background:var(--field2);font-size:13px;color:var(--tx2)}
+.row{display:grid;grid-template-columns:28px 1.3fr .9fr 1fr 1.6fr 80px;gap:20px;align-items:center;padding:15px 18px;border-radius:10px;font-size:14px;color:var(--tx2);opacity:0;translate:0 14px;transition:all .6s var(--ease);transition-delay:calc(var(--i) * 80ms)}
+.mon.in .row{opacity:1;translate:0 0}
+.row:nth-child(even){background:rgb(255 255 255/1.8%)}
+.row .p{font-weight:500;color:var(--tx)}
+.row .sd{display:flex;gap:10px;font-size:13px}
+.row .sd span{display:flex;gap:5px;align-items:center}
+.row .h{display:flex;gap:3px;align-items:end;height:22px}
+.row .h i{flex:1;border-radius:2px;background:var(--field3);transform-origin:bottom;scale:1 0;transition:scale .7s var(--ease);transition-delay:calc(var(--i) * 80ms + var(--j) * 25ms + 200ms)}
+.mon.in .row .h i{scale:1 1}
+.row .h i.c{background:linear-gradient(var(--crit),var(--crit)) top/100% 2px no-repeat,var(--field3)}
+.row .h i:last-child{background:linear-gradient(var(--ok),var(--ok)) top/100% 2px no-repeat,#2c323b}
+.cb{width:18px;height:18px;border-radius:5px;background:var(--tx);display:grid;place-items:center;color:#000;font-size:11px}
+.cb.off{background:var(--field3)}
+.row.paused{color:var(--tx3)}
+.row .act{text-align:right;font-size:13px;color:var(--tx3)}
+/* ---------- FAQ ---------- */
+#faq{padding:170px 0;display:grid;grid-template-columns:.8fr 1.2fr;gap:72px}
+.qa{display:grid;gap:8px}
+.q{padding:24px 26px;border-radius:14px;background:var(--field)}
+.q summary{display:flex;justify-content:space-between;align-items:center;gap:20px;list-style:none;font:500 18.5px var(--display);letter-spacing:-.015em;cursor:pointer}
+.q summary::after{content:"";width:12px;height:12px;flex:none;background:linear-gradient(var(--tx3),var(--tx3)) center/12px 1.5px no-repeat,linear-gradient(var(--tx3),var(--tx3)) center/1.5px 12px no-repeat;transition:rotate .35s var(--ease)}
+.q[open] summary::after{rotate:45deg}
+.q p{margin-top:12px;color:var(--tx2);max-width:60ch}
+.rise{opacity:0;translate:0 24px;transition:opacity .8s var(--ease),translate .8s var(--ease);transition-delay:calc(var(--i,0) * 70ms)}
+.rise.in{opacity:1;translate:0 0}
+/* ---------- FOOTER: the mark and its beams ---------- */
+footer{position:relative;overflow:hidden;background:var(--field);padding:150px 0 0}
+.lighthouse{position:absolute;right:8%;top:120px;width:120px;height:120px;color:var(--tx)}
+.lighthouse .mark{width:120px;height:120px;position:relative;z-index:2}
+.cone{position:absolute;left:60px;top:60px;width:1400px;height:1400px;translate:-50% -50%;background:conic-gradient(from calc(var(--r,0deg) + 236deg),transparent 0deg,rgb(255 248 230/9%) 6deg,rgb(255 248 230/2%) 22deg,transparent 30deg);-webkit-mask-image:radial-gradient(closest-side,#000 30%,transparent);mask-image:radial-gradient(closest-side,#000 30%,transparent);pointer-events:none}
+.cone.b{background:conic-gradient(from calc(var(--r,0deg) + 56deg),transparent 0deg,rgb(255 248 230/6%) 6deg,rgb(255 248 230/1%) 22deg,transparent 30deg)}
+footer h2{font:500 clamp(48px,6vw,92px)/.96 var(--display);letter-spacing:-.05em;position:relative}
+footer .url{margin-top:40px;position:relative}
+.fcols{display:flex;gap:80px;margin-top:150px;font-size:15px;color:var(--tx2);position:relative}
+.fcols div{display:grid;gap:12px;align-content:start}
+.fcols b{font-weight:500;color:var(--tx3);font-size:13.5px;margin-bottom:6px}
+.fbase{display:flex;justify-content:space-between;padding:60px 0 32px;font-size:13px;color:var(--tx3);position:relative}
+/* ---------- SIGN UP ---------- */
+#signup{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);height:100vh;min-height:820px;gap:10px;padding:10px}
+#signup .side{padding:18px 48px;display:flex;flex-direction:column}
+#signup form{margin:auto 0;display:grid;gap:18px;width:100%;max-width:390px}
+#signup h1{font:500 46px/1 var(--display);letter-spacing:-.045em;margin:18px 0 4px}
+#signup .s2{color:var(--tx2);margin-bottom:12px}
+#signup input.f{background:var(--field);border-radius:10px;height:50px}
+#signup .go{justify-content:center;height:50px;border-radius:999px;background:var(--tx);color:#07080a;display:flex;align-items:center;font:600 15px var(--body);margin-top:6px}
+#signup .alt{text-align:center;font-size:14px;color:var(--tx3)}
+#signup .alt a{color:var(--tx);text-decoration:underline;text-underline-offset:4px}
+#signup .pane{border-radius:22px;background:var(--field);display:grid;place-items:center;position:relative;overflow:hidden}
+#signup .pane .view{width:78%;background:var(--field2)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#why .w{opacity:1;filter:none}.rise,.row{opacity:1;translate:none}.row .h i{scale:1 1}}
+</style></head><body>
+
+<header class="nav" id="nav"><div class="wrap"><a class="brand"><i data-mark></i>Beacon</a>
+  <nav class="links"><a href="#how">How it works</a><a href="#projects">Projects</a><a href="#faq">FAQ</a><a>Sample report</a></nav>
+  <a class="si">Sign in</a><a class="cta">Get started</a></div></header>
+
+<div id="landing">
+<section id="hero"><div class="stick"><div class="wrap" style="position:relative">
+  <div class="grid">
+    <div><span class="mk live"><i>1</i>Accessibility checks for web pages</span>
+      <h1>See what stops people <em>using your page.</em></h1>
+      <p class="sub">Paste a URL. Beacon opens the page in a real browser, pins each accessibility issue where it happens and shows you the fix.</p>
+      <div class="url"><span>https://yoursite.com</span><a>Scan page</a></div>
+      <div class="facts"><span><i class="dot" data-s="o"></i>WCAG 2.2 AA</span><span>Light + dark mode</span><span>Nothing to install</span></div></div>
+    <div class="view" id="heroView">
+      <div class="bar"><b>northwind.app/signup</b><span class="st" id="heroSt"><span class="spinner-dot"></span>Ready to scan</span></div>
+      <div class="cap" id="heroCap"><div class="base" data-nw></div><div class="sharp" data-nw></div><span class="beam"></span><span class="spot" id="heroSpot"></span></div>
+      <div class="card" id="heroCard"><span class="sv"><i class="dot" data-s="c"></i>Critical · WCAG 1.1.1</span><h4>Hero image has no alt text</h4><p>Screen reader users hear nothing here.</p><code>&lt;img alt="Invoice marked paid"&gt;</code></div>
+    </div>
+  </div>
+</div><div class="hint" id="hint"><b></b>Scroll to scan the page</div></div></section>
+
+<section id="why" class="wrap"><span class="mk rise"><i>2</i>Why Beacon</span>
+  <p id="stmt" style="margin-top:28px">Most barriers on a page are invisible to the people who build it. Beacon brings every one of them into view.</p>
+  <p class="note rise">An unnamed button, a field with no label, text that fades into its background. You rarely notice them. Someone using a screen reader or a keyboard hits them on every visit.</p></section>
+
+<section id="how"><div class="stick"><div class="wrap grid">
+  <div><span class="mk"><i>3</i>How it works</span><h2 class="big">Three steps. <em>One page at a time.</em></h2>
+    <div class="steps" id="steps">
+      <div class="step on"><i>1</i><h3>Scan a page</h3><p>Paste a URL. Beacon loads it in Chromium, takes a full-page screenshot and runs axe-core in light and dark mode.</p><div class="bar"><b></b></div></div>
+      <div class="step"><i>2</i><h3>Read each finding</h3><p>Every issue is a numbered pin on the screenshot. Select one to see the HTML, why it matters and the fix.</p><div class="bar"><b></b></div></div>
+      <div class="step"><i>3</i><h3>Verify the fix</h3><p>Ship the change and rescan. The new report sits beside the old one, so you can see what is fixed.</p><div class="bar"><b></b></div></div>
+    </div></div>
+  <div class="stage">
+    <div class="state on"><div class="s-url">northwind.app/signup<span class="caret"></span><span class="go">Scan page</span></div><div class="prog"><b></b></div>
+      <div class="log"><span><b class="ok">✓</b>Opened in Chromium · 1440 × 2960</span><span><b class="ok">✓</b>Captured light mode</span><span><b class="ok">✓</b>Captured dark mode</span><span>… Running 90+ axe-core rules</span></div>
+      <div class="cap" style="flex:1;opacity:.55"><div data-nw></div></div></div>
+    <div class="state"><div class="split"><div class="left"><div class="cap" id="howCap"><div data-nw="spot"></div></div><span class="det"><b>Critical · WCAG 1.1.1 · Hero image has no alt text</b>Screen reader users hear nothing where this picture is.<code>&lt;img alt="Invoice marked paid, reminder sent"&gt;</code></span></div>
+      <div class="flist"><div class="on" data-s="c"><span class="pin">1</span>Hero image has no alt text</div><div data-s="c"><span class="pin">2</span>Menu button has no name</div><div data-s="s"><span class="pin">3</span>Email field has no label</div><div data-s="s"><span class="pin">4</span>Trial button text is 2.6:1</div><div data-s="m"><span class="pin">5</span>Footer outside a landmark</div><div data-s="n"><span class="pin">6</span>Heading level skipped</div></div></div></div>
+    <div class="state"><div class="hist">
+      <div class="hrow new"><div><b>Tuesday</b><small>after the fix</small></div><span class="dots"><i class="dot" data-s="n"></i></span><span class="n">1</span></div>
+      <div class="hrow"><div><b>Monday</b><small>first scan</small></div><span class="dots"><i class="dot" data-s="c"></i><i class="dot" data-s="c"></i><i class="dot" data-s="s"></i><i class="dot" data-s="s"></i><i class="dot" data-s="m"></i><i class="dot" data-s="n"></i></span><span class="n" style="color:var(--tx3)">6</span></div></div>
+      <div class="fixed"><span class="pin" data-s="c" style="width:22px;height:22px;box-shadow:none;font-size:11px">1</span><s>Hero image has no alt text</s><span class="tag"><i class="dot" data-s="o"></i>Fixed</span></div>
+      <div class="fixed"><span class="pin" data-s="c" style="width:22px;height:22px;box-shadow:none;font-size:11px">2</span><s>Menu button has no name</s><span class="tag"><i class="dot" data-s="o"></i>Fixed</span></div>
+      <div class="fixed"><span class="pin" data-s="s" style="width:22px;height:22px;box-shadow:none;font-size:11px">4</span><s>Trial button text is 2.6:1</s><span class="tag"><i class="dot" data-s="o"></i>Fixed</span></div>
+      <div class="cap" style="flex:1;min-height:0"><div data-nw></div></div></div>
+  </div>
+</div></div></section>
+
+<section id="projects"><div class="wrap">
+  <div class="head"><div><span class="mk rise"><i>4</i>Projects and monitoring</span><h2 class="big rise">Look after the whole site, <em>not just one page.</em></h2></div>
+    <p class="rise">Add a site, pick pages from its sitemap and choose when they are scanned. Beacon keeps every report so you can see what changed.</p></div>
+  <div class="feat">
+    <div class="rise" style="--i:0"><span class="mk"><i>a</i></span><h3>Pages from your sitemap</h3><p>Beacon reads sitemap.xml, so you only tick the pages that matter.</p></div>
+    <div class="rise" style="--i:1"><span class="mk"><i>b</i></span><h3>Scans on a schedule</h3><p>Every night, every Monday or any cron. Pause and resume each page.</p></div>
+    <div class="rise" style="--i:2"><span class="mk"><i>c</i></span><h3>A history for every page</h3><p>Each scan is kept, so you see when something broke and when it was fixed.</p></div>
+  </div>
+  <div class="mon" id="mon"><div class="mhead"><h4>northwind.app</h4><span class="pill"><i class="dot" data-s="o"></i>Every night · 02:00 UTC</span><span class="pill">6 of 20 pages</span><span class="pill">+ Add page</span></div><div id="rows"></div></div>
+</div></section>
+</div>
+
+<section id="faq" class="wrap"><div><span class="mk rise"><i>5</i>FAQ</span><h2 class="big rise">Questions, <em>answered.</em></h2></div>
+  <div class="qa">
+    <details class="q rise" style="--i:0" open><summary>Do I need to install anything?</summary><p>No. Add a page URL and start a scan. You don’t need to add a script to your site.</p></details>
+    <details class="q rise" style="--i:1"><summary>Does Beacon scan my whole site?</summary><p>Beacon checks the pages you choose. Enter a URL, select paths from the sitemap and scan them together. You can also schedule recurring checks.</p></details>
+    <details class="q rise" style="--i:2"><summary>What can it find?</summary><p>Beacon uses axe-core to check for missing image descriptions, unnamed buttons, unlabeled fields, low text contrast, missing landmarks and more.</p></details>
+    <details class="q rise" style="--i:3"><summary>Does a clean scan mean my page is accessible?</summary><p>No. Automated rules miss many barriers. Test with a keyboard and a screen reader, and ask people who use assistive technology to try real tasks.</p></details>
+  </div></section>
+
+<footer id="foot"><div class="lighthouse"><span class="cone" id="coneA"></span><span class="cone b" id="coneB"></span><i data-mark></i></div>
+  <div class="wrap"><h2 class="rise">Start with<br>one page.</h2><div class="url rise" style="--i:1"><span>https://yoursite.com</span><a>Scan page</a></div>
+    <div class="fcols"><div><b>Product</b><a>How it works</a><a>Projects</a><a>Sample report</a></div><div><b>Account</b><a>Sign in</a><a>Get started</a></div><div><b>Built on</b><a>axe-core</a><a>Playwright</a></div></div>
+    <div class="fbase"><span>© 2026 Beacon</span><span>beacon.offspace.studio</span></div></div></footer>
+
+<section id="signup">
+  <div class="side"><a class="brand"><i data-mark></i>Beacon</a>
+    <form><span class="mk live"><i>1</i>Step one of two</span><h1>Create your account</h1><p class="s2">Then paste a URL and watch your first page come into view.</p>
+      <div><label class="lb">Name</label><input class="f" placeholder="Your name"></div>
+      <div><label class="lb">Email</label><input class="f" placeholder="you@example.com"></div>
+      <div><label class="lb">Password</label><input class="f" placeholder="At least 8 characters"></div>
+      <a class="go">Create account</a><p class="alt">Have an account? <a>Sign in</a></p></form></div>
+  <div class="pane"><div class="view"><div class="bar"><b>northwind.app/signup</b><span class="st" id="suSt">Scanning…</span></div>
+    <div class="cap" id="suCap"><div class="base" data-nw></div><div class="sharp" data-nw></div><span class="beam"></span></div></div></div>
+</section>
+
+<script src="northwind.js"></script>
+<script>
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const prog=el=>clamp((scrollY-el.offsetTop)/(el.offsetHeight-innerHeight));
+// pins on a capture
+function addPins(cap){return NW_PINS.map((p,i)=>{const s=document.createElement("span");s.className="pin";s.dataset.s=p.s;s.textContent=i+1;s.style.left=p.x+"%";s.style.top=p.y+"%";cap.append(s);return [s,p]})}
+// beam reveal: b in % across the capture (the beam leans 15deg so use x + y offset)
+function setBeam(cap,pins,b){cap.style.setProperty("--b",b+"%");pins.forEach(([s,p])=>s.classList.toggle("on",p.x+ (p.y*.26) < b-4))}
+const heroCap=document.getElementById("heroCap"),heroPins=addPins(heroCap),heroCard=document.getElementById("heroCard"),heroSpot=document.getElementById("heroSpot"),heroSt=document.getElementById("heroSt"),hint=document.getElementById("hint");
+Object.assign(heroSpot.style,{left:NW_SPOT.x+"%",top:NW_SPOT.y+"%",width:NW_SPOT.w+"%",height:NW_SPOT.h+"%"});
+const suCap=document.getElementById("suCap"),suPins=addPins(suCap);
+// statement words
+const stmt=document.getElementById("stmt");stmt.innerHTML=stmt.textContent.split(" ").map(w=>`<span class="w">${w}</span>`).join(" ");const words=[...stmt.querySelectorAll(".w")];
+// how
+const how=document.getElementById("how"),steps=[...document.querySelectorAll(".step")],states=[...document.querySelectorAll(".state")];
+document.getElementById("howCap").querySelectorAll(".pin").forEach(p=>p.style.scale=1);
+// footer cones
+const foot=document.getElementById("foot"),cones=[document.getElementById("coneA"),document.getElementById("coneB")];
+// monitor rows
+(function(){const P=[["/","2h ago",[["s",1],["m",2]],0],["/pricing","2h ago",[["c",1],["m",1]],0],["/signup","2h ago",[["c",2],["s",2],["m",1]],0],["/blog","2h ago",[["m",1]],0],["/docs","2h ago",[],0],["/customers","3 days ago",[],1]];let sd=5;const r=()=>(sd=(sd*9301+49297)%233280)/233280;
+ document.getElementById("rows").innerHTML=P.map(([p,t,c,pz],i)=>{const hist=Array.from({length:16},(_,j)=>`<i style="--j:${j};height:${25+r()*75}%" class="${j<6&&r()>.45?"c":""}"></i>`).join("");const s=c.map(([k,n])=>`<span><i class="dot" data-s="${k}"></i>${n}</span>`).join("")||`<span><i class="dot" data-s="o"></i>Clear</span>`;
+ return `<div class="row ${pz?"paused":""}" style="--i:${i}"><span class="cb ${pz?"off":""}">${pz?"":"✓"}</span><span class="p">${p}</span><span>${pz?"Paused":t}</span><span class="sd">${s}</span><span class="h">${hist}</span><span class="act">${pz?"Resume":"Pause"}</span></div>`}).join("")})();
+// reveal on enter
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.2});
+document.querySelectorAll(".rise,#mon").forEach(el=>io.observe(el));
+function frame(){
+  const nv=document.getElementById("nav");nv.classList.toggle("s",scrollY>20);nv.style.opacity=document.getElementById("signup").getBoundingClientRect().top<70?0:1;
+  // hero: 0-.55 beam crosses, .55-.8 card + spotlight
+  const hp=prog(document.getElementById("hero"));
+  const b=reduce?130:lerp(-12,128,clamp(hp/.55));setBeam(heroCap,heroPins,b);
+  heroCap.querySelector(".beam").style.setProperty("--bo",b>110?0:1);
+  const cp=reduce?1:clamp((hp-.58)/.22);heroCard.style.opacity=cp;heroCard.style.translate=`0 ${lerp(24,0,cp)}px`;heroSpot.style.opacity=cp;
+  heroSt.innerHTML=b<0?"Ready to scan":b<110?"Scanning…":`<i class="dot" data-s="o"></i>6 findings`;
+  hint.style.opacity=clamp(1-hp*5);
+  // statement
+  const r=stmt.getBoundingClientRect();const sp=clamp((innerHeight*.82-r.top)/(r.height+innerHeight*.3));const n=reduce?words.length:Math.round(sp*words.length);words.forEach((w,i)=>w.classList.toggle("on",i<n));
+  // how
+  const p=prog(how);const k=Math.min(2,Math.floor(p*3));steps.forEach((s,i)=>{s.classList.toggle("on",i===k);s.style.setProperty("--sp",(i===k?clamp(p*3-k)*100:0)+"%")});states.forEach((s,i)=>s.classList.toggle("on",i===k));
+  // footer beams turn as you reach the end
+  const fr=foot.getBoundingClientRect();const fp=clamp(1-fr.top/innerHeight);cones.forEach(c=>c.style.setProperty("--r",lerp(-26,4,fp)+"deg"));
+}
+addEventListener("scroll",()=>requestAnimationFrame(frame),{passive:true});addEventListener("resize",frame);frame();
+// sign-up: the beam sweeps on its own, rests, repeats
+(function(){const st=document.getElementById("suSt");if(reduce){setBeam(suCap,suPins,130);st.textContent="6 findings";return}let t0;const loop=t=>{t0??=t;const c=((t-t0)%7000)/7000;const b=c<.55?lerp(-12,128,c/.55):128;setBeam(suCap,suPins,b);suCap.querySelector(".beam").style.setProperty("--bo",b>110?0:1);st.innerHTML=b<110?"Scanning…":`<i class="dot" data-s="o"></i>&nbsp;6 findings`;requestAnimationFrame(loop)};requestAnimationFrame(loop)})();
+</script></body></html>

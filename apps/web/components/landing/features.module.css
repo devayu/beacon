@@ -1,0 +1,249 @@
+/* Features: a grid of what Beacon does, each cell with a small piece of the
+   product. One wide cell leads; the rest share a row. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 0;
+}
+.cell {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 32px;
+  padding: 32px;
+  border-radius: var(--r-2xl);
+  min-height: 340px;
+}
+.wide {
+  grid-column: span 2;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-rows: none;
+  align-items: start;
+}
+.cell h3 {
+  font: 600 20px/1.2 var(--font-display);
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+.cell p {
+  color: var(--ink-3);
+  font-size: 15px;
+  line-height: 1.55;
+  max-width: 40ch;
+}
+
+/* Pins on a capture */
+.capture {
+  position: relative;
+  align-self: stretch;
+  min-height: 220px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  box-shadow: var(--well);
+}
+.capture > span {
+  display: block;
+  border-radius: var(--r-xs);
+  background: var(--surface-4);
+}
+.bar {
+  height: 10px;
+  width: 30%;
+}
+.line {
+  height: 8px;
+  background: var(--surface-3) !important;
+}
+.block,
+.field,
+.menu {
+  position: absolute;
+}
+.block {
+  right: 18px;
+  top: 46px;
+  width: 38%;
+  height: 46%;
+}
+.field {
+  left: 18px;
+  bottom: 22px;
+  width: 42%;
+  height: 26px;
+}
+.menu {
+  right: 18px;
+  top: 14px;
+  width: 18px;
+  height: 18px;
+}
+.capture :global(.finding-pin) {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  font: 700 11.5px var(--font-body);
+  box-shadow: 0 0 0 3px var(--surface-2);
+}
+.block {
+  box-shadow: 0 0 0 2px var(--c);
+}
+
+/* Ranked */
+.ranked {
+  display: grid;
+  align-content: end;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.ranked li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+}
+.ranked b {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.meter {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+      90deg,
+      var(--c) calc(var(--n) * 50%),
+      transparent 0
+    ),
+    var(--surface-3);
+}
+
+/* Sitemap */
+.sitemap {
+  display: grid;
+  align-content: end;
+  gap: 4px;
+  font-size: 14px;
+}
+.sitemap li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.sitemap li[data-state="off"] {
+  color: var(--ink-3);
+  background: transparent;
+}
+.sitemap em {
+  margin-inline-start: auto;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.box {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--r-xs);
+  background: var(--ink);
+  color: var(--void);
+}
+[data-state="off"] .box {
+  background: var(--surface-4);
+}
+[data-state="added"] .box {
+  background: var(--surface-5);
+  color: var(--ink-2);
+}
+
+/* Schedule */
+.schedule {
+  display: grid;
+  align-content: end;
+  gap: 14px;
+}
+.segments {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: var(--well);
+  font-size: 14px;
+}
+.segments span {
+  flex: 1;
+  padding: 8px 0;
+  text-align: center;
+  color: var(--ink-3);
+  border-radius: var(--r-sm);
+}
+.segments [data-on] {
+  background: var(--selected-fill);
+  box-shadow: var(--lift-sm);
+  color: var(--ink);
+  font-weight: 500;
+}
+.when {
+  font-size: 14px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Verify */
+.verify {
+  display: grid;
+  align-content: end;
+  gap: 8px;
+  font-size: 14px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.row[data-was] {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-4);
+}
+.arrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 12px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cell {
+    min-height: 0;
+  }
+}

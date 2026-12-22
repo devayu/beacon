@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beacon · landing directions after the beam</title>
+<link rel="stylesheet" href="base.css">
+<style>
+body { overflow-x: hidden; }
+.top { position: sticky; top: 0; z-index: 10; background: var(--void); }
+.top .w { max-width: 1200px; margin: 0 auto; height: 84px; display: flex; align-items: center; gap: 40px; padding: 0 24px; }
+.top nav { display: flex; gap: 32px; margin-left: auto; margin-right: auto; font-weight: 500; color: var(--ink2); }
+.top .btn { height: 40px; font-size: 14px; }
+.switch { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 20; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--s2); box-shadow: var(--lift); }
+.switch a { padding: 8px 14px; border-radius: 7px; font: 500 13px var(--body); color: var(--ink3); }
+.switch a[aria-current] { background: var(--s4); color: var(--ink); }
+
+.hero { max-width: 1200px; margin: 0 auto; padding: 56px 24px 40px; display: grid; grid-template-columns: 1fr 1.08fr; gap: 64px; align-items: center; min-height: 680px; }
+h1 { font: 600 68px/1 var(--display); letter-spacing: -.045em; margin: 0 0 22px; }
+h1 em { font-style: normal; color: var(--ink4); }
+.lede { font-size: 18px; color: var(--ink3); max-width: 30em; }
+.ctas { display: flex; gap: 12px; margin-top: 32px; }
+
+/* ---------- A. Reeded glass ---------- */
+.glass { position: relative; aspect-ratio: 1.02; border-radius: 22px; overflow: hidden; background: #0a1230; isolation: isolate; }
+.glass .orb { position: absolute; inset: -20%; background:
+  radial-gradient(40% 45% at var(--ox, 38%) var(--oy, 52%), #eef3ff 0, #9db8ff 16%, #3d6bf0 34%, #13235e 56%, transparent 74%); filter: blur(6px); z-index: 0; }
+.flutes { position: absolute; inset: 0; display: flex; z-index: 1; }
+.flute { position: relative; flex: 1; overflow: hidden; }
+.flute .pg { position: absolute; top: 12%; width: calc(var(--n) * 100%); left: calc(var(--i) * -100% + var(--shift) * (1 - var(--p))); scale: calc(1 + .1 * (1 - var(--p))); filter: blur(calc(14px * (1 - var(--p)))); opacity: calc(.35 + .65 * var(--p)); mix-blend-mode: luminosity; }
+.flute::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: calc(1 - var(--p) * .85);
+  background: linear-gradient(90deg, rgb(255 255 255 / 16%), rgb(255 255 255 / 0) 22%, rgb(0 0 0 / 0) 70%, rgb(0 0 20 / 35%)); }
+.glass .pg-wrap { width: 84%; margin-left: 8%; }
+.glass .clear { position: absolute; inset: 12% 8% auto; z-index: 2; opacity: calc((var(--p) - .85) * 6.6); pointer-events: none; }
+.glass::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background-image: var(--grain); opacity: .22; mix-blend-mode: overlay; }
+.glass .cap { position: absolute; left: 22px; bottom: 18px; z-index: 4; font: 500 12px var(--mono); font-stretch: 87.5%; color: rgb(255 255 255 / 78%); letter-spacing: .06em; text-transform: uppercase; display: flex; gap: 10px; align-items: center; }
+.glass .cap i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+
+/* ---------- B. Dot matrix ---------- */
+.matrix { position: relative; aspect-ratio: 1.02; border-radius: 22px; background: var(--s1); box-shadow: var(--lift); overflow: hidden; }
+.matrix canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.matrix .hud { position: absolute; inset: 22px 24px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; font: 500 12px var(--mono); font-stretch: 87.5%; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
+.matrix .hud b { color: var(--ink); font-weight: 600; }
+.matrix .tag { position: absolute; pointer-events: none; font: 500 11.5px/1.35 var(--mono); font-stretch: 87.5%; letter-spacing: .05em; text-transform: uppercase; color: var(--ink); opacity: 0; translate: 0 6px; transition: opacity .5s var(--ease), translate .5s var(--ease); white-space: nowrap; }
+.matrix .tag span { display: block; color: var(--ink4); }
+.matrix .tag.on { opacity: 1; translate: 0 0; }
+
+/* below the hero: same for both, so the change reads as the hero only */
+.row { max-width: 1200px; margin: 0 auto; padding: 80px 24px 160px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.row h2 { font: 600 24px var(--display); letter-spacing: -.02em; margin: 14px 0 8px; display: flex; gap: 12px; align-items: center; }
+.row h2 span { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--body); background: var(--s3); box-shadow: var(--lift); }
+.row p { color: var(--ink3); }
+.scroller { height: 160vh; }
+.scroller .hero { position: sticky; top: 84px; }
+</style>
+</head>
+<body>
+<header class="top"><div class="w">
+  <a class="brand" href="#"><span data-mark></span>Beacon</a>
+  <nav><a href="#">Demo</a><a href="#">How it works</a><a href="#">Severity</a><a href="#">FAQ</a></nav>
+  <a href="#" style="font-weight:600">Sign in</a><a class="btn" href="#">Get started</a>
+</div></header>
+
+<div class="switch" role="tablist">
+  <a href="?v=glass" id="t-glass">A · Reeded glass</a>
+  <a href="?v=matrix" id="t-matrix">B · Dot matrix</a>
+</div>
+
+<main id="main"></main>
+
+<template id="copy">
+  <div>
+    <h1>Find what your page <em>hides from people.</em></h1>
+    <p class="lede">Beacon opens your page in a real browser and finds the barriers you can't see: images with no description, buttons with no name, text too faint to read. Each one is pinned where it happens, with the fix.</p>
+    <div class="ctas"><a class="btn" href="#">Scan your first page →</a><a class="btn ghost" href="#">Try the demo</a></div>
+  </div>
+</template>
+<template id="row">
+  <section class="row">
+    <div><h2><span>1</span>Scan a page</h2><p>Add a URL. Beacon opens the page in Chromium, takes a full-page screenshot and runs axe-core checks.</p></div>
+    <div><h2><span>2</span>Inspect a finding</h2><p>Select a pin to see the affected HTML, why it matters and what to change in your code.</p></div>
+    <div><h2><span>3</span>Verify your fix</h2><p>Deploy the change and select Verify fix. Compare the new scan with earlier reports.</p></div>
+  </section>
+</template>
+
+<script>
+const v = new URLSearchParams(location.search).get("v") || "glass";
+document.getElementById("t-" + v)?.setAttribute("aria-current", "page");
+const main = document.getElementById("main");
+const copy = document.getElementById("copy").content.cloneNode(true);
+
+if (v === "glass") {
+  /* A. The page sits behind reeded glass: the way a barrier feels, a blur
+     of light you can't read. Scrolling clears the glass, flute by flute,
+     and Beacon's pins land on what was hidden. */
+  const N = 9;
+  main.innerHTML = `<div class="scroller"><section class="hero"><div class="c"></div>
+    <div class="glass" style="--p:0"><div class="orb"></div><div class="flutes"></div>
+      <div class="clear"><div class="pg-wrap"><div data-nw="pins"></div></div></div>
+      <p class="cap"><i></i><span>Scroll to clear the glass</span></p></div></section></div>`;
+  main.querySelector(".c").append(copy);
+  const flutes = main.querySelector(".flutes");
+  for (let i = 0; i < N; i++) {
+    const f = document.createElement("div");
+    f.className = "flute";
+    // Each flute refracts a slightly different strip: alternate shifts.
+    const shift = (i % 2 ? 1 : -1) * (14 + (i * 7) % 18);
+    f.style.cssText = `--i:${i};--n:${N};--shift:${shift}%`;
+    f.innerHTML = `<div class="pg"><div class="pg-wrap"><div data-nw></div></div></div>`;
+    flutes.append(f);
+  }
+  main.append(document.getElementById("row").content.cloneNode(true));
+  const glass = main.querySelector(".glass");
+  const cap = glass.querySelector(".cap span");
+  // Flutes clear one after another, left to right.
+  const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+  let t0 = performance.now();
+  const frame = (now) => {
+    const p = Math.min(1, scrollY / (innerHeight * 0.55));
+    glass.style.setProperty("--p", p.toFixed(3));
+    [...flutes.children].forEach((f, i) => f.style.setProperty("--p", ease(p * 1.6 - i * 0.07).toFixed(3)));
+    const clear = Math.min(1, Math.max(0, (p - .8) * 5));
+    glass.querySelector(".clear").style.opacity = clear;
+    flutes.style.opacity = 1 - clear;
+    cap.textContent = p > .95 ? "6 barriers found · northwind.app/signup" : "Scroll to clear the glass";
+    // The light behind drifts slowly.
+    const s = (now - t0) / 1000;
+    glass.style.setProperty("--ox", 38 + Math.sin(s / 5) * 10 + "%");
+    glass.style.setProperty("--oy", 52 + Math.cos(s / 7) * 8 + "%");
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+} else {
+  /* B. The page as a dot matrix: Beacon's view of it. A scan line runs down;
+     where it finds a barrier, those dots take the severity colour (colour
+     only on dots, per the rules) and a label lands beside them. */
+  main.innerHTML = `<section class="hero"><div class="c"></div>
+    <div class="matrix"><canvas></canvas>
+      <div class="hud"><div><b>northwind.app/signup</b> · scanning</div><div><div class="last" style="color:var(--ink);min-height:1.4em"></div><div class="n">0 of 6 found</div></div></div></div></section>`;
+  main.querySelector(".c").append(copy);
+  main.append(document.getElementById("row").content.cloneNode(true));
+  const box = main.querySelector(".matrix");
+  const cv = box.querySelector("canvas");
+  const ctx = cv.getContext("2d");
+  const css = getComputedStyle(document.documentElement);
+  const col = { c: css.getPropertyValue("--crit"), s: css.getPropertyValue("--ser"), m: css.getPropertyValue("--mod"), n: css.getPropertyValue("--min") };
+  // The page as ink amounts (0 empty … 1 solid), in a 0..1 box.
+  const blocks = [
+    [.06,.08,.14,.03,.9],[.62,.085,.24,.02,.45],[.86,.07,.06,.045,.55],
+    [.06,.2,.38,.07,1],[.06,.28,.34,.07,1],[.06,.39,.3,.025,.45],[.06,.43,.26,.025,.45],
+    [.06,.5,.26,.055,.25],[.33,.5,.12,.055,.55],
+    [.52,.18,.42,.4,.75],[.62,.25,.22,.2,.12],
+    [.06,.64,.27,.17,.3],[.36,.64,.27,.17,.3],[.66,.64,.28,.17,.3],
+    [.06,.86,.88,.08,.2],
+  ];
+  const issues = [
+    { s: "c", r: [.52,.18,.42,.4], t: "Missing image alt text", lx: .55, ly: .16 },
+    { s: "c", r: [.86,.07,.06,.045], t: "Unnamed menu button", lx: .58, ly: .045 },
+    { s: "s", r: [.06,.5,.26,.055], t: "Unlabeled email field", lx: .06, ly: .585 },
+    { s: "s", r: [.33,.5,.12,.055], t: "Low contrast button", lx: .47, ly: .5 },
+    { s: "n", r: [.06,.64,.27,.17], t: "Skipped heading level", lx: .06, ly: .825 },
+    { s: "m", r: [.06,.86,.88,.08], t: "Links outside a landmark", lx: .6, ly: .95 },
+  ];
+  const tags = issues.map((it) => {
+    const el = document.createElement("div");
+    el.className = "tag";
+    el.innerHTML = `${it.t}<span>${{c:"Critical",s:"Serious",m:"Moderate",n:"Minor"}[it.s]}</span>`;
+    el.hidden = true;
+    return el;
+  });
+  const inside = (x, y, r) => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+  let W, H, dpr;
+  const size = () => { dpr = devicePixelRatio; W = box.clientWidth; H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr; };
+  size(); addEventListener("resize", size);
+  const P = 7; // dot pitch
+  const t0 = performance.now();
+  const draw = (now) => {
+    const t = ((now - t0) / 1000) % 9; // 6s scan, 3s hold
+    const scan = Math.min(1, t / 6) * 1.04 - 0.02; // scan line, 0..1 of height
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const ix = 0.06, iy = 0.1, iw = 0.88, ih = 0.78; // page box inside the panel
+    let found = 0;
+    issues.forEach((it, k) => { const hit = scan > it.r[1] + it.r[3] / 2; tags[k].classList.toggle("on", hit && t < 8.6); if (hit) found++; });
+    box.querySelector(".n").textContent = found === 6 ? "6 of 6 found · scan complete" : `${found} of 6 found`;
+    const lastIt = [...issues].filter((it) => scan > it.r[1] + it.r[3] / 2).pop();
+    box.querySelector(".last").innerHTML = lastIt ? `<i class="dot" data-s="${lastIt.s}" style="margin-right:10px"></i>${lastIt.t} · <span style="color:var(--ink4)">${{c:"Critical",s:"Serious",m:"Moderate",n:"Minor"}[lastIt.s]}</span>` : "";
+    for (let y = P; y < H; y += P) for (let x = P; x < W; x += P) {
+      const u = (x / W - ix) / iw, w = (y / H - iy) / ih;
+      let ink = 0.04; // the empty field, barely there
+      if (u >= 0 && u <= 1 && w >= 0 && w <= 1) {
+        ink = 0.1;
+        for (const b of blocks) if (inside(u, w, b)) ink = Math.max(ink, b[4]);
+      }
+      const d = w - scan;
+      const lit = d < 0;
+      let c = "230,231,233", a = ink * (lit ? 0.85 : 0.25), r = 0.6 + ink * 1.9;
+      if (Math.abs(d) < 0.012) { a = 0.9; r = 1.6; } // the scan line
+      if (lit && u >= 0 && u <= 1) for (const it of issues) if (inside(u, w, it.r)) { c = col[it.s].trim(); a = 0.35 + ink * 0.6; r = 0.8 + ink * 1.4; break; }
+      ctx.fillStyle = c.startsWith("#") ? c : `rgb(${c})`;
+      ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+}
+// The sample page and mark fill in once the hero exists.
+document.body.append(Object.assign(document.createElement("script"), { src: "northwind.js" }));
+</script>
+</body>
+</html>

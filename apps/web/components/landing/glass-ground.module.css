@@ -1,0 +1,43 @@
+/* The ground: a soft light seen through reeded glass. Each flute shows the
+   light shifted by its own bend, with a bright left edge and a shaded
+   right one; grain on top; it fades into the page below the report's top. */
+.ground {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  display: flex;
+  height: var(--ground-height, 100%);
+  overflow: hidden;
+  pointer-events: none;
+  container-type: inline-size;
+  mask-image: var(--ground-mask, none);
+}
+.ground i {
+  flex: 1;
+  background-image: var(--flute-ambient), var(--glass-orb);
+  /* --glass-orb is two layers: both span the page and shift together. */
+  --x: calc(var(--i) * -100cqw / 16 + var(--bend) * 1.6cqw);
+  background-size:
+    100% 100%,
+    100cqw 100%,
+    100cqw 100%;
+  background-position:
+    0 0,
+    var(--x) 0,
+    var(--x) 0;
+}
+/* Phones: half as many, wider flutes. Each kept flute still starts where
+   its index says, so the light lines up. */
+@media (max-width: 760px) {
+  .ground i:nth-child(even) {
+    display: none;
+  }
+}
+.ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain);
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+}

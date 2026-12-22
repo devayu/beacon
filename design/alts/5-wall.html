@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Alt 5 · Monitor wall</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.frame{background:var(--void)}
+.wall{position:absolute;left:520px;top:-40px;display:grid;grid-template-columns:repeat(4,250px);gap:14px;transform-origin:0 0}
+.card{border-radius:11px;background:linear-gradient(180deg,#171a21,#111318);box-shadow:var(--lift);padding:8px 8px 12px}
+.th{height:150px;border-radius:7px;background:#e8eaee;position:relative;overflow:hidden;padding:12px}
+.th .b{height:6px;border-radius:3px;background:#c9ced6;margin-bottom:8px}
+.th .t{height:14px;width:70%;border-radius:3px;background:#151821;margin:14px 0 8px}
+.th .blk{position:absolute;border-radius:6px}
+.th .pin{position:absolute;width:16px;height:16px;font-size:9px;box-shadow:0 0 0 2px #e8eaee}
+.meta{padding:10px 6px 0;display:flex;justify-content:space-between;align-items:center}
+.meta b{font:500 12.5px var(--mono);font-stretch:87.5%;color:var(--ink)}
+.meta span{display:flex;gap:4px}
+.meta .dot{width:6px;height:6px}
+.hist{display:flex;gap:3px;align-items:end;height:18px;margin:10px 6px 0}
+.hist i{flex:1;border-radius:2px;background:var(--s4)}
+.hist i.x{background:var(--s5)}
+.fade{position:absolute;inset:0;background:linear-gradient(180deg,var(--void) 60px,rgb(6 7 9/0) 150px),linear-gradient(90deg,var(--void) 34%,rgb(6 7 9/85%) 44%,rgb(6 7 9/0) 70%),linear-gradient(0deg,var(--void),rgb(6 7 9/0) 30%)}
+.top{position:relative;z-index:2;display:flex;align-items:center;gap:30px;padding:26px 64px;font-size:14.5px;color:var(--ink2)}
+.top .brand{margin-right:auto;color:var(--ink)}
+.top .btn{height:40px;padding:0 16px;font-size:14px}
+.copy{position:absolute;z-index:2;left:64px;top:200px;width:560px}
+.k{display:inline-flex;gap:10px;align-items:center;padding:7px 12px;border-radius:7px;background:var(--s2);box-shadow:var(--lift);font:500 12.5px var(--mono);font-stretch:87.5%;color:var(--ink2)}
+.copy h1{font:600 74px/.98 var(--display);letter-spacing:-.045em;margin:26px 0 22px}
+.copy p{font-size:18px;color:var(--ink2);max-width:44ch;margin-bottom:28px}
+.copy .row{display:flex;gap:10px}
+.copy .facts{margin-top:46px;display:flex;gap:36px}
+.copy .facts div{font:500 12.5px var(--mono);color:var(--ink3);text-transform:uppercase;letter-spacing:.06em}
+.copy .facts b{display:block;font:600 30px var(--display);letter-spacing:-.03em;color:var(--ink);text-transform:none;margin-bottom:4px}
+/* signup */
+.su{display:grid;grid-template-columns:1fr 1fr;height:100%}
+.su .l{padding:28px 64px;display:flex;flex-direction:column;position:relative;z-index:2}
+.su form{margin:auto 0;max-width:420px;display:grid;gap:18px}
+.su h1{font:600 42px/1.04 var(--display);letter-spacing:-.035em}
+.su .sub{color:var(--ink3);margin:-6px 0 6px}
+.su .btn{justify-content:center}
+.night{margin:8px;border-radius:14px;background:linear-gradient(180deg,#0b0c10 38%,#171a21 82%);box-shadow:var(--lift);padding:56px;display:flex;flex-direction:column;justify-content:center;gap:28px}
+.when{font:600 64px/1 var(--display);letter-spacing:-.04em}
+.when span{color:var(--ink4)}
+.tl{display:grid;gap:8px}
+.tl div{display:grid;grid-template-columns:80px 1fr auto;gap:16px;align-items:center;padding:14px 16px;border-radius:9px;background:var(--s1);font-size:14.5px;color:var(--ink2)}
+.tl div:first-child{background:linear-gradient(180deg,#272c35,#21252d);box-shadow:var(--lift);color:var(--ink)}
+.tl code{font:12.5px var(--mono);color:var(--ink3)}
+.tl .c{display:flex;gap:10px;font:500 12.5px var(--mono)}
+.tl .c span{display:flex;gap:5px;align-items:center}
+</style></head><body>
+<section class="frame" id="landing">
+  <div class="wall" id="wall"></div><div class="fade"></div>
+  <nav class="top"><a class="brand"><i data-mark></i>Beacon</a><a>Sample project</a><a>How it works</a><a>FAQ</a><a>Sign in</a><a class="btn">Get started</a></nav>
+  <div class="copy"><span class="k"><span class="dot" data-s="o"></span>northwind.app · 20 pages · scanned 02:00 UTC</span>
+    <h1>Every page of your site, checked every night.</h1>
+    <p>Pick pages from your sitemap. Beacon scans each one in a real browser, pins the accessibility issues and shows what changed since the last scan.</p>
+    <div class="row"><a class="btn">Add your site →</a><a class="btn ghost">Open sample project</a></div>
+    <div class="facts"><div><b>WCAG 2.2</b>Level AA</div><div><b>2 themes</b>Light + dark</div><div><b>Cron</b>Your schedule</div></div></div>
+</section>
+<section class="frame" id="signup">
+  <div class="su">
+    <div class="l"><a class="brand"><i data-mark></i>Beacon</a>
+      <form><h1>Create your account</h1><p class="sub">Add a site, choose pages, set a schedule.</p>
+        <div><label class="lb">Full name</label><input class="f" placeholder="Enter your full name"></div><div><label class="lb">Email</label><input class="f" placeholder="you@example.com"></div><div><label class="lb">Password</label><input class="f" placeholder="At least 8 characters"></div>
+        <a class="btn">Create account</a><p style="text-align:center;color:var(--ink2)">Already have an account? <u>Sign in</u></p></form></div>
+    <div class="night"><div class="when">Every night<br><span>at 02:00 UTC.</span></div>
+      <div class="tl">
+        <div><code>Tonight</code><span>/pricing</span><span class="c"><span><i class="dot" data-s="c"></i>1 new</span></span></div>
+        <div><code>Tue</code><span>/pricing</span><span class="c"><span><i class="dot" data-s="o"></i>No change</span></span></div>
+        <div><code>Mon</code><span>/signup</span><span class="c"><span><i class="dot" data-s="o"></i>2 fixed</span></span></div>
+        <div><code>Sun</code><span>/blog/launch</span><span class="c"><span><i class="dot" data-s="o"></i>No change</span></span></div>
+      </div></div>
+  </div>
+</section>
+<script src="northwind.js"></script>
+<script>
+const paths=["/","/pricing","/signup","/blog","/docs","/customers","/changelog","/about","/careers","/security","/blog/launch","/docs/api","/status","/contact","/legal","/integrations","/press","/login","/terms","/help"];
+const sev=["c","s","m","n"];let seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;
+const blocks=()=>{let h="";const n=1+Math.floor(r()*3);for(let i=0;i<n;i++){const x=10+r()*60,y=45+r()*35,w=20+r()*40;h+=`<span class="blk" style="left:${x}%;top:${y}%;width:${w}%;height:${12+r()*20}%;background:${["#cfd5de","#2b55d9","#dfe3ea","#151821"][Math.floor(r()*4)]}"></span>`}return h};
+document.getElementById("wall").innerHTML=paths.map((p,i)=>{const pins=Math.floor(r()*4);let ph="";for(let k=0;k<pins;k++)ph+=`<span class="pin" data-s="${sev[Math.floor(r()*4)]}" style="left:${15+r()*70}%;top:${20+r()*65}%">${k+1}</span>`;
+const dots=Array.from({length:pins||0},()=>`<i class="dot" data-s="${sev[Math.floor(r()*4)]}"></i>`).join("")||`<i class="dot" data-s="o"></i>`;
+const hist=Array.from({length:12},()=>`<i class="${r()>.8?"x":""}" style="height:${20+r()*80}%"></i>`).join("");
+return `<div class="card"><div class="th"><div class="b" style="width:${30+r()*50}%"></div><div class="t" style="width:${40+r()*45}%"></div><div class="b" style="width:${50+r()*30}%"></div>${blocks()}${ph}</div><div class="meta"><b>${p}</b><span>${dots}</span></div><div class="hist">${hist}</div></div>`}).join("");
+</script></body></html>

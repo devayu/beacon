@@ -1,0 +1,263 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beacon · scan</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--bg:#050608;--field:#101217;--field2:#171a21;--tx:#eceef0;--tx2:#a9aeb5;--tx3:#6f747c;--m:60px}
+body{background:var(--bg);color:var(--tx)}
+.m{padding-inline:var(--m)}
+.lab{font:500 13px var(--mono);font-stretch:87.5%;color:var(--tx3);letter-spacing:.02em}
+.lab::before{content:"//";margin-right:2px}
+/* nav */
+.nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;height:56px;background:rgb(5 6 8/86%);backdrop-filter:blur(10px)}
+.nav .brand{font-size:20px;margin-right:auto}
+.nav .mark{width:22px;height:22px}
+.nav .links{display:flex;gap:30px;font:500 13.5px var(--mono);font-stretch:87.5%;color:var(--tx2);position:absolute;left:50%;translate:-50% 0}
+.nav .links a:hover{color:var(--tx)}
+.nav .r{display:flex;gap:8px;align-items:center}
+.nav .r a{font:500 13.5px var(--mono);font-stretch:87.5%}
+.nav .r .si{padding:0 14px;color:var(--tx2)}
+.chipbtn{display:inline-flex;align-items:center;gap:10px;height:36px;padding:0 14px;border-radius:6px;background:var(--tx);color:#06070a;font:600 13.5px var(--mono);font-stretch:87.5%}
+/* hero */
+.hero{padding-top:84px}
+.h1{font:500 clamp(54px,6.4vw,96px)/.98 var(--display);letter-spacing:-.055em;margin-top:22px}
+.h1 span{display:block}
+.h1 .r2{text-align:right}
+.herorow{display:flex;justify-content:space-between;align-items:flex-start;margin-top:36px;gap:40px}
+.herorow p{max-width:44ch;color:var(--tx2);font-size:17px;line-height:1.55}
+.url{display:flex;align-items:center;gap:6px;padding:5px 5px 5px 16px;border-radius:9px;background:var(--tx);color:#06070a;box-shadow:0 20px 50px -20px rgb(0 0 0/80%)}
+.url span{font:500 15px var(--mono);font-stretch:87.5%;color:#6a6f77;width:250px}
+.url a{height:42px;padding:0 16px;border-radius:6px;background:#06070a;color:var(--tx);display:flex;align-items:center;gap:8px;font:600 14px var(--body)}
+.url+small{display:block;margin-top:10px;text-align:right;font:12.5px var(--mono);color:var(--tx3)}
+.art{position:relative;margin-top:40px;aspect-ratio:1000/560;max-height:780px;overflow:hidden}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+.art .pin{position:absolute;translate:-50% -50%;scale:0;box-shadow:0 0 0 4px var(--bg);transition:scale .5s var(--ease)}
+.art.done .pin{scale:1}
+.art .pin::after{content:"";position:absolute;inset:-6px;border-radius:50%;box-shadow:0 0 0 1.5px var(--c);opacity:0}
+.art.done .pin::after{animation:ring 2.8s var(--ease) infinite;animation-delay:var(--d)}
+@keyframes ring{0%{opacity:.8;scale:.9}70%,100%{opacity:0;scale:1.9}}
+.scanbar{position:absolute;left:0;right:0;height:2px;top:0;background:linear-gradient(90deg,transparent,rgb(236 238 240/90%) 20% 80%,transparent);box-shadow:0 0 24px 6px rgb(236 238 240/18%);opacity:0}
+/* statement */
+.stmt{padding-block:200px 220px}
+.stmt p{font:500 clamp(36px,4.2vw,60px)/1.12 var(--display);letter-spacing:-.04em;max-width:22ch}
+.stmt .w{color:#2a2e35;transition:color .4s}
+.stmt .w.on{color:var(--tx)}
+.stmt .in{margin-left:auto;margin-right:0;text-align:left;max-width:20ch}
+/* section heads */
+.sh{display:flex;justify-content:space-between;align-items:end;gap:40px}
+.sh h2{font:500 clamp(40px,4.4vw,64px)/1 var(--display);letter-spacing:-.05em;margin-top:18px}
+.sh p{max-width:40ch;color:var(--tx2);font-size:16.5px;text-align:left}
+.ticks{height:22px;margin:64px 0 0;background:repeating-linear-gradient(90deg,var(--tc,#3a3f48) 0 2px,transparent 2px 8px);-webkit-mask:linear-gradient(90deg,rgb(0 0 0/35%),#000 50%,rgb(0 0 0/35%))}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.cols>div{padding:30px 40px 0 0}
+.cols .n{font:500 13px var(--mono);color:var(--tx3)}
+.cols h3{font:500 30px/1.1 var(--display);letter-spacing:-.035em;margin:64px 0 14px}
+.cols p{color:var(--tx2);max-width:34ch}
+/* how: product mock */
+.how{padding-top:220px}
+.mock{margin:96px var(--m) 0;border-radius:12px;background:var(--field);box-shadow:0 60px 120px -40px rgb(0 0 0/90%);overflow:hidden}
+.mbar{display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--field2);font:500 13px var(--mono);font-stretch:87.5%;color:var(--tx2)}
+.mbar b{color:var(--tx);font-weight:500}
+.mbar .st{margin-left:auto;display:flex;align-items:center;gap:8px}
+.mbar .bt{padding:7px 12px;border-radius:6px;background:var(--bg);color:var(--tx)}
+.mbody{display:grid;grid-template-columns:1fr 400px;min-height:620px}
+.mcap{padding:40px;background:radial-gradient(rgb(236 238 240/6%) 1px,transparent 1.2px) 0 0/18px 18px;display:grid;place-items:center}
+.mcap .nw{width:100%;box-shadow:0 30px 60px -30px rgb(0 0 0/90%)}
+.mside{background:var(--field2);padding:22px;display:flex;flex-direction:column;gap:6px}
+.mside h4{font:500 13px var(--mono);color:var(--tx3);margin:4px 6px 10px}
+.fi{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;padding:11px 10px;border-radius:7px;font-size:14px;color:var(--tx2)}
+.fi.on{background:#23272f;color:var(--tx)}
+.fi .pin{width:22px;height:22px;box-shadow:none;font-size:11px}
+.fi small{font-size:12.5px;color:var(--tx3)}
+.det{margin-top:auto;padding:18px;border-radius:9px;background:var(--bg)}
+.det .sv{font-size:13px;font-weight:600;color:var(--crit)}
+.det h5{font:500 19px var(--display);letter-spacing:-.02em;margin:6px 0 6px}
+.det p{color:var(--tx2);font-size:14px}
+.det code{display:block;margin-top:14px;padding:12px;border-radius:7px;background:var(--field);font:12.5px/1.6 var(--mono);font-stretch:87.5%;color:#b9f0d2}
+.mfoot{display:flex;justify-content:space-between;height:40px;align-items:center;padding:0 18px;background:var(--field2);font:12.5px var(--mono);color:var(--tx3)}
+.cta-c{display:flex;justify-content:center;margin:72px 0 0}
+.ghostbtn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 20px;border-radius:8px;background:var(--field2);font:500 14px var(--mono);font-stretch:87.5%;color:var(--tx)}
+/* projects field */
+.field{margin-top:220px;background:var(--field);padding:150px 0 0;position:relative;overflow:hidden}
+.mon{margin:88px var(--m) 0;border-radius:12px 12px 0 0;background:var(--bg);overflow:hidden}
+.mhead{display:flex;align-items:center;gap:16px;padding:22px 24px}
+.mhead h4{font:500 22px var(--display);letter-spacing:-.02em;margin-right:auto}
+.pill{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:6px;background:var(--field2);font:500 12.5px var(--mono);font-stretch:87.5%;color:var(--tx2)}
+.rows{display:grid}
+.row{display:grid;grid-template-columns:28px 1.4fr 1fr 1fr 1.6fr 90px;gap:20px;align-items:center;padding:16px 24px;font-size:14.5px;color:var(--tx2)}
+.row:nth-child(odd){background:rgb(255 255 255/1.6%)}
+.row .p{font:500 14px var(--mono);font-stretch:87.5%;color:var(--tx)}
+.row .sd{display:flex;gap:10px;font:500 12.5px var(--mono)}
+.row .sd span{display:flex;gap:5px;align-items:center}
+.row .h{display:flex;gap:3px;align-items:end;height:22px}
+.row .h i{flex:1;border-radius:1px;background:#2b3038}
+.row .h i.c{background:linear-gradient(var(--crit),var(--crit)) top/100% 2px no-repeat,#2b3038}
+.row .h i:last-child{background:linear-gradient(var(--ok),var(--ok)) top/100% 2px no-repeat,#363c46}
+.cb{width:18px;height:18px;border-radius:4px;background:var(--tx);display:grid;place-items:center;color:#000;font-size:12px}
+.cb.off{background:var(--field2)}
+.row.paused{opacity:.45}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);margin-top:80px}
+.mgrid>div{padding-right:40px}
+.mgrid .n{font:500 13px var(--mono);color:var(--tx3)}
+.mgrid h3{font:500 26px/1.15 var(--display);letter-spacing:-.03em;margin:40px 0 12px}
+.mgrid p{color:var(--tx2);max-width:34ch}
+/* faq */
+.faq{padding-block:220px 200px;display:grid;grid-template-columns:1fr 1.3fr;gap:80px}
+.faq h2{font:500 clamp(40px,4.4vw,64px)/1 var(--display);letter-spacing:-.05em;margin-top:18px}
+.qa{display:grid;gap:6px}
+.q{padding:26px 28px;border-radius:10px;background:var(--field)}
+.q summary{display:flex;justify-content:space-between;align-items:center;list-style:none;font:500 19px var(--display);letter-spacing:-.015em}
+.q summary::after{content:"+";font:400 22px var(--mono);color:var(--tx3)}
+.q[open] summary::after{content:"−"}
+.q p{margin-top:14px;color:var(--tx2);max-width:60ch}
+/* footer */
+footer{background:var(--field);padding-top:110px;position:relative;overflow:hidden}
+.fend{display:flex;justify-content:space-between;align-items:end;gap:40px}
+.fend h2{font:500 clamp(48px,5.6vw,84px)/.98 var(--display);letter-spacing:-.055em}
+.fcols{display:grid;grid-template-columns:repeat(4,1fr);margin-top:120px;font-size:15px;color:var(--tx2)}
+.fcols div{display:grid;gap:12px;align-content:start}
+.fcols .lab{margin-bottom:8px}
+.fart{height:300px;margin-top:80px;position:relative}
+.fart svg{position:absolute;inset:0;width:100%;height:100%}
+.fbase{display:flex;justify-content:space-between;padding:18px var(--m);font:12.5px var(--mono);color:var(--tx3);position:relative}
+/* signup */
+#signup{display:grid;grid-template-columns:560px 1fr;height:100vh;min-height:860px}
+#signup .side{padding:22px var(--m);display:flex;flex-direction:column}
+#signup form{margin:auto 0;display:grid;gap:20px;width:100%;max-width:400px}
+#signup h1{font:500 50px/1 var(--display);letter-spacing:-.05em;margin:14px 0 4px}
+#signup .s2{color:var(--tx2);margin-bottom:10px}
+#signup input.f{background:var(--field);border-radius:8px}
+#signup .go{justify-content:center;height:48px;border-radius:8px;background:var(--tx);color:#06070a;display:flex;align-items:center;font:600 15px var(--body)}
+#signup .alt{text-align:center;font:13px var(--mono);color:var(--tx3)}
+#signup .alt a{color:var(--tx);text-decoration:underline;text-underline-offset:4px}
+#signup .pane{background:var(--field);position:relative;overflow:hidden}
+#signup .pane .art{position:absolute;inset:80px 0 0;height:auto;margin:0}
+#signup .pane .lab{position:absolute;left:48px;top:40px}
+@media (prefers-reduced-motion:reduce){.art .pin{scale:1;transition:none}.art .pin::after{animation:none!important}.stmt .w{color:var(--tx)}}
+</style></head><body>
+
+<div id="landing">
+<header class="nav m"><a class="brand"><i data-mark></i>Beacon</a>
+  <nav class="links"><a href="#how">how it works</a><a href="#projects">projects</a><a href="#faq">faq</a><a>sample report</a></nav>
+  <div class="r"><a class="si">sign in</a><a class="chipbtn">get started →</a></div></header>
+
+<section class="hero">
+  <div class="m"><p class="lab">accessibility checks for web pages · wcag 2.2 aa</p>
+    <h1 class="h1"><span>See what stops people</span><span class="r2">using your page.</span></h1>
+    <div class="herorow"><p>Paste a URL. Beacon opens the page in a real browser, pins every accessibility issue where it happens, and shows you the code that fixes it.</p>
+      <div><div class="url"><span>https://yoursite.com</span><a>Scan page →</a></div><small>no script to install</small></div></div></div>
+  <div class="art" id="art1" data-page="hero"><svg></svg><span class="scanbar"></span></div>
+</section>
+
+<section class="stmt m"><p id="stmt">Most barriers on a page are invisible to the people who build it. Beacon puts each one where you can see it.</p></section>
+
+<section class="how m" id="how">
+  <div class="sh"><div><p class="lab">how it works</p><h2>Three steps.<br>One page at a time.</h2></div><p>No setup, no browser extension. Beacon checks the page in Chromium in light and dark mode against WCAG 2.2 AA.</p></div>
+  <div class="ticks"></div>
+  <div class="cols">
+    <div><span class="n">[01]</span><h3>Scan a page</h3><p>Paste a URL. Beacon takes a full-page screenshot and runs axe-core checks on what loads.</p></div>
+    <div><span class="n">[02]</span><h3>Read the finding</h3><p>Every issue is a numbered pin on the screenshot. Select one to see the HTML, why it matters and what to change.</p></div>
+    <div><span class="n">[03]</span><h3>Verify the fix</h3><p>Ship the change and rescan. The new report sits next to the old one in the page’s history.</p></div>
+  </div>
+</section>
+<div class="mock">
+  <div class="mbar"><span>northwind.app</span><span>›</span><b>/signup</b><span class="st"><i class="dot" data-s="o"></i>scan complete · 6 findings</span><span class="bt">rescan</span></div>
+  <div class="mbody"><div class="mcap"><div data-nw="spot"></div></div>
+    <div class="mside"><h4>findings · worst first</h4>
+      <div class="fi on" data-s="c"><span class="pin">1</span>Hero image has no alt text<small>critical</small></div>
+      <div class="fi" data-s="c"><span class="pin">2</span>Menu button has no name<small>critical</small></div>
+      <div class="fi" data-s="s"><span class="pin">3</span>Email field has no label<small>serious</small></div>
+      <div class="fi" data-s="s"><span class="pin">4</span>Trial button text is 2.6:1<small>serious</small></div>
+      <div class="fi" data-s="m"><span class="pin">5</span>Footer links outside a landmark<small>moderate</small></div>
+      <div class="fi" data-s="n"><span class="pin">6</span>Plan names skip a heading level<small>minor</small></div>
+      <div class="det"><span class="sv">Critical · WCAG 1.1.1</span><h5>Hero image has no alt text</h5><p>Screen reader users hear nothing where this picture is.</p><code>&lt;img alt="Invoice marked paid, reminder sent"&gt;</code></div></div></div>
+  <div class="mfoot"><span>chromium · 1440 × 2960 · light + dark</span><span>axe-core · wcag 2.2 aa</span></div>
+</div>
+<div class="cta-c"><a class="ghostbtn">open the sample report ↗</a></div>
+
+<section class="field" id="projects">
+  <div class="m"><div class="sh"><div><p class="lab">projects + monitoring</p><h2>Watch the whole site,<br>not just one page.</h2></div><p>Add a site, pick pages from its sitemap and choose when they’re scanned. Pause a page any time.</p></div>
+    <div class="mgrid">
+      <div><span class="n">[01]</span><h3>Pages from your sitemap</h3><p>Beacon reads sitemap.xml so you can tick the pages that matter.</p></div>
+      <div><span class="n">[02]</span><h3>Scans on your schedule</h3><p>Every night, every Monday, or any cron you like. Pause and resume per page.</p></div>
+      <div><span class="n">[03]</span><h3>History for every page</h3><p>Each scan is kept, so you can see what broke and when it was fixed.</p></div>
+    </div></div>
+  <div class="mon">
+    <div class="mhead"><h4>northwind.app</h4><span class="pill"><i class="dot" data-s="o"></i>every night · 02:00 UTC</span><span class="pill">8 of 20 pages</span><span class="pill">+ add page</span></div>
+    <div class="rows" id="rows"></div>
+  </div>
+</section>
+
+<section class="faq m" id="faq">
+  <div><p class="lab">faq</p><h2>Questions,<br>answered.</h2></div>
+  <div class="qa">
+    <details class="q" open><summary>Do I need to install anything?</summary><p>No. Add a page URL and start a scan. You don’t need to add a script to your site.</p></details>
+    <details class="q"><summary>Does Beacon scan my whole site?</summary><p>Beacon checks the pages you choose. Enter a URL, select paths from the sitemap and scan them together. You can also schedule recurring checks.</p></details>
+    <details class="q"><summary>What can it find?</summary><p>Beacon uses axe-core to check for missing image descriptions, unnamed buttons, unlabeled fields, low text contrast, missing landmarks and more.</p></details>
+    <details class="q"><summary>Does a clean scan mean my page is accessible?</summary><p>No. Automated rules miss many barriers. Test with a keyboard and a screen reader, and ask people who use assistive technology to try real tasks.</p></details>
+  </div>
+</section>
+</div>
+
+<footer>
+  <div class="m"><div class="fend"><h2>Start with<br>one page.</h2><div class="url"><span>https://yoursite.com</span><a>Scan page →</a></div></div>
+    <div class="fcols"><div><span class="lab">product</span><a>How it works</a><a>Projects</a><a>Sample report</a></div><div><span class="lab">account</span><a>Sign in</a><a>Get started</a></div><div><span class="lab">built on</span><a>axe-core</a><a>Playwright</a></div><div><span class="lab">help</span><a>FAQ</a></div></div></div>
+  <div class="fart" id="fart"><svg></svg></div>
+  <div class="fbase"><span>© 2026 Beacon</span><span>beacon.offspace.studio</span></div>
+</footer>
+
+<section id="signup">
+  <div class="side"><a class="brand"><i data-mark></i>Beacon</a>
+    <form><p class="lab">create your account</p><h1>Scan your<br>first page.</h1><p class="s2">Make an account, then paste a URL.</p>
+      <div><label class="lb">Name</label><input class="f" placeholder="Your name"></div>
+      <div><label class="lb">Email</label><input class="f" placeholder="you@example.com"></div>
+      <div><label class="lb">Password</label><input class="f" placeholder="At least 8 characters"></div>
+      <a class="go">Create account</a><p class="alt">have an account? <a>sign in</a></p></form></div>
+  <div class="pane"><p class="lab">northwind.app/signup · 6 findings</p><div class="art" id="art2" data-page="hero"><svg></svg><span class="scanbar"></span></div></div>
+</section>
+
+<script src="northwind.js"></script>
+<script>
+const NS="http://www.w3.org/2000/svg";
+let seed=11;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+// A web page drawn in scanlines. Blocks in a 1000x560 box: [x,y,w,h,density]
+const PAGE=[[260,40,480,10,1],[260,40,40,10,1.4],[640,40,100,10,.6],
+ [260,100,250,22,1.4],[260,132,220,22,1.4],[260,170,190,8,.6],[260,184,170,8,.6],
+ [260,212,150,20,.9],[416,212,70,20,1.3],
+ [540,96,200,150,1.15],
+ [260,280,150,90,.75],[425,280,150,90,.75],[590,280,150,90,.75],
+ [260,394,480,22,.5]];
+const PINS=[{s:"c",x:540,y:100},{s:"c",x:738,y:44},{s:"s",x:262,y:220},{s:"s",x:484,y:220},{s:"m",x:738,y:404},{s:"n",x:405,y:284}];
+function drawPage(el,{w=1000,h=560,scale=1,ground=true}={}){
+  const svg=el.querySelector("svg");svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.setAttribute("preserveAspectRatio","xMidYMin slice");
+  const g=document.createElementNS(NS,"g");svg.append(g);const rows=[];
+  for(let y=0;y<h;y+=5){const r=document.createElementNS(NS,"g");r.dataset.y=y;
+    // ground: long faint lines, stepped like a horizon, under and around the page
+    if(ground&&y>440){const step=Math.floor((y-440)/22);const a=.05+step*.035;let x=0;while(x<w){const len=40+rnd()*260;const ln=document.createElementNS(NS,"line");ln.setAttribute("x1",x);ln.setAttribute("x2",x+len);ln.setAttribute("y1",y);ln.setAttribute("y2",y);ln.setAttribute("stroke",`rgb(236 238 240/${Math.min(a,.32)*(.5+rnd())})`);ln.setAttribute("stroke-width",1.4);r.append(ln);x+=len+rnd()*30}}
+    // page outline field
+    if(y>=20&&y<=430){const ln=document.createElementNS(NS,"line");ln.setAttribute("x1",235);ln.setAttribute("x2",765);ln.setAttribute("y1",y);ln.setAttribute("y2",y);ln.setAttribute("stroke","rgb(236 238 240/.06)");ln.setAttribute("stroke-width",1.4);r.append(ln)}
+    PAGE.forEach(([bx,by,bw,bh,d])=>{if(y>=by&&y<by+bh){let x=bx;while(x<bx+bw){const len=Math.min(bx+bw-x,8+rnd()*70*d);const ln=document.createElementNS(NS,"line");ln.setAttribute("x1",x);ln.setAttribute("x2",x+len);ln.setAttribute("y1",y);ln.setAttribute("y2",y);ln.setAttribute("stroke",`rgb(236 238 240/${(.35+rnd()*.5)*Math.min(1,d)})`);ln.setAttribute("stroke-width",1.6);r.append(ln);x+=len+(rnd()<.2?4+rnd()*10:2)}}});
+    g.append(r);rows.push(r)}
+  // pins as HTML so they stay round at any size
+  const pins=PINS.map((p,i)=>{const s=document.createElement("span");s.className="pin";s.dataset.s=p.s;s.textContent=i+1;s.style.setProperty("--d",i*.45+"s");s.style.transitionDelay=i*.12+"s";el.append(s);return [s,p]});
+  const place=()=>{const r=el.getBoundingClientRect();const k=Math.max(r.width/w,r.height/h);const ox=(r.width-w*k)/2,oy=0;pins.forEach(([s,p])=>{s.style.left=ox+p.x*k+"px";s.style.top=oy+p.y*k+"px"})};place();addEventListener("resize",place);
+  // scan reveal
+  const bar=el.querySelector(".scanbar");const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce){el.classList.add("done");return}
+  rows.forEach(r=>r.style.opacity=0);let t0;const dur=2600;
+  const tick=t=>{t0??=t;const p=Math.min(1,(t-t0)/dur);const yy=p*h;rows.forEach(r=>{if(+r.dataset.y<=yy)r.style.opacity=1});
+    const rr=el.getBoundingClientRect();const k=Math.max(rr.width/w,rr.height/h),oy=0;bar.style.top=oy+yy*k+"px";bar.style.opacity=p<1?1:0;
+    if(p<1)requestAnimationFrame(tick);else el.classList.add("done")};
+  setTimeout(()=>requestAnimationFrame(tick),300);
+}
+drawPage(document.getElementById("art1"));
+drawPage(document.getElementById("art2"),{ground:true});
+// footer: the Beacon mark's beams as scanlines
+(function(){const el=document.getElementById("fart"),svg=el.querySelector("svg"),w=1440,h=300;svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.setAttribute("preserveAspectRatio","none");
+ for(let y=0;y<h;y+=5){const k=y/h;let x=0;while(x<w){const len=20+rnd()*200;const ln=document.createElementNS(NS,"line");ln.setAttribute("x1",x);ln.setAttribute("x2",x+len);ln.setAttribute("y1",y);ln.setAttribute("y2",y);const near=Math.abs((x+len/2)-w*.5)/(w*.5);ln.setAttribute("stroke",`rgb(236 238 240/${(.03+k*.22)*(1.2-near)})`);ln.setAttribute("stroke-width",1.4);svg.append(ln);x+=len+4+rnd()*40*(1-k)}}})();
+// statement: words light up as it scrolls into view
+(function(){const p=document.getElementById("stmt");p.innerHTML=p.textContent.split(" ").map(w=>`<span class="w">${w}</span>`).join(" ");const ws=[...p.querySelectorAll(".w")];
+ const up=()=>{const r=p.getBoundingClientRect();const prog=Math.min(1,Math.max(0,(innerHeight*.85-r.top)/(r.height+innerHeight*.35)));const n=Math.round(prog*ws.length);ws.forEach((w,i)=>w.classList.toggle("on",i<n))};addEventListener("scroll",up,{passive:true});up()})();
+// monitor rows
+(function(){const P=[["/","2h ago",[["c",0],["s",1],["m",2]],0],["/pricing","2h ago",[["c",1],["s",0],["m",1]],0],["/signup","2h ago",[["c",2],["s",2],["m",1]],0],["/blog","2h ago",[["c",0],["s",0],["m",1]],0],["/docs","2h ago",[["c",0],["s",1],["m",0]],0],["/customers","yesterday",[["c",0],["s",0],["m",0]],1]];
+ document.getElementById("rows").innerHTML=P.map(([p,t,c,paused])=>{const hist=Array.from({length:16},(_,i)=>`<i class="${i<5&&rnd()>.4?"c":""}" style="height:${30+rnd()*70}%"></i>`).join("");const sd=c.filter(([,n])=>n).map(([s,n])=>`<span><i class="dot" data-s="${s}"></i>${n}</span>`).join("")||`<span><i class="dot" data-s="o"></i>clear</span>`;
+ return `<div class="row ${paused?"paused":""}"><span class="cb ${paused?"off":""}">${paused?"":"✓"}</span><span class="p">${p}</span><span>${paused?"paused":t}</span><span class="sd">${sd}</span><span class="h">${hist}</span><span style="text-align:right;font:500 12.5px var(--mono);color:var(--tx3)">${paused?"resume":"pause"}</span></div>`}).join("")})();
+</script></body></html>

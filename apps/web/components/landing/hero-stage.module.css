@@ -68,9 +68,16 @@
 }
 .inspector h3 span {
   padding: 4px 7px;
+  font: 600 12px var(--font-body);
+  font-variant-numeric: tabular-nums;
   background: var(--surface-4);
   border-radius: var(--r-xs);
   color: var(--ink-2);
+}
+/* Numbers on the landing are Funnel Sans (tabular): mono is for code. */
+.pin {
+  font: 700 11.5px var(--font-body);
+  font-variant-numeric: tabular-nums;
 }
 .list {
   display: grid;

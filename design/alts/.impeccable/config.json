@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "design/alts/glass.html"
+        ],
+        "createdAt": "2026-12-22T18:15:28.841Z",
+        "reason": "Claude: only the 68px display h1 uses line-height 1 (standard for display type); body text is 1.55"
+      }
+    ]
+  }
+}

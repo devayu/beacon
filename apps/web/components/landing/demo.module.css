@@ -204,3 +204,45 @@
 .overlay :global(.lens-spot) {
   pointer-events: none;
 }
+
+/* Reeded glass over the sample page: the page as a barrier feels, light you
+   can't read. Each flute blurs what's behind it and carries its own shading
+   (bright left, shaded right), so the strips read as glass, not lines.
+   Clearing only fades the flutes (opacity), left to right. */
+.glass {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.glass i {
+  flex: 1;
+  background: var(--flute-shade), var(--glass-tint);
+  -webkit-backdrop-filter: blur(9px) saturate(1.15);
+  backdrop-filter: blur(9px) saturate(1.15);
+  opacity: 0;
+  transition: opacity 520ms var(--ease-in-out) calc(var(--i) * 55ms);
+}
+.glass[data-glass="on"] i,
+.glass[data-glass="idle"] i {
+  opacity: 1;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+/* No script: clear by itself, so the page is never stuck behind glass. */
+.glass[data-glass="idle"] i {
+  animation: glass-clear 520ms var(--ease-in-out) forwards;
+  animation-delay: calc(3s + var(--i) * 55ms);
+}
+@keyframes glass-clear {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass {
+    display: none;
+  }
+}

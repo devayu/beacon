@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Alt 3 · Inspector</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.frame{background:var(--void)}
+.top{display:flex;align-items:center;gap:30px;padding:22px 56px;font-size:14.5px;color:var(--ink2)}
+.top .brand{margin-right:auto;color:var(--ink)}
+.top .btn{height:40px;padding:0 16px;font-size:14px}
+.win{position:absolute;left:56px;right:56px;top:96px;bottom:0;border-radius:14px 14px 0 0;background:var(--s2);box-shadow:var(--lift);overflow:hidden}
+.bar{display:flex;align-items:center;gap:14px;height:46px;padding:0 16px;color:var(--ink3);font-size:13.5px}
+.bar i{width:11px;height:11px;border-radius:50%;background:var(--s5)}
+.url{margin-left:20px;flex:0 0 420px;height:30px;border-radius:7px;background:var(--s1);box-shadow:var(--well);display:flex;align-items:center;padding:0 12px;gap:8px}
+.page{position:absolute;left:0;right:0;top:46px;bottom:0;background:#f3f4f6}
+.page .nw{border-radius:0;width:100%}
+.page .nw-pins .pin{width:28px;height:28px;font-size:12px}
+.dock{position:absolute;right:20px;top:66px;bottom:20px;width:460px;border-radius:14px;background:rgb(16 18 24/94%);backdrop-filter:blur(14px);box-shadow:0 30px 80px -20px rgb(0 0 0/70%),inset 0 1px 0 rgb(255 255 255/6%);padding:30px;display:flex;flex-direction:column}
+.dock .tag{display:inline-flex;align-items:center;gap:8px;font:500 12.5px var(--mono);font-stretch:87.5%;color:var(--ink3)}
+.dock h1{font:600 46px/1 var(--display);letter-spacing:-.04em;margin:18px 0 14px}
+.dock p{color:var(--ink2);font-size:16.5px}
+.dock .row{display:flex;gap:10px;margin:24px 0 26px}
+.dock .row .btn{height:44px;font-size:14.5px;padding:0 18px}
+.list{display:grid;gap:4px;margin-top:auto}
+.list div{display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:7px;font-size:14px;color:var(--ink2)}
+.list div:first-child{background:linear-gradient(180deg,#272c35,#21252d);box-shadow:var(--lift);color:var(--ink)}
+.list .pin{width:22px;height:22px;box-shadow:none}
+.list small{font-size:12.5px;color:var(--ink3)}
+/* signup */
+.su .dock h1{font-size:36px;margin:16px 0 8px}
+.su form{display:grid;gap:16px;margin-top:22px}
+.su .btn{justify-content:center}
+.su .page .nw{opacity:.9}
+.note{position:absolute;left:20px;bottom:20px;display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:9px;background:rgb(16 18 24/94%);color:var(--ink2);font:500 13px var(--mono);font-stretch:87.5%;box-shadow:0 20px 40px -20px rgb(0 0 0/70%)}
+</style></head><body>
+<section class="frame" id="landing">
+  <nav class="top"><a class="brand"><i data-mark></i>Beacon</a><a>Sample report</a><a>How it works</a><a>FAQ</a><a>Sign in</a><a class="btn">Get started</a></nav>
+  <div class="win"><div class="bar"><i></i><i></i><i></i><span class="url">🔒 northwind.app/signup</span></div>
+    <div class="page"><div data-nw="spot" style="width:1328px"></div></div>
+    <div class="dock"><span class="tag"><span class="dot" data-s="o"></span>Beacon · scan complete · 6 findings</span>
+      <h1>Your page, with its problems pinned on.</h1>
+      <p>Beacon screenshots your page in Chromium, runs axe-core and puts each issue exactly where a visitor meets it, with the fix beside it.</p>
+      <div class="row"><a class="btn">Scan your first page →</a><a class="btn ghost">Open this report</a></div>
+      <div class="list">
+        <div data-s="c"><span class="pin">1</span>Hero image has no alt text<small>Critical</small></div>
+        <div data-s="c"><span class="pin">2</span>Menu button has no name<small>Critical</small></div>
+        <div data-s="s"><span class="pin">3</span>Email field has no label<small>Serious</small></div>
+        <div data-s="s"><span class="pin">4</span>Trial button text is 2.6:1<small>Serious</small></div>
+      </div></div>
+  </div>
+</section>
+<section class="frame su" id="signup">
+  <nav class="top"><a class="brand"><i data-mark></i>Beacon</a><a>Already have an account? <u>Sign in</u></a></nav>
+  <div class="win"><div class="bar"><i></i><i></i><i></i><span class="url">🔒 your-site.com</span></div>
+    <div class="page"><div data-nw="pins" style="width:1328px"></div></div>
+    <div class="note"><span class="dot" data-s="c"></span>This could be your page. Sign up to scan it.</div>
+    <div class="dock"><span class="tag">Step 1 of 2 · then paste a URL</span><h1>Create your account</h1><p>Your first report is one URL away.</p>
+      <form><div><label class="lb">Full name</label><input class="f" placeholder="Enter your full name"></div><div><label class="lb">Email</label><input class="f" placeholder="you@example.com"></div><div><label class="lb">Password</label><input class="f" placeholder="At least 8 characters"></div><a class="btn">Create account</a></form></div>
+  </div>
+</section>
+<script src="northwind.js"></script></body></html>

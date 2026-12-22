@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Alt 1 · The Report</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--paper:#efeee9;--paper2:#e6e4dd;--ink:#111317;--ink2:#2b2f36;--ink3:#5d626b;--crit:#d6382d;--ser:#c45f0c;--mod:#8a6a00;--min:#2f5bd3}
+body{background:#d9d7d0;color:var(--ink)}
+body::after{mix-blend-mode:multiply;opacity:.14}
+.frame{background:var(--paper)}
+.top{display:flex;align-items:center;gap:28px;padding:26px 72px;font-size:14.5px;color:var(--ink2)}
+.top .brand{margin-right:auto}
+.top a{color:inherit;text-decoration:none}
+.top .btn{height:40px;padding:0 16px;font-size:14px;color:#f4f4f2;background:linear-gradient(180deg,#22262d,#111317)}
+.mast{display:grid;grid-template-columns:repeat(4,auto) 1fr;gap:44px;margin:14px 72px 0;padding:14px 0;background:linear-gradient(var(--ink),var(--ink)) top/100% 2px no-repeat;font:500 12px var(--mono);font-stretch:87.5%;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}
+.mast b{display:block;color:var(--ink);font-weight:600;margin-top:4px}
+.hero{display:grid;grid-template-columns:600px 1fr;gap:64px;padding:44px 72px 0}
+.big{display:flex;align-items:flex-start;gap:22px}
+.big .n{font:600 232px/.78 var(--display);letter-spacing:-.06em}
+.big h1{font:600 46px/1.02 var(--display);letter-spacing:-.035em;margin-top:6px}
+.big h1 em{font-style:normal;color:var(--ink3)}
+.lede{margin:30px 0 26px;font-size:18px;line-height:1.5;color:var(--ink2);max-width:46ch}
+.scan{display:flex;gap:8px;padding:6px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0/10%),0 20px 40px -24px rgb(0 0 0/40%);max-width:540px}
+.scan span{flex:1;display:flex;align-items:center;gap:10px;padding:0 12px;color:#8b9099;font-size:16px}
+.scan .btn{color:#f4f4f2;background:linear-gradient(180deg,#22262d,#111317)}
+.note{margin-top:14px;font:12.5px var(--mono);font-stretch:87.5%;color:var(--ink3)}
+.rows{list-style:none}
+.rows li{display:grid;grid-template-columns:30px 1fr 150px 70px;gap:14px;align-items:baseline;padding:15px 0;font-size:15px;background:linear-gradient(var(--paper2),var(--paper2)) bottom/100% 2px no-repeat}
+.rows li:first-child{background:linear-gradient(var(--ink),var(--ink)) top/100% 2px no-repeat,linear-gradient(var(--paper2),var(--paper2)) bottom/100% 2px no-repeat}
+.rows .pin{box-shadow:none;width:22px;height:22px;color:#fff;font-size:11px}
+.rows code{font:12.5px var(--mono);font-stretch:87.5%;color:var(--ink3)}
+.rows .sv{font-size:13px;font-weight:600;color:var(--c)}
+.rows .w{font:12px var(--mono);color:var(--ink3);text-align:right}
+.rh{display:flex;justify-content:space-between;font:500 12px var(--mono);font-stretch:87.5%;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin-bottom:10px}
+.thumb{margin-top:26px;width:100%;box-shadow:0 1px 2px rgb(0 0 0/12%),0 30px 50px -30px rgb(0 0 0/50%)}
+/* sign up */
+.su{display:grid;grid-template-columns:1fr 1fr;height:100%}
+.su .l{padding:30px 72px;display:flex;flex-direction:column}
+.su form{margin:auto 0;max-width:420px;display:grid;gap:18px}
+.su h1{font:600 44px/1.02 var(--display);letter-spacing:-.035em}
+.su p{color:var(--ink3);margin:-6px 0 8px}
+.su input.f{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/10%)}
+.su .btn{justify-content:center;width:100%;color:#f4f4f2;background:linear-gradient(180deg,#22262d,#111317)}
+.cover{background:var(--paper2);display:grid;place-items:center}
+.sheet{width:470px;background:#fbfaf7;padding:40px;box-shadow:0 1px 2px rgb(0 0 0/10%),0 40px 60px -30px rgb(0 0 0/45%);position:relative}
+.sheet:before{content:"";position:absolute;inset:14px -14px -14px 14px;background:#f5f4f0;z-index:-1;box-shadow:0 30px 50px -30px rgb(0 0 0/40%)}
+.sheet .k{font:500 11.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink3)}
+.sheet h2{font:600 34px/1.05 var(--display);letter-spacing:-.03em;margin:10px 0 26px}
+.sheet .u{font:13px var(--mono);font-stretch:87.5%;color:var(--ink2)}
+.bars{display:grid;gap:12px;margin-top:28px}
+.bars div{display:grid;grid-template-columns:90px 1fr 24px;gap:12px;align-items:center;font-size:13.5px}
+.bars i{height:6px;border-radius:3px;background:var(--c)}
+.bars b{font:600 13px var(--mono);text-align:right}
+.sig{margin-top:34px;padding-top:16px;background:linear-gradient(var(--ink),var(--ink)) top/100% 2px no-repeat;display:flex;justify-content:space-between;font:12px var(--mono);color:var(--ink3)}
+</style></head><body>
+<section class="frame" id="landing">
+  <nav class="top"><a class="brand" href="#"><i data-mark></i>Beacon</a><a href="#">Sample report</a><a href="#">How it works</a><a href="#">FAQ</a><a href="#">Sign in</a><a class="btn" href="#">Get started</a></nav>
+  <div class="mast"><span>Report<b>No. 0412</b></span><span>Page<b>northwind.app/signup</b></span><span>Ruleset<b>WCAG 2.2 AA</b></span><span>Captured<b>Light + dark</b></span></div>
+  <div class="hero">
+    <div>
+      <div class="big"><span class="n">6</span><h1>things on this page<br>a person can’t get past<em>, and the line of code behind each.</em></h1></div>
+      <p class="lede">Beacon opens your page in a real browser, pins every accessibility issue to a screenshot and writes the fix next to it.</p>
+      <div class="scan"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>https://yoursite.com/pricing</span><a class="btn" href="#">Scan page →</a></div>
+      <p class="note">No script to install. Light and dark mode checked in one scan.</p>
+    </div>
+    <div>
+      <div class="rh"><span>Findings, worst first</span><span>WCAG</span></div>
+      <ol class="rows">
+        <li data-s="c"><span class="pin">1</span><span>Hero image has no alt text<br><code>&lt;img src="hero.webp"&gt;</code></span><span class="sv">Critical</span><span class="w">1.1.1</span></li>
+        <li data-s="c"><span class="pin">2</span><span>Menu button has no name<br><code>&lt;button class="menu"&gt;</code></span><span class="sv">Critical</span><span class="w">4.1.2</span></li>
+        <li data-s="s"><span class="pin">3</span><span>Email field has no label<br><code>&lt;input type="email"&gt;</code></span><span class="sv">Serious</span><span class="w">1.3.1</span></li>
+        <li data-s="s"><span class="pin">4</span><span>Trial button text is 2.6:1<br><code>.cta { color: #e9ebee }</code></span><span class="sv">Serious</span><span class="w">1.4.3</span></li>
+      </ol>
+      <div class="thumb" data-nw="pins"></div>
+    </div>
+  </div>
+</section>
+<section class="frame" id="signup">
+  <div class="su">
+    <div class="l"><a class="brand" href="#"><i data-mark></i>Beacon</a>
+      <form><h1>Order your first report.</h1><p>Create an account, paste a URL, read the findings.</p>
+        <div><label class="lb">Full name</label><input class="f" placeholder="Enter your full name"></div>
+        <div><label class="lb">Email</label><input class="f" placeholder="you@example.com"></div>
+        <div><label class="lb">Password</label><input class="f" placeholder="At least 8 characters"></div>
+        <a class="btn" href="#">Create account</a><p style="margin:0;text-align:center;color:var(--ink2)">Already have an account? <u>Sign in</u></p></form></div>
+    <div class="cover"><div class="sheet"><span class="k">Accessibility report · No. 0412</span><h2>northwind.app<br>/signup</h2><span class="u">Captured in Chromium · 1440 × 2960 · light and dark</span>
+      <div class="bars"><div data-s="c"><span>Critical</span><i style="width:66%"></i><b>2</b></div><div data-s="s"><span>Serious</span><i style="width:66%"></i><b>2</b></div><div data-s="m"><span>Moderate</span><i style="width:33%"></i><b>1</b></div><div data-s="n"><span>Minor</span><i style="width:33%"></i><b>1</b></div></div>
+      <div class="sig"><span>axe-core · WCAG 2.2 AA</span><span>beacon.offspace.studio</span></div></div></div>
+  </div>
+</section>
+<script src="northwind.js"></script></body></html>

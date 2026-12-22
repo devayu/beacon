@@ -69,9 +69,7 @@
   font-size: 13px;
 }
 .stage {
-  border-radius: var(--r-2xl);
-  background: var(--coast) 80% center / cover;
-  box-shadow: var(--lift);
+  min-width: 0;
 }
 @media (max-width: 960px) {
   .scene {

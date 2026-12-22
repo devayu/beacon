@@ -1,0 +1,246 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beacon · lighthouse</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--bg:#07080a;--field:#0f1115;--field2:#161920;--field3:#1d2129;--tx:#eceef0;--tx2:#aab0b7;--tx3:#71767e;--w:min(1240px,86vw);--a:250deg;--hw:11deg;--lx:95vw;--ly:50vh}
+body{background:var(--bg);color:var(--tx);overflow-x:hidden}
+.wrap{width:var(--w);margin-inline:auto}
+/* ---------- the night and the light ---------- */
+.night{position:fixed;inset:0;z-index:30;pointer-events:none;background:rgb(2 3 5/var(--dk,.82));transition:background .6s;
+ -webkit-mask-image:conic-gradient(from calc(var(--a) - var(--hw) - 6deg) at var(--lx) var(--ly),#000 0deg,transparent 6deg,transparent calc(var(--hw)*2 + 6deg),#000 calc(var(--hw)*2 + 12deg)),radial-gradient(circle at var(--lx) var(--ly),transparent 40px,#000 160px);
+ mask-image:conic-gradient(from calc(var(--a) - var(--hw) - 6deg) at var(--lx) var(--ly),#000 0deg,transparent 6deg,transparent calc(var(--hw)*2 + 6deg),#000 calc(var(--hw)*2 + 12deg)),radial-gradient(circle at var(--lx) var(--ly),transparent 40px,#000 160px);
+ -webkit-mask-composite:source-in;mask-composite:intersect}
+.glow{position:fixed;inset:0;z-index:29;pointer-events:none;mix-blend-mode:screen;opacity:var(--go,1);transition:opacity .6s;
+ background:conic-gradient(from calc(var(--a) - var(--hw)) at var(--lx) var(--ly),rgb(255 240 214/0),rgb(255 240 214/.055) var(--hw),rgb(255 240 214/0) calc(var(--hw)*2)),radial-gradient(circle at var(--lx) var(--ly),rgb(255 240 214/.22),transparent 130px)}
+.lamp{position:fixed;z-index:31;left:var(--lx);top:var(--ly);translate:-50% -50%;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:#101216;box-shadow:0 0 0 6px rgb(255 240 214/5%),0 0 60px rgb(255 240 214/22%);color:#f4efe6;opacity:var(--go,1);transition:opacity .6s}
+.lamp .mark{width:30px;height:30px;rotate:calc(var(--a) - 270deg);scale:-1 1}
+/* ---------- found faults ---------- */
+[data-f]{position:relative}
+.fp{position:absolute;z-index:35;left:var(--px,-12px);top:var(--py,-12px);pointer-events:none}
+.fp .pin{scale:0;transition:scale .45s var(--ease)}
+[data-f].found .fp .pin{scale:1}
+.fc{position:absolute;left:34px;top:-8px;width:290px;padding:14px 16px;border-radius:12px;background:#1b1e25;box-shadow:0 24px 60px -18px rgb(0 0 0/90%),inset 0 1px 0 rgb(255 255 255/6%);font-size:14px;line-height:1.4;color:var(--tx);opacity:0;translate:-6px 0;transition:opacity .35s var(--ease),translate .35s var(--ease)}
+.fp.l .fc{left:auto;right:34px;translate:6px 0}
+.fc b{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:5px}
+.fc code{display:block;margin-top:9px;padding:7px 9px;border-radius:7px;background:#0b0c0f;font:11.5px/1.5 var(--mono);font-stretch:87.5%;color:#b9f0d2}
+[data-f].show .fc{opacity:1;translate:0 0}
+[data-f].show{outline:2px solid var(--c);outline-offset:8px;border-radius:10px}
+/* ---------- nav ---------- */
+.nav{position:fixed;inset:0 0 auto;z-index:40;background:linear-gradient(rgb(7 8 10/92%),rgb(7 8 10/0));transition:opacity .4s}
+.nav .wrap{display:flex;align-items:center;height:72px;gap:30px}
+.nav .brand{font-size:21px;margin-right:auto}
+.nav .links{display:flex;gap:30px;font-size:14.5px;color:var(--tx2)}
+.found-chip{display:inline-flex;align-items:center;gap:10px;height:36px;padding:0 14px;border-radius:999px;background:var(--field2);font-size:13.5px;color:var(--tx2)}
+.found-chip b{font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums;display:inline-block}
+.found-chip b.pop{animation:pop .5s var(--ease)}
+@keyframes pop{40%{scale:1.35}}
+.found-chip .ds{display:flex;gap:4px}
+.found-chip .ds i{width:6px;height:6px;border-radius:50%;background:var(--field3);transition:background .4s}
+.icon-btn{width:36px;height:36px;border-radius:50%;background:var(--field2);display:grid;place-items:center;color:var(--tx2)}
+.cta{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:999px;background:var(--tx);color:#07080a;font:600 14.5px var(--body)}
+/* ---------- shared ---------- */
+.eyebrow{font-size:14px;font-weight:500;color:var(--tx3)}
+h2.big{font:500 clamp(40px,4.6vw,64px)/1.02 var(--display);letter-spacing:-.045em;margin-top:18px}
+h2.big em{font-style:normal;color:var(--tx3)}
+.url{display:flex;align-items:center;gap:6px;width:min(460px,100%);padding:6px 6px 6px 18px;border-radius:14px;background:var(--field2)}
+.url input{flex:1;min-width:0;background:none;border:0;outline:0;font:16px var(--body);color:var(--tx)}
+.url input::placeholder{color:var(--tx3)}
+.url a{height:44px;padding:0 18px;border-radius:10px;background:var(--tx);color:#07080a;display:flex;align-items:center;font:600 15px var(--body)}
+/* ---------- hero ---------- */
+#hero{min-height:100vh;display:grid;align-items:center;padding:120px 0 80px}
+#hero .grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:72px;align-items:center}
+#hero h1{font:500 clamp(50px,5.6vw,84px)/.97 var(--display);letter-spacing:-.05em;margin:22px 0 26px}
+#hero h1 em{font-style:normal;color:var(--tx3)}
+#hero .sub{font-size:18px;line-height:1.55;color:var(--tx2);max-width:42ch;margin-bottom:34px}
+.hint{margin-top:30px;display:flex;gap:12px;align-items:flex-start;max-width:44ch;font-size:14.5px;color:var(--tx2)}
+.hint .mark{width:18px;height:18px;flex:none;margin-top:2px;color:#f4efe6}
+.view{border-radius:16px;background:var(--field);padding:12px;box-shadow:0 50px 120px -40px rgb(0 0 0/95%)}
+.view .bar{display:flex;gap:10px;padding:2px 6px 11px;font-size:13px;color:var(--tx3)}
+.view .cap{border-radius:9px;overflow:hidden}
+/* ---------- why ---------- */
+#why{padding:200px 0}
+#why .stmt{font:500 clamp(38px,4.6vw,66px)/1.06 var(--display);letter-spacing:-.045em;max-width:17ch}
+.faint{margin-top:40px;max-width:46ch;font-size:21px;line-height:1.5;color:#202329;transition:color 1.2s var(--ease)}
+.faint.found{color:var(--tx2)}
+.faint small{display:block;margin-top:8px;font-size:14px;color:inherit;opacity:.8}
+/* ---------- how ---------- */
+#how{padding:60px 0 200px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:64px}
+.step{border-radius:18px;background:var(--field);padding:26px;display:flex;flex-direction:column;gap:12px}
+.step .n{font:600 12px var(--mono);color:var(--tx3)}
+.step h4{font:500 24px/1.2 var(--display);letter-spacing:-.025em}
+.step p{color:var(--tx2);font-size:15px}
+.step .vis{margin-top:auto;padding-top:18px}
+.mini-url{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:10px;background:var(--bg);font-size:13.5px}
+.mini-url span{margin-left:auto;padding:5px 10px;border-radius:7px;background:var(--tx);color:#07080a;font-weight:600;font-size:12px}
+.prog{height:4px;border-radius:2px;background:var(--field3);margin-top:12px;overflow:hidden}.prog b{display:block;height:100%;width:64%;background:var(--tx)}
+.step .cap{border-radius:9px;overflow:hidden}
+.step .cap .pin{width:18px;height:18px;font-size:10px;box-shadow:0 0 0 2px var(--bg)}
+.hrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:var(--bg);font-size:14px}
+.hrow+.hrow{margin-top:8px}
+.hrow small{color:var(--tx3)}.hrow .dts{display:flex;gap:4px;margin-left:auto}.hrow .c{font:500 22px var(--display);width:28px;text-align:right}
+/* ---------- projects ---------- */
+#projects{padding:0 0 200px}
+#projects .head{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:end}
+#projects .head p{color:var(--tx2);font-size:17px;max-width:44ch}
+#projects .head p a{color:var(--tx);text-decoration:underline;text-underline-offset:4px}
+.mon{margin-top:64px;border-radius:18px;background:var(--field);padding:8px}
+.mhead{display:flex;align-items:center;gap:10px;padding:16px 18px}
+.mhead h4{font:500 20px var(--display);margin-right:auto}
+.pill{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;background:var(--field2);font-size:13px;color:var(--tx2)}
+.row{display:grid;grid-template-columns:1.2fr .8fr 1fr 70px 80px;gap:20px;align-items:center;padding:15px 18px;border-radius:10px;font-size:14px;color:var(--tx2)}
+.row:nth-child(odd){background:rgb(255 255 255/2%)}
+.row .p{color:var(--tx);font-weight:500}.row .sd{display:flex;gap:10px;font-size:13px}.row .sd span{display:flex;gap:5px;align-items:center}
+.row .st{display:flex}.row .act{text-align:right;color:var(--tx3);font-size:13px}
+/* ---------- faq ---------- */
+#faq{padding:0 0 200px;display:grid;grid-template-columns:.8fr 1.2fr;gap:72px}
+.q{padding:22px 24px;border-radius:14px;background:var(--field)}.q+.q{margin-top:8px}
+.q summary{display:flex;justify-content:space-between;gap:20px;list-style:none;font:500 18px var(--display);cursor:pointer}
+.q summary::after{content:"+";color:var(--tx3);transition:rotate .3s var(--ease)}.q[open] summary::after{rotate:45deg}
+.q p{margin-top:10px;color:var(--tx2)}
+/* ---------- end ---------- */
+#end{padding:120px 0 80px}
+#end h2{font:500 clamp(56px,7vw,110px)/.94 var(--display);letter-spacing:-.055em}
+#end h2 em{font-style:normal;color:var(--tx3)}
+#end .lead{margin:26px 0 36px;font-size:19px;color:var(--tx2);max-width:40ch}
+.recap{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:80px}
+.recap li{list-style:none;display:grid;grid-template-columns:26px 1fr auto;gap:14px;align-items:center;padding:14px 16px;border-radius:12px;background:var(--field);font-size:14.5px;color:var(--tx3);transition:color .5s}
+.recap li .pin{width:24px;height:24px;box-shadow:none;filter:grayscale(1) brightness(.45);transition:filter .5s}
+.recap li.got{color:var(--tx)}.recap li.got .pin{filter:none}
+.recap li small{font-size:12.5px;color:var(--tx3)}
+.fbase{display:flex;justify-content:space-between;padding:120px 0 32px;font-size:13px;color:var(--tx3)}
+/* ---------- sign up ---------- */
+#signup{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);height:100vh;min-height:820px;gap:10px;padding:10px;position:relative;z-index:32;background:var(--bg)}
+#signup .side{padding:18px 48px;display:flex;flex-direction:column}
+#signup form{margin:auto 0;display:grid;gap:18px;max-width:390px}
+#signup h1{font:500 46px/1 var(--display);letter-spacing:-.045em;margin:14px 0 4px}
+#signup .s2{color:var(--tx2);margin-bottom:10px}
+#signup input.f{background:var(--field);border-radius:10px;height:50px}
+#signup .go{justify-content:center;height:50px;border-radius:999px;background:var(--tx);color:#07080a;display:flex;align-items:center;font:600 15px var(--body);margin-top:6px}
+#signup .alt{text-align:center;font-size:14px;color:var(--tx3)}#signup .alt a{color:var(--tx);text-decoration:underline;text-underline-offset:4px}
+.pane{border-radius:22px;background:#050608;position:relative;overflow:hidden;display:grid;place-items:center;--pa:240deg}
+.pane .cap{width:76%;border-radius:10px;overflow:hidden}
+.pane .pn{position:absolute;inset:0;background:rgb(2 3 5/.86);-webkit-mask-image:conic-gradient(from calc(var(--pa) - 15deg) at 92% 10%,#000 0deg,transparent 5deg,transparent 25deg,#000 30deg);mask-image:conic-gradient(from calc(var(--pa) - 15deg) at 92% 10%,#000 0deg,transparent 5deg,transparent 25deg,#000 30deg)}
+.pane .pl{position:absolute;left:92%;top:10%;translate:-50% -50%;width:44px;height:44px;border-radius:50%;background:#101216;display:grid;place-items:center;color:#f4efe6;box-shadow:0 0 50px rgb(255 240 214/25%)}
+.pane .pl .mark{width:24px;height:24px;scale:-1 1;rotate:calc(var(--pa) - 270deg)}
+.pane .cap-note{position:absolute;left:28px;bottom:24px;font-size:13.5px;color:var(--tx3)}
+@media (max-width:900px){#hero .grid,#projects .head,#faq{grid-template-columns:1fr;gap:40px}.steps,.recap{grid-template-columns:1fr}.nav .links{display:none}.row{grid-template-columns:1fr .8fr 1fr;}.row .st,.row .act{display:none}#signup{grid-template-columns:1fr}.pane{display:none}.fc{width:220px}}
+@media (prefers-reduced-motion:reduce){.night,.glow{display:none}.lamp{display:none}*{transition:none!important;animation:none!important}}
+</style></head><body>
+
+<div class="glow"></div><div class="night"></div><div class="lamp" aria-hidden="true"><i data-mark></i></div>
+
+<header class="nav" id="nav"><div class="wrap">
+  <a class="brand"><i data-mark></i>Beacon</a>
+  <nav class="links"><a>How it works</a><a>Projects</a><a>FAQ</a><a>Sign in</a></nav>
+  <span class="found-chip" aria-live="polite">Found <b id="fcount">0</b> of 7 <span class="ds" id="fdots"></span></span>
+  <span data-f="1" data-s="s" data-w="4.1.2" data-t="This button has no name. A screen reader just says “button”." data-fix='aria-label="Switch theme"' style="--px:-8px;--py:-8px"><button class="icon-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button></span>
+  <a class="cta">Get started</a></div></header>
+
+<main>
+<section id="hero"><div class="wrap grid">
+  <div><span class="eyebrow">Accessibility checks for web pages</span>
+    <h1>Find what your page <em>hides from people.</em></h1>
+    <p class="sub">Beacon opens your page in a real browser and finds the barriers you can’t see: images with no description, buttons with no name, text too faint to read. Each one is pinned where it happens, with the fix.</p>
+    <div class="url" data-f="2" data-s="s" data-w="1.3.1" data-t="This field has a placeholder but no label. It disappears as soon as you type." data-fix='&lt;label for="url"&gt;Page URL&lt;/label&gt;'><input placeholder="https://yoursite.com"><a>Scan page</a></div>
+    <p class="hint"><i data-mark></i><span>This page hides 7 accessibility issues. We put them here on purpose. Scroll, and watch Beacon find them.</span></p></div>
+  <div class="view" data-f="3" data-s="c" data-w="1.1.1" data-t="This screenshot has no text alternative. Screen reader users get nothing here." data-fix='alt="A sign-up page with six issues pinned"' style="--px:auto;--py:-12px"><div class="bar">northwind.app/signup</div><div class="cap"><div data-nw></div></div></div>
+</div></section>
+
+<section id="why" class="wrap">
+  <span class="eyebrow">Why Beacon</span>
+  <p class="stmt" style="margin-top:22px">Most barriers are invisible to the people who build them.</p>
+  <p class="faint" data-f="4" data-s="s" data-w="1.4.3" data-t="This text is 1.3 : 1 against its background. WCAG asks for at least 4.5 : 1." data-fix="color: #aab0b7; /* 9.4 : 1 */">Like this paragraph. Its text is so close to the background that many people can’t read it at all. You probably didn’t notice it until the light reached it.<small>Beacon checks every line of text on your page, in light and dark mode.</small></p>
+</section>
+
+<section id="how" class="wrap">
+  <span class="eyebrow">How it works</span><h2 class="big">Three steps. <em>One page at a time.</em></h2>
+  <div class="steps" data-f="5" data-s="m" data-w="1.3.1" data-t="These headings jump from level 2 to level 4. Screen reader users navigate by heading levels." data-fix="&lt;h3&gt;Scan a page&lt;/h3&gt;">
+    <div class="step"><span class="n">01</span><h4>Scan a page</h4><p>Paste a URL. Beacon loads it in Chromium, takes a full-page screenshot and runs axe-core in light and dark mode.</p><div class="vis"><div class="mini-url">northwind.app/signup<span>Scan page</span></div><div class="prog"><b></b></div></div></div>
+    <div class="step"><span class="n">02</span><h4>Read each finding</h4><p>Every issue is a numbered pin on the screenshot. Select one to see the HTML, why it matters and the fix.</p><div class="vis"><div class="cap"><div data-nw="pins"></div></div></div></div>
+    <div class="step"><span class="n">03</span><h4>Verify the fix</h4><p>Ship the change and rescan. The new report sits beside the old one, so you can see what is fixed.</p><div class="vis"><div class="hrow"><b>Tuesday</b><small>after the fix</small><span class="dts"><i class="dot" data-s="n"></i></span><span class="c">1</span></div><div class="hrow"><b>Monday</b><small>first scan</small><span class="dts"><i class="dot" data-s="c"></i><i class="dot" data-s="c"></i><i class="dot" data-s="s"></i><i class="dot" data-s="s"></i><i class="dot" data-s="m"></i><i class="dot" data-s="n"></i></span><span class="c" style="color:var(--tx3)">6</span></div></div></div>
+  </div>
+</section>
+
+<section id="projects" class="wrap">
+  <div class="head"><div><span class="eyebrow">Projects and monitoring</span><h2 class="big">Look after the whole site, <em>not just one page.</em></h2></div>
+    <p>Add a site, pick pages from its sitemap and choose when they are scanned. Beacon keeps every report, so you can see what changed. Want to see a full report first? <span data-f="6" data-s="m" data-w="2.4.4" data-t="“Click here” says nothing out of context. People who list links hear only that." data-fix="See a sample report" style="--py:-14px"><a>Click here</a></span>.</p></div>
+  <div class="mon"><div class="mhead"><h4>northwind.app</h4><span class="pill"><i class="dot" data-s="o"></i>Every night · 02:00 UTC</span><span class="pill">6 of 20 pages</span></div>
+    <div class="row"><span class="p">/</span><span>2h ago</span><span class="sd"><span><i class="dot" data-s="s"></i>1</span><span><i class="dot" data-s="m"></i>2</span></span><span class="st" data-f="7" data-s="s" data-w="1.4.1" data-t="Status is shown by colour alone. People who can’t tell red from green miss it." data-fix="&lt;span&gt;Healthy&lt;/span&gt; next to the dot" style="--px:-14px;--py:-14px"><i class="dot" data-s="o"></i></span><span class="act">Pause</span></div>
+    <div class="row"><span class="p">/pricing</span><span>2h ago</span><span class="sd"><span><i class="dot" data-s="c"></i>1</span><span><i class="dot" data-s="m"></i>1</span></span><span class="st"><i class="dot" data-s="c"></i></span><span class="act">Pause</span></div>
+    <div class="row"><span class="p">/signup</span><span>2h ago</span><span class="sd"><span><i class="dot" data-s="c"></i>2</span><span><i class="dot" data-s="s"></i>2</span><span><i class="dot" data-s="m"></i>1</span></span><span class="st"><i class="dot" data-s="c"></i></span><span class="act">Pause</span></div>
+    <div class="row"><span class="p">/docs</span><span>2h ago</span><span class="sd"><span><i class="dot" data-s="o"></i>Clear</span></span><span class="st"><i class="dot" data-s="o"></i></span><span class="act">Pause</span></div>
+    <div class="row" style="color:var(--tx3)"><span class="p" style="color:var(--tx3)">/customers</span><span>Paused</span><span class="sd"><span><i class="dot" data-s="o"></i>Clear</span></span><span class="st"><i class="dot" data-s="o"></i></span><span class="act">Resume</span></div>
+  </div>
+</section>
+
+<section id="faq" class="wrap"><div><span class="eyebrow">FAQ</span><h2 class="big">Questions, <em>answered.</em></h2></div>
+  <div><details class="q" open><summary>Do I need to install anything?</summary><p>No. Add a page URL and start a scan. You don’t need to add a script to your site.</p></details>
+  <details class="q"><summary>Does Beacon scan my whole site?</summary><p>Beacon checks the pages you choose. Enter a URL, select paths from the sitemap and scan them together. You can also schedule recurring checks.</p></details>
+  <details class="q"><summary>What can it find?</summary><p>Beacon uses axe-core to check for missing image descriptions, unnamed buttons, unlabeled fields, low text contrast, missing landmarks and more.</p></details>
+  <details class="q"><summary>Does a clean scan mean my page is accessible?</summary><p>No. Automated rules miss many barriers. Test with a keyboard and a screen reader, and ask people who use assistive technology to try real tasks.</p></details></div></section>
+
+<section id="end" class="wrap">
+  <h2>Found <span id="endc">0</span> of 7.<br><em>Your page is next.</em></h2>
+  <p class="lead">Every page hides something. Paste yours and see what Beacon finds.</p>
+  <div class="url"><input aria-label="Page URL" placeholder="https://yoursite.com"><a>Scan page</a></div>
+  <ul class="recap" id="recap"></ul>
+  <div class="fbase"><span>© 2026 Beacon</span><span>beacon.offspace.studio</span></div>
+</section>
+</main>
+
+<section id="signup">
+  <div class="side"><a class="brand"><i data-mark></i>Beacon</a>
+    <form><span class="eyebrow">Step one of two</span><h1>Create your account</h1><p class="s2">Then paste a URL and see what your page hides.</p>
+      <div><label class="lb">Name</label><input class="f" placeholder="Your name"></div>
+      <div><label class="lb">Email</label><input class="f" placeholder="you@example.com"></div>
+      <div><label class="lb">Password</label><input class="f" placeholder="At least 8 characters"></div>
+      <a class="go">Create account</a><p class="alt">Have an account? <a>Sign in</a></p></form></div>
+  <div class="pane" id="pane"><div class="cap"><div data-nw="pins"></div></div><div class="pn"></div><div class="pl"><i data-mark></i></div><span class="cap-note">northwind.app/signup · 6 issues</span></div>
+</section>
+
+<script src="northwind.js"></script>
+<script>
+const root=document.documentElement,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SEV={c:"Critical",s:"Serious",m:"Moderate",n:"Minor"};
+const F=[...document.querySelectorAll("[data-f]")].sort((a,b)=>a.dataset.f-b.dataset.f);
+const recap=document.getElementById("recap"),dots=document.getElementById("fdots"),fcount=document.getElementById("fcount"),endc=document.getElementById("endc");
+F.forEach(el=>{const d=el.dataset;
+  const p=document.createElement("span");p.className="fp";p.setAttribute("aria-hidden","true");
+  p.innerHTML=`<span class="pin" data-s="${d.s}">${d.f}</span><span class="fc"><b><i class="dot" data-s="${d.s}"></i>${SEV[d.s]} · WCAG ${d.w}</b>${d.t}<code>${d.fix}</code></span>`;
+  el.append(p);el._p=p;
+  if(el.style.getPropertyValue("--px")==="auto"){p.style.left="auto";p.style.right="-12px"}
+  dots.insertAdjacentHTML("beforeend","<i></i>");
+  recap.insertAdjacentHTML("beforeend",`<li><span class="pin" data-s="${d.s}">${d.f}</span><span>${d.t.split(". ")[0]}.</span><small>WCAG ${d.w}</small></li>`);
+});
+let found=0;
+function find(el,show=true){if(el._found)return;el._found=true;found++;
+  const r=el.getBoundingClientRect();el._p.classList.toggle("l",r.right>innerWidth*.72);
+  el.classList.add("found");if(show){el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
+  fcount.textContent=endc.textContent=found;fcount.classList.remove("pop");void fcount.offsetWidth;fcount.classList.add("pop");
+  dots.children[el.dataset.f-1].style.background=`var(--${{c:"crit",s:"ser",m:"mod",n:"min"}[el.dataset.s]})`;
+  recap.children[el.dataset.f-1].classList.add("got");}
+if(reduce){F.forEach(el=>find(el,false))}
+// beam
+let a=250,hold=0,last=performance.now(),t0=last;
+const ang=(x,y,lx,ly)=>((Math.atan2(x-lx,-(y-ly))*180/Math.PI)+360)%360;
+function loop(now){const dt=Math.min(50,now-last);last=now;
+  const W=innerWidth,H=innerHeight,mob=W<900,lx=mob?W-34:W-56,ly=mob?104:H*.5;
+  // the lighthouse hunts for the next hidden issue on screen; otherwise it sweeps
+  let tgt=null;
+  for(const el of F){if(el._found)continue;const r=el.getBoundingClientRect();const cy=r.top+Math.min(r.height,160)/2;if(cy>H*.03&&cy<H*.9&&r.bottom>0){tgt={el,x:r.left+Math.min(r.width,420)/2,y:cy};break}}
+  let ta;
+  if(tgt){ta=ang(tgt.x,tgt.y,lx,ly);if(Math.abs(ta-a)<6){hold+=dt;if(hold>550){find(tgt.el);hold=0}}else hold=0}
+  else{const s=scrollY/(H*1.4)+(now-t0)/7000;const tri=Math.abs(((s%2)+2)%2-1);ta=ang(W*.3,H*(mob?.3+.6*tri:.1+.8*tri),lx,ly)}
+  const sway=Math.sin(now/900)*1.2;
+  a+=(ta+sway-a)*Math.min(1,dt*.0045);
+  // fade the night away on the sign-up screen, and wake the rest when the end arrives
+  const su=document.getElementById("signup").getBoundingClientRect().top;const k=Math.max(0,Math.min(1,(su-H*.15)/(H*.5)));
+  if(!window._end&&document.getElementById("end").getBoundingClientRect().top<H*.55&&(window._end=1))F.forEach((el,i)=>!el._found&&setTimeout(()=>find(el,false),i*200));
+  root.style.setProperty("--a",a+"deg");root.style.setProperty("--lx",lx+"px");root.style.setProperty("--ly",ly+"px");
+  root.style.setProperty("--dk",(.82*k).toFixed(3));root.style.setProperty("--go",k.toFixed(3));
+  document.getElementById("nav").style.opacity=k<.3?0:1;
+  // sign-up pane: a small lighthouse sweeps the sample page
+  document.getElementById("pane").style.setProperty("--pa",(232+Math.sin(now/1400)*22)+"deg");
+  requestAnimationFrame(loop)}
+if(!reduce)requestAnimationFrame(loop);
+</script></body></html>
