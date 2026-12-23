@@ -92,7 +92,16 @@ const element = z.object({
 
 export async function getLastRuns(routeId: string, runId?: string) {
   const user = await checkUnauthorizedAccess();
-  const where = { routeId, userId: user.id, status: "COMPLETED" as const };
+  return readRuns(user.id, routeId, runId);
+}
+
+/** The caller decides who is asking: an account, or a visitor's own scan. */
+export async function readRuns(
+  userId: string,
+  routeId: string,
+  runId?: string,
+) {
+  const where = { routeId, userId, status: "COMPLETED" as const };
   const runs = await prisma.scanJob.findMany({
     where,
     orderBy: { createdAt: "desc" },

@@ -1,4 +1,4 @@
-import { getServerUser } from "@/lib/get-session";
+import { getViewer } from "@/lib/get-session";
 import { prisma } from "@beacon/db";
 import { NextResponse } from "next/server";
 
@@ -6,7 +6,7 @@ export async function GET(
   _: Request,
   { params }: { params: Promise<{ statusId: string }> },
 ) {
-  const user = await getServerUser();
+  const user = await getViewer();
   if (!user)
     return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   const { statusId } = await params;

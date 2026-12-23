@@ -64,7 +64,8 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
               <Link href="/sign-in">Sign in</Link>
             </Button>
           )}
-          <Button asChild>
+          {/* The scan field is the page's main action until there's an account. */}
+          <Button variant={signedIn ? "default" : "secondary"} asChild>
             <Link href={signedIn ? "/routes" : "/sign-up"}>
               {signedIn ? "Open Beacon" : "Get started"}
             </Link>

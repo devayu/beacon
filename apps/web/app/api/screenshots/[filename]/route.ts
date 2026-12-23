@@ -1,4 +1,4 @@
-import { getServerUser } from "@/lib/get-session";
+import { getViewer } from "@/lib/get-session";
 import { prisma } from "@beacon/db";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -7,7 +7,7 @@ export async function GET(
   _: Request,
   { params }: { params: Promise<{ filename: string }> }
 ) {
-  const user = await getServerUser();
+  const user = await getViewer();
   if (!user) return new Response(null, { status: 401 });
 
   const { filename } = await params;

@@ -1,6 +1,6 @@
 import { prisma } from "@beacon/db";
 import { uploadUrl } from "@/lib/capture-src";
-import { getServerUser } from "@/lib/get-session";
+import { getViewer } from "@/lib/get-session";
 
 export async function GET(
   _: Request,
@@ -14,7 +14,7 @@ export async function GET(
   )
     return new Response(null, { status: 404 });
 
-  const user = await getServerUser();
+  const user = await getViewer();
   if (!user) return new Response(null, { status: 401 });
   const scan = await prisma.scanJob.findFirst({
     where: { id, userId: user.id, status: "COMPLETED" },

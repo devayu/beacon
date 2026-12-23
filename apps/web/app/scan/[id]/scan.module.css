@@ -1,0 +1,94 @@
+.screen {
+  --bar: 60px;
+  display: grid;
+  grid-template-rows: var(--bar) minmax(0, 1fr);
+  min-height: 100dvh;
+  padding: 0 8px 8px;
+  background: var(--void);
+}
+/* The bar stays in reach on long phone reports. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: 12px 4px;
+  background: var(--void);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.expiry {
+  margin-inline-end: 6px;
+  color: var(--ink-3);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.report {
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .report > :global(.lens-page) {
+    height: calc(100dvh - var(--bar) - 8px);
+  }
+}
+/* There is no back arrow here for the caption to line up behind. */
+.report :global(.lc-meta) {
+  margin-inline-start: 0;
+}
+.failed {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  min-height: 100%;
+  padding: 32px 20px;
+  text-align: center;
+}
+.failed h1 {
+  font: 600 clamp(28px, 3vw, 36px) / 1.1 var(--font-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.failed > p {
+  max-width: 46ch;
+  margin-bottom: 10px;
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+.dialog {
+  align-self: auto;
+  width: calc(100% - 32px);
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  margin: 0;
+  padding: 24px;
+  overflow-y: auto;
+}
+@media (max-width: 600px) {
+  .actions {
+    gap: 4px;
+  }
+  .actions [data-slot="dialog-trigger"] {
+    min-height: 44px;
+  }
+}
+@media (max-width: 440px) {
+  /* Drops below the bar's row instead of crowding the button. */
+  .screen {
+    --bar: 84px;
+  }
+  .bar {
+    align-items: start;
+    padding-top: 8px;
+  }
+  .expiry {
+    position: absolute;
+    inset: auto auto 8px 12px;
+  }
+}

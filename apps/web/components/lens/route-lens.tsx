@@ -153,13 +153,17 @@ export function RouteLens({
   route,
   history,
   issueId,
+  visitorPath,
 }: {
   route: WorkspaceRoute;
   history: ScanHistory;
   issueId?: string;
+  /** Set for a visitor without an account: the report's own address. Project
+   * links, settings and rescans need an account, so they're left out. */
+  visitorPath?: string;
 }) {
   const router = useRouter();
-  const scan = useRouteScan(route.id, route);
+  const scan = useRouteScan(route.id, route, visitorPath);
   const { runs, report } = history;
   const path = "/routes/" + route.id;
   const site = route.projectHost ?? host(route.url);
@@ -423,18 +427,26 @@ export function RouteLens({
         <header className="lc-bar">
           <div className="min-w-0">
             <div className="lc-crumbs">
-              <Link
-                href={projectUrl(site, route.id)}
-                className="lc-project"
-                aria-label={`Back to ${site} in Projects`}
-              >
-                <ArrowLeft size={15} />
-              </Link>
-              <ProjectPageSwitcher
-                site={site}
-                id={route.id}
-                name={pagePath(route.name, route.url)}
-              />
+              {visitorPath ? (
+                <h1 className="truncate">
+                  <bdi>{route.name}</bdi>
+                </h1>
+              ) : (
+                <>
+                  <Link
+                    href={projectUrl(site, route.id)}
+                    className="lc-project"
+                    aria-label={`Back to ${site} in Projects`}
+                  >
+                    <ArrowLeft size={15} />
+                  </Link>
+                  <ProjectPageSwitcher
+                    site={site}
+                    id={route.id}
+                    name={pagePath(route.name, route.url)}
+                  />
+                </>
+              )}
               <a
                 href={route.url}
                 target="_blank"
@@ -483,10 +495,12 @@ export function RouteLens({
                 </SelectContent>
               </Select>
             )}
-            <PageSettings route={route} />
+            {!visitorPath && <PageSettings route={route} />}
             {report && (
               <>
-                <ScanControl scan={scan} label="Rescan" variant="secondary" />
+                {!visitorPath && (
+                  <ScanControl scan={scan} label="Rescan" variant="secondary" />
+                )}
                 <Button
                   variant="secondary"
                   aria-label={findingsOpen ? "Hide findings" : "Show findings"}
@@ -684,7 +698,10 @@ export function RouteLens({
               {report ? (
                 <>
                   <ImageOff />
-                  <p>Capture unavailable. Rescan to take a new one.</p>
+                  <p>
+                    Capture unavailable.
+                    {!visitorPath && " Rescan to take a new one."}
+                  </p>
                 </>
               ) : (
                 <>
@@ -699,11 +716,13 @@ export function RouteLens({
                     Beacon opens it in Chromium, runs the axe-core rules and
                     pins each barrier to the element that causes it.
                   </p>
-                  <ScanControl
-                    scan={scan}
-                    label="Scan page"
-                    variant="default"
-                  />
+                  {!visitorPath && (
+                    <ScanControl
+                      scan={scan}
+                      label="Scan page"
+                      variant="default"
+                    />
+                  )}
                 </>
               )}
               <ReededGlass
@@ -885,7 +904,7 @@ export function RouteLens({
                   <FindingAnalysis finding={current} fix={fix} />
                 </div>
                 <div className="ld-actions">
-                  {!scan.canToggle && (
+                  {!visitorPath && !scan.canToggle && (
                     <ScanControl
                       scan={scan}
                       label="Verify fix"

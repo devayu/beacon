@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import {
   Form,
   FormControl,
@@ -13,6 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
+import type { Provider } from "@/lib/auth";
+import { AuthHeading, AuthSwitch, ProviderButtons, type SaveReport } from "./auth-parts";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -40,9 +40,17 @@ const signUpSchema = z
 
 type SignUpFormValues = z.infer<typeof signUpSchema>;
 
-const SignUpForm = () => {
+const SignUpForm = ({
+  providers,
+  save,
+}: {
+  providers: Provider[];
+  /** Set when the form opens over a visitor's report. */
+  save?: SaveReport;
+}) => {
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const router = useRouter();
+  const next = save?.path ?? "/routes";
 
   const form = useForm<SignUpFormValues>({
     resolver: standardSchemaResolver(signUpSchema),
@@ -60,7 +68,7 @@ const SignUpForm = () => {
         email,
         password,
         name,
-        callbackURL: "/routes",
+        callbackURL: next,
       },
       {
         onRequest: () => {
@@ -69,7 +77,8 @@ const SignUpForm = () => {
         onSuccess: () => {
           setIsLoading(false);
           toast.success("Signed up successfully");
-          router.push("/routes");
+          if (save) router.refresh();
+          else router.push("/routes");
         },
         onError: (ctx) => {
           setIsLoading(false);
@@ -84,12 +93,16 @@ const SignUpForm = () => {
 
   return (
     <div className="w-full max-w-md">
-      <div className="mb-7">
-        <h1>Create your account</h1>
-        <p className="text-muted-foreground">
-          Sign up to scan your first page with Beacon.
-        </p>
-      </div>
+      <AuthHeading saving={!!save} title="Create your account">
+        Keep your reports, scan more pages and check your fixes.
+      </AuthHeading>
+
+      <ProviderButtons
+        providers={providers}
+        next={next}
+        disabled={isLoading}
+        onError={(message) => form.setError("root", { message })}
+      />
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
@@ -187,12 +200,7 @@ const SignUpForm = () => {
         </form>
       </Form>
 
-      <div className="text-center text-sm mt-6">
-        Already have an account?{" "}
-        <Link href="/sign-in" className="text-muted-foreground underline">
-          Sign in
-        </Link>
-      </div>
+      <AuthSwitch to="sign-in" onSwitch={save?.onSwitch} />
     </div>
   );
 };

@@ -58,3 +58,6 @@ export async function checkRun(id: string, revision = 0) {
   if (!run) throw new Error("Scan is no longer active");
   return run;
 }
+
+/** How long a free scan is kept when the visitor doesn't sign up. */
+export const guestLifetime = 24 * 60 * 60_000;

@@ -3,6 +3,7 @@ import { activeScanWhere, nextScanTime, prisma } from "@beacon/db";
 import { logger } from "@beacon/logger";
 import { getRedisConnection } from "@beacon/redis";
 import { removeCaptures } from "./remove-captures";
+import { removeExpiredGuests } from "./remove-guests";
 import { config } from "../config";
 import type { ScanJobData } from "../types/job";
 
@@ -66,7 +67,11 @@ async function dispatch(queue: Queue<ScanJobData>) {
     },
     orderBy: { createdAt: "asc" },
     take: 100,
-    select: { id: true, revision: true, route: { select: { url: true } } },
+    select: {
+      id: true,
+      revision: true,
+      route: { select: { url: true, user: { select: { isAnonymous: true } } } },
+    },
   });
   if (!jobs.length) return;
   await queue.addBulk(
@@ -75,6 +80,9 @@ async function dispatch(queue: Queue<ScanJobData>) {
       data: { url: route.url, jobDbId: id, revision },
       opts: {
         jobId: revision ? `${id}-${revision}` : id,
+        // BullMQ takes jobs without a priority first, so account scans never
+        // wait behind free ones.
+        ...(route.user.isAnonymous ? { priority: 10 } : {}),
         removeOnComplete: 100,
         removeOnFail: 100,
       },
@@ -102,6 +110,7 @@ export function startMonitor() {
         await prisma.pageDiscovery.deleteMany({
           where: { expiresAt: { lte: new Date() } },
         });
+        await removeExpiredGuests();
         nextExpirySweep = Date.now() + 60_000;
       }
       cleanup ??= removeCaptures()

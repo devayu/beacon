@@ -12,8 +12,13 @@ const scanIcon = z.object({
 
 export const getRegisteredRoutes = cache(async () => {
   const user = await checkUnauthorizedAccess();
+  return readRoutes(user.id);
+});
+
+/** The caller decides who is asking: an account, or a visitor's own scan. */
+export async function readRoutes(userId: string) {
   const routes = await prisma.route.findMany({
-    where: { userId: user.id },
+    where: { userId },
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
@@ -29,7 +34,7 @@ export const getRegisteredRoutes = cache(async () => {
         },
       },
       ScanJob: {
-        where: { status: "COMPLETED", userId: user.id },
+        where: { status: "COMPLETED", userId },
         orderBy: { createdAt: "desc" },
         take: 1,
         select: {
@@ -52,7 +57,7 @@ export const getRegisteredRoutes = cache(async () => {
     },
   });
   const latest = await prisma.scanJob.findMany({
-    where: { userId: user.id, routeId: { in: routes.map((r) => r.id) } },
+    where: { userId, routeId: { in: routes.map((r) => r.id) } },
     orderBy: { createdAt: "desc" },
     distinct: ["routeId"],
     select: {
@@ -107,7 +112,7 @@ export const getRegisteredRoutes = cache(async () => {
         })) ?? [],
     };
   });
-});
+}
 
 export type WorkspaceRoute = Awaited<
   ReturnType<typeof getRegisteredRoutes>

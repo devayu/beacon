@@ -18,6 +18,12 @@ Setup starts the containers, waits for health checks, applies the Prisma schema 
 
 Open [Beacon](http://localhost:3001/sign-up), create an account and choose **Add page**. Enter a page or an XML sitemap URL you control and choose **Find pages**. For a local example with deliberate accessibility problems, try `http://localhost:3001/demo`. Select the paths you want, then choose **Add & scan** or **Add only**. Findings appear as numbered pins on each page’s capture.
 
+### Free scan without an account
+
+A visitor can scan one public page from the landing page. Beacon creates a temporary guest user only when they press **Scan page**, and the report at `/scan/<id>` opens only in that browser. Signing up or in moves the page and report into the account, or merges it with the same page if the account already has it. Otherwise the scanner worker deletes the guest, report and captures after 24 hours. A failed scan does not use up the free one.
+
+Limits per 24 hours: 5 scans and 20 attempts per network, 10 scans per site, and 200 in total. Set `GUEST_SCAN_LIMIT` to change the total, or to `0` to turn free scans off. Network addresses are stored only as keyed hashes. Account scans are always queued ahead of free ones. The guest session cannot open the workspace or any of its actions.
+
 ### Projects and monitoring
 
 Each account has its own project per host, including non-default ports. Local setup links existing pages to projects without changing their URLs, reports or scan preferences. Choose **Add pages** beside a project or in **Page settings** to look up more paths on that site. Use **Enter path** for a page missing from the sitemap. Already registered pages are shown as unavailable. Each selected page retains its source sitemap, and the project remembers the root sitemaps for future lookups.
@@ -47,6 +53,15 @@ The repository's `.hush.json` selects the development environment and lists requ
 | `REDIS_SCAN_QUEUE_ID` | Queue for the scanner and its dispatch loop |
 | `REDIS_AI_QUEUE_ID` | Separate queue shared by the scanner and scoring worker |
 
+Optional web keys. A sign-in button or the bot check appears once both of its keys are set.
+
+| Optional keys | Purpose |
+| --- | --- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. Redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google` |
+| `GITHUB_CLIENT_ID`, `GITHUB_OAUTH_SECRET` | GitHub sign-in. Callback URL: `<BETTER_AUTH_URL>/api/auth/callback/github`. GitHub allows one per OAuth app, so use a separate app for development. |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile check on the free scan |
+| `GUEST_SCAN_LIMIT` | Total free scans per 24 hours. Defaults to 200. |
+
 Changing the database URL password in Hush does not change the password inside an existing PostgreSQL volume.
 
 Without provider keys, the scoring worker estimates priority using axe findings and the scanner stores full-resolution lossless WebP or PNG captures and 480 × 300 WebP previews in `apps/scanner-engine/accessibility-reports/screenshots`. The web app serves them through an authenticated route on the same filesystem. Adding `GEMINI_API_KEY` or `OPENAI_API_KEY` enables external analysis of violations, with Gemini taking precedence. Adding `UPLOADTHING_TOKEN` enables external screenshot uploads with public URLs.
@@ -61,9 +76,11 @@ Use the Hush project `beacon` and environment `prod` as the production source of
 
 | Target | Hush keys |
 | --- | --- |
-| Vercel production | `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` |
+| Vercel production | `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and the optional web keys above |
 | Railway scanner | `DATABASE_URL`, `UPSTASH_REDIS_URL`, `REDIS_SCAN_QUEUE_ID`, `REDIS_AI_QUEUE_ID`, `UPLOADTHING_TOKEN` |
 | Railway scoring | `DATABASE_URL`, `UPSTASH_REDIS_URL`, `REDIS_AI_QUEUE_ID`, `GEMINI_API_KEY` |
+
+Copy the Vercel keys with `hush push vercel -e prod`, using a Vercel token and a read-only Hush token for `beacon/prod`. It sends only the keys listed under `push.vercel` in `.hush.json`. Add new web keys to that list. Try `--dry-run` first, then redeploy. Railway keys are still set by hand.
 
 For schema changes, review the production diff before deployment. Run `hush run -p beacon -e prod -- pnpm --filter @beacon/db db:push` for additive changes. This also links existing pages to their projects. Use the local setup command only for development.
 

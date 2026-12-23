@@ -1,0 +1,95 @@
+.form {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+}
+/* One raised field: the button sits inside it. */
+.field {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--r-2xl);
+  background: var(--raised-fill);
+  box-shadow: var(--lift);
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+.field:focus-within {
+  box-shadow:
+    var(--lift),
+    0 0 0 2px var(--ink);
+}
+.field:has(button:focus-visible) {
+  box-shadow: var(--lift);
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding-inline: 14px;
+  background: none;
+  color: var(--ink);
+  font: 400 17px var(--font-body);
+  outline: none;
+}
+.field input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+.field button {
+  height: 52px;
+  padding-inline: 24px;
+  border-radius: var(--r-lg);
+  font-size: 16px;
+}
+.field button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+.check {
+  justify-self: center;
+}
+.check:empty {
+  display: none;
+}
+.form .note,
+.form .error {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.form .note {
+  color: var(--ink-3);
+}
+.form .error {
+  color: var(--ink);
+  animation: arrive var(--dur-panel) var(--ease-out);
+}
+.form .error a {
+  height: auto;
+  padding: 0;
+  font-size: inherit;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (max-width: 470px) {
+  .field {
+    flex-direction: column;
+  }
+  .field button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form .error {
+    animation: none;
+  }
+}

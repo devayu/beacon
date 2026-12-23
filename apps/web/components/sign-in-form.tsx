@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
@@ -14,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
+import type { Provider } from "@/lib/auth";
+import { AuthHeading, AuthSwitch, ProviderButtons, type SaveReport } from "./auth-parts";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -32,9 +32,19 @@ const signInSchema = z.object({
 
 type SignInFormValues = z.infer<typeof signInSchema>;
 
-const SignInForm = () => {
+const SignInForm = ({
+  providers,
+  save,
+  providerError,
+}: {
+  providers: Provider[];
+  /** Set when the form opens over a visitor's report. */
+  save?: SaveReport;
+  providerError?: string;
+}) => {
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const router = useRouter();
+  const next = save?.path ?? "/routes";
 
   const form = useForm<SignInFormValues>({
     resolver: standardSchemaResolver(signInSchema),
@@ -44,6 +54,7 @@ const SignInForm = () => {
       rememberMe: false,
     },
   });
+  const rootError = form.formState.errors.root?.message ?? providerError;
 
   async function handleSubmit({
     email,
@@ -55,7 +66,7 @@ const SignInForm = () => {
         email,
         password,
         rememberMe,
-        callbackURL: "/routes",
+        callbackURL: next,
       },
       {
         onRequest: () => {
@@ -63,7 +74,8 @@ const SignInForm = () => {
         },
         onSuccess: () => {
           setIsLoading(false);
-          router.push("/routes");
+          if (save) router.refresh();
+          else router.push("/routes");
         },
         onError: (ctx) => {
           setIsLoading(false);
@@ -78,12 +90,16 @@ const SignInForm = () => {
 
   return (
     <div className="w-full max-w-md">
-      <div className="mb-7">
-        <h1>Sign in</h1>
-        <p className="text-muted-foreground font-sans">
-          Welcome back to your Beacon workspace.
-        </p>
-      </div>
+      <AuthHeading saving={!!save} title="Sign in">
+        Welcome back to your Beacon workspace.
+      </AuthHeading>
+
+      <ProviderButtons
+        providers={providers}
+        next={next}
+        disabled={isLoading}
+        onError={(message) => form.setError("root", { message })}
+      />
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
@@ -151,9 +167,9 @@ const SignInForm = () => {
             )}
           />
 
-          {form.formState.errors.root && (
+          {rootError && (
             <p role="alert" className="text-sm text-destructive">
-              {form.formState.errors.root.message}
+              {rootError}
             </p>
           )}
 
@@ -163,12 +179,7 @@ const SignInForm = () => {
         </form>
       </Form>
 
-      <div className="text-center text-sm mt-6">
-        Don&apos;t have an account?{" "}
-        <Link href="/sign-up" className="text-muted-foreground underline">
-          Sign up
-        </Link>
-      </div>
+      <AuthSwitch to="sign-up" onSwitch={save?.onSwitch} />
     </div>
   );
 };

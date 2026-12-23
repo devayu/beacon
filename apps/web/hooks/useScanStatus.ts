@@ -5,7 +5,8 @@ import { toast } from "sonner";
 
 type ScanStatus = { step: string; progress: number; message: string };
 
-export function useScanStatus(interrupted = false) {
+/** `quiet` leaves the outcome to the page, when the page itself shows it. */
+export function useScanStatus(interrupted = false, quiet = false) {
   const [status, setStatus] = useState<ScanStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [id, setId] = useState<string | null>(null);
@@ -24,10 +25,10 @@ export function useScanStatus(interrupted = false) {
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     let attempts = 0;
-    function fail(message: string) {
+    function fail(message: string, silent = false) {
       setError(message);
       setId(null);
-      toast.error(message, { duration: Infinity });
+      if (!silent) toast.error(message, { duration: Infinity });
     }
     async function poll() {
       try {
@@ -48,19 +49,17 @@ export function useScanStatus(interrupted = false) {
           return;
         }
         if (next.step === "FAILED")
-          return fail("Scan failed. Check the URL and try again.");
+          return fail("Scan failed. Check the URL and try again.", quiet);
         if (next.step === "COMPLETED") {
           setId(null);
-          toast.success("Scan complete");
+          if (!quiet) toast.success("Scan complete");
           return;
         }
         attempts = 0;
       } catch {
         if (abort.signal.aborted) return;
         if (++attempts >= 3)
-          return fail(
-            "Lost connection. Reload the page to check scan history.",
-          );
+          return fail("Lost connection. Reload the page to see the result.");
       }
       timer = setTimeout(poll, 1500);
     }
@@ -69,6 +68,6 @@ export function useScanStatus(interrupted = false) {
       abort.abort();
       clearTimeout(timer);
     };
-  }, [id, interrupted]);
+  }, [id, interrupted, quiet]);
   return { status, startPolling, isPolling: !!id, error };
 }

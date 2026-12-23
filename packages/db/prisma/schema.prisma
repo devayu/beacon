@@ -107,6 +107,20 @@ model PageDiscovery {
   @@map("page_discovery")
 }
 
+// Counts free scans against the daily limits. Holds a keyed hash of the
+// visitor's network, never the address, and is removed after a day.
+model GuestAttempt {
+  id        String   @id @default(cuid())
+  network   String
+  host      String
+  started   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([network, createdAt])
+  @@map("guest_attempt")
+}
+
 model Project {
   id           String    @id @default(cuid())
   userId       String
@@ -165,8 +179,11 @@ model User {
   projects      Project[]
   discoveries   PageDiscovery[]
   tier          Tier      @default(T0)
+  // A visitor's one scan before sign-up. Removed a day later unless claimed.
+  isAnonymous   Boolean?  @default(false)
 
   @@unique([email])
+  @@index([isAnonymous, createdAt])
   @@map("user")
 }
 

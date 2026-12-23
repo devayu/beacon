@@ -10,5 +10,16 @@
     "UPSTASH_REDIS_URL",
     "REDIS_SCAN_QUEUE_ID",
     "REDIS_AI_QUEUE_ID"
-  ]
+  ],
+  "push": {
+    "vercel": [
+      "DATABASE_URL",
+      "BETTER_AUTH_SECRET",
+      "BETTER_AUTH_URL",
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET",
+      "GITHUB_CLIENT_ID",
+      "GITHUB_OAUTH_SECRET"
+    ]
+  }
 }

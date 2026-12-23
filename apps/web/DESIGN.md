@@ -28,7 +28,7 @@ colors:
 typography:
   hero:
     fontFamily: "Funnel Display, system-ui, sans-serif"
-    fontSize: "clamp(44px, 5.2vw, 76px)"
+    fontSize: "clamp(44px, 5.8vw, 88px)"
     fontWeight: 600
     lineHeight: 1
     letterSpacing: "-0.035em"

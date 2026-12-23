@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
-  CirclePlay,
   Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,11 @@ import { motionScript } from "@/components/landing/motion-script";
 import { ReportTour } from "@/components/landing/report-tour";
 import { SiteHeader } from "@/components/landing/site-header";
 import { WorkspaceTour } from "@/components/landing/workspace-tour";
+import { LegalLinks } from "@/components/legal-links";
+import { ScanForm } from "@/components/scan-form";
+import { getFreeScan } from "@/app/dal/guest/get-guest-scan";
 import { getServerUser } from "@/lib/get-session";
+import { turnstileKey } from "@/lib/turnstile";
 import styles from "./landing.module.css";
 
 export const metadata = {
@@ -54,6 +57,10 @@ const footer: [string, [string, string][]][] = [
 
 const questions = [
   [
+    "Do I need an account?",
+    "Not for your first scan. You get the full report, and it’s deleted after 24 hours. Create an account to keep it, scan more pages and check your fixes.",
+  ],
+  [
     "Do I need to install anything?",
     "No. Add a page URL and start a scan. You don’t need to add a script to your site.",
   ],
@@ -71,7 +78,7 @@ const questions = [
   ],
   [
     "Who can see my scans?",
-    "Only you. Captures and reports are served only to the account that owns the project.",
+    "Only you. Reports and captures open only for the account that owns the project. Without an account, they open only in the browser you scanned with.",
   ],
   [
     "Does a clean scan mean my page is accessible?",
@@ -81,15 +88,24 @@ const questions = [
 
 export default async function Home() {
   const signedIn = !!(await getServerUser());
-  const start = signedIn ? "/routes" : "/sign-up";
-  const action = (
+  const free = signedIn ? null : await getFreeScan();
+  const button = (href: string, label: string) => (
     <Button size="lg" asChild>
-      <Link href={start}>
-        {signedIn ? "Open Beacon" : "Scan your first page"}{" "}
-        <ArrowRight aria-hidden />
+      <Link href={href}>
+        {label} <ArrowRight aria-hidden />
       </Link>
     </Button>
   );
+  const action =
+    free?.state === "unused" ? (
+      <ScanForm siteKey={turnstileKey} />
+    ) : free?.state === "report" ? (
+      button("/scan/" + free.id, "Open your report")
+    ) : signedIn ? (
+      button("/routes", "Open Beacon")
+    ) : (
+      button("/sign-up", "Create an account")
+    );
 
   return (
     <ScreenTransition>
@@ -103,26 +119,15 @@ export default async function Home() {
           <SiteHeader signedIn={signedIn} />
           <main id="main">
             <section className={styles.hero} aria-labelledby="intro">
-              <div className={`${styles.wrap} ${styles.heroGrid}`}>
+              <div className={`${styles.wrap} ${styles.heroStack}`}>
                 <h1 id="intro">
                   Find what your page <em>hides from people.</em>
                 </h1>
-                <div className={styles.heroSide}>
-                  <p>
-                    Beacon opens your page in a real browser and finds the
-                    barriers you can’t see: images with no description, buttons
-                    with no name, text too faint to read. Each one is pinned
-                    where it happens, with the fix.
-                  </p>
-                  <div className={styles.ctas}>
-                    {action}
-                    <Button size="lg" variant="secondary" asChild>
-                      <a href="#demo">
-                        <CirclePlay aria-hidden /> Try the demo
-                      </a>
-                    </Button>
-                  </div>
-                </div>
+                <p>
+                  Beacon opens your page in a real browser and pins each barrier
+                  it finds, with the fix.
+                </p>
+                {action}
               </div>
             </section>
 
@@ -165,7 +170,6 @@ export default async function Home() {
             <div className={`${styles.wrap} ${styles.footerInner}`}>
               <div className={styles.final}>
                 <h2>Start with one page.</h2>
-                <p>Paste a URL. Nothing to install on your site.</p>
                 {action}
               </div>
               <LensMark className={styles.footerMark} />
@@ -197,6 +201,7 @@ export default async function Home() {
               <div className={styles.footerBase}>
                 <Brand href="#top" />
                 <span>© {new Date().getFullYear()} Beacon</span>
+                <LegalLinks />
                 <a href="#top" className={styles.toTop}>
                   Back to top <ArrowUp size={16} aria-hidden />
                 </a>

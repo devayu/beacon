@@ -57,7 +57,6 @@
 }
 .links,
 .account,
-.ctas,
 .footerLinks,
 .footerBase {
   display: flex;
@@ -142,24 +141,25 @@
   align-content: center;
   min-height: min(74svh, 700px);
 }
-.heroGrid {
+/* One column on the sample report's axis: say it, explain it, do it. */
+.heroStack {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  align-items: end;
-  gap: clamp(28px, 5vw, 80px);
+  justify-items: center;
+  text-align: center;
 }
 .hero h1 {
-  font: 600 clamp(44px, 5.2vw, 76px) / 1 var(--font-display);
+  font: 600 clamp(44px, 5.8vw, 88px) / 1 var(--font-display);
   letter-spacing: -0.04em;
   color: var(--primary-highlight);
   text-wrap: balance;
 }
-.heroSide p {
-  margin-bottom: 26px;
+.hero h1 + p {
+  max-width: 46ch;
+  margin-block: 24px 36px;
   color: var(--ink-2);
-  font-size: clamp(17px, 1.3vw, 19px);
+  font-size: clamp(17px, 1.4vw, 20px);
   line-height: 1.5;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .hero h1 em {
   font-style: normal;
@@ -190,19 +190,12 @@
   border-radius: 50%;
   background: var(--surface-5);
 }
-.ctas {
-  gap: 12px;
-}
-.ctas a,
+.heroStack > a,
 .final a {
   height: 48px;
   padding-inline: 22px;
   font-size: 16px;
   gap: 10px;
-}
-.ctas a svg {
-  width: 18px;
-  height: 18px;
 }
 /* Sections breathe: a full screen-step between them, so each reads alone. */
 .split {
@@ -366,12 +359,8 @@
   padding-block: clamp(36px, 4vw, 76px) max(18px, env(safe-area-inset-bottom));
 }
 .final h2 {
+  margin-bottom: 26px;
   font-size: clamp(36px, 4vw, 64px);
-}
-.final p {
-  margin-block: 12px 26px;
-  color: var(--ink-3);
-  font-size: 17px;
 }
 .footerCols {
   display: grid;
@@ -425,15 +414,6 @@
 }
 .footerLinks a {
   gap: 5px;
-}
-@media (max-width: 1100px) {
-  .heroGrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 22px;
-  }
-  .heroSide p {
-    max-width: 52ch;
-  }
 }
 @media (max-width: 960px) {
   .wrap {
@@ -534,8 +514,8 @@
   .hero {
     padding-block: calc(var(--header-height) + 32px) 32px;
   }
-  .heroSide p {
-    margin-bottom: 22px;
+  .hero h1 + p {
+    margin-block: 16px 28px;
   }
   .facts {
     justify-content: flex-start;
@@ -544,12 +524,7 @@
   .facts li + li::before {
     display: none;
   }
-  .ctas {
-    gap: 8px;
-  }
-  .ctas a,
   .account a {
-    padding-inline: 12px;
     gap: 6px;
     font-size: 14px;
   }
@@ -572,11 +547,5 @@
   .header .wrap > a {
     font-size: 19px;
     gap: 4px;
-  }
-  .ctas a {
-    padding-inline: 10px;
-  }
-  .ctas a:first-child svg {
-    display: none;
   }
 }

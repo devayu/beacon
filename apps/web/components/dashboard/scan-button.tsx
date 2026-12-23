@@ -18,11 +18,15 @@ type ScanState = {
 export function useRouteScan(
   routeId: string,
   { activeScanId, scanPaused, scanRevision }: ScanState,
+  // A visitor's report has no workspace around it to refresh, so it follows
+  // the running scan itself and stays on its own address.
+  visitorPath?: string,
 ) {
   const [manualId, setManualId] = useState<string>();
   const [changing, startTransition] = useTransition();
   const { status, startPolling, isPolling, error } = useScanStatus(
     scanPaused || (activeScanId === manualId && scanRevision > 0),
+    !!visitorPath,
   );
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
@@ -40,13 +44,18 @@ export function useRouteScan(
       }
     });
   }
+  const follow = visitorPath ? activeScanId : undefined;
+  useEffect(() => {
+    if (follow) startPolling(follow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only sets state
+  }, [follow]);
   useEffect(() => {
     if (isPolling || !status) return;
     if (status.step === "COMPLETED" && window.location.search)
-      router.replace("/routes/" + routeId);
+      router.replace(visitorPath ?? "/routes/" + routeId);
     else if (["COMPLETED", "FAILED", "PAUSED"].includes(status.step))
       router.refresh();
-  }, [status, isPolling, router, routeId]);
+  }, [status, isPolling, router, routeId, visitorPath]);
   async function scan() {
     if (busy || scanPaused) return;
     setSubmitting(true);
