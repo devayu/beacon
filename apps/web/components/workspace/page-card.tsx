@@ -69,7 +69,7 @@ function PageCard({ route }: { route: ShellRoute }) {
               onError={() => setFailed((urls) => [...urls, preview])}
             />
           )}
-          <ReededGlass state={glass} flutes={8} />
+          <ReededGlass state={glass} flutes={12} />
           {preview ? (
             route.scanning && (
               <span className="page-thumb-label">Scanning…</span>

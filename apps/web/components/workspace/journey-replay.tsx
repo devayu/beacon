@@ -129,13 +129,13 @@ export function JourneyReplay({ id, steps, progress }: { id: string; steps: Repl
                     style={{ left: pct(frame.box.x, frame.width), top: pct(frame.box.y, frame.height), width: pct(frame.box.w, frame.width), height: pct(frame.box.h, frame.height) }}
                   />
                 )}
-                <ReededGlass state={scanning ? "scan" : "off"} flutes={16} />
+                <ReededGlass state={scanning ? "scan" : "off"} flutes={28} />
               </div>
             ) : (
               <div className="replay-empty">
                 <h3>{log.length || progress.log.length ? "Opening the page…" : "Getting ready…"}</h3>
                 <p>Each step shows here as Beacon takes it.</p>
-                <ReededGlass state="load" flutes={16} className="reeded-under" />
+                <ReededGlass state="load" flutes={28} className="reeded-under" />
               </div>
             )}
           </div>

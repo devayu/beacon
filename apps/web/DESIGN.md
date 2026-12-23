@@ -254,12 +254,12 @@ Rules: **pin the page once, never twice.** A second pinned section makes scrolli
 **The mark is the lamp; the light is never drawn (landing).** The sample page starts behind reeded glass (`--glass-tint`, `--flute-shade`; `components/landing/demo.module.css`). As the report first comes into view, the header's Beacon mark turns once towards it and back (`--ease-sweep`), the glass clears flute by flute (opacity only, 520ms `--ease-in-out`, 55ms apart), then the pins land. No beams or rays. Outside the tour, nothing on the page reveals on scroll. Reduced motion: no glass, no sweep. No script: the glass clears by itself after 3s.
 
 **Reeded glass means "not ready yet" (app).** `<ReededGlass>` (`components/lens/reeded-glass.tsx`, `.reeded` in `primitives.css`) is the one material for area waiting. Spinners stay only inside buttons and sidebar rows. Skeletons are not glass: `.skeleton` is a plain placeholder shape (`--surface-2`) with the same shimmer passing over it, because glass over bare bars reads as a grid. A loading page (`LoadingPanel`) is one full-width panel with quiet text lines in it, never a stack of solid blocks, and it waits 150ms so quick pages don’t flash. Its states:
-- `scan`: a capture under 9px glass while Beacon looks at it again. This covers the report canvas, page-card thumbs and a journey's picture while its step is scanned.
+- `scan`: a capture under 12px glass while Beacon looks at it again. This covers the report canvas, page-card thumbs and a journey's picture while its step is scanned.
 - `frost`: a 2.5px pane over a preview whose scanning is on hold, either a paused scan or paused monitoring.
-- `load`: the scan glass with a shimmer (`--glass-shimmer`) sweeping through it, 1.4s linear on repeat. This covers the empty canvas while scanning and thumbs that have no capture.
+- `load`: the same glass where nothing has arrived. This covers the empty canvas while scanning and thumbs that have no capture.
 - `off`: the glass clears.
 
-It moves the way content arrives. `down` is for pages and panels: clearing slides a mask top to bottom over 640ms `--ease-in-out`, each flute 18ms behind its neighbour. `right` is for a line of text: the flutes fade 55ms apart. Stacked skeleton rows run a beat apart through `delay`. The glass is decorative (`aria-hidden`), so a text status always sits beside it. Under reduced motion it holds still and clears at once.
+**It is one pane, never separate strips.** One blur, one tint, and one soft light (`--glass-light`) crossing the whole pane in 2.4s `--ease-in-out` on repeat, for `scan` and `load`; `frost` is still. The reeds (`--reeds`) are a shallow relief drawn across the pane that starts and ends on the same value, so no edge shows between them. Clearing slides one mask top to bottom over 640ms `--ease-in-out`. The glass is decorative (`aria-hidden`), so a text status always sits beside it. Under reduced motion it holds still and clears at once.
 
 ## Shapes
 

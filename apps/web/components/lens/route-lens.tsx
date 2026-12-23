@@ -726,7 +726,7 @@ export function RouteLens({
                 })}
               <ReededGlass
                 state={scan.busy ? "scan" : scan.paused ? "frost" : "off"}
-                flutes={16}
+                flutes={28}
               />
             </div>
           ) : (
@@ -766,7 +766,7 @@ export function RouteLens({
               )}
               <ReededGlass
                 state={scan.busy && !report ? "load" : "off"}
-                flutes={16}
+                flutes={28}
                 className="reeded-under"
               />
             </div>

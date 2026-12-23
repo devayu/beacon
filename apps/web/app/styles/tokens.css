@@ -38,7 +38,7 @@
   /* Marketing ground: Carbon Void into Cold Graphite, 180deg, stops 38/82 */
   --horizon: linear-gradient(180deg, var(--void) 38%, #171a21 82%);
   /* Reeded glass: the landing's ground (landing.module.css), the glass
-     over its sample page (demo.module.css) and the app's .reeded. */
+     over its sample page (demo.module.css). */
   --glass-orb:
     radial-gradient(34% 42% at 72% 30%, rgb(230 231 233 / 15%), rgb(150 162 184 / 6%) 50%, transparent 78%),
     radial-gradient(28% 36% at 22% 62%, rgb(150 162 184 / 6%), transparent 72%);
@@ -47,6 +47,10 @@
   --frost-tint: rgb(6 7 9 / 14%);
   --glass-shimmer: linear-gradient(90deg, transparent, rgb(230 231 233 / 11%) 50%, transparent);
   --flute-shade: linear-gradient(90deg, rgb(255 255 255 / 12%), rgb(255 255 255 / 0) 24%, rgb(0 0 0 / 0) 68%, rgb(0 0 0 / 22%));
+  /* The app's glass (.reeded): a relief that repeats without a seam, and
+     its light. */
+  --reeds: linear-gradient(90deg, rgb(0 0 0 / 11%), rgb(0 0 0 / 8%) 15%, rgb(255 255 255 / 1%) 36%, rgb(255 255 255 / 4%) 50%, rgb(255 255 255 / 1%) 64%, rgb(0 0 0 / 8%) 85%, rgb(0 0 0 / 11%));
+  --glass-light: linear-gradient(90deg, transparent, rgb(230 231 233 / 3%) 25%, rgb(230 231 233 / 11%) 50%, rgb(230 231 233 / 3%) 75%, transparent);
 
   /* Text */
   --ink: #e6e7e9;
@@ -221,5 +225,7 @@
   --frost-tint: rgb(244 246 249 / 22%);
   --glass-shimmer: linear-gradient(90deg, transparent, rgb(255 255 255 / 70%) 50%, transparent);
   --flute-shade: linear-gradient(90deg, rgb(255 255 255 / 55%), rgb(255 255 255 / 0) 26%, rgb(16 28 48 / 0) 66%, rgb(16 28 48 / 10%));
+  --reeds: linear-gradient(90deg, rgb(16 28 48 / 6%), rgb(16 28 48 / 4%) 15%, rgb(255 255 255 / 4%) 36%, rgb(255 255 255 / 13%) 50%, rgb(255 255 255 / 4%) 64%, rgb(16 28 48 / 4%) 85%, rgb(16 28 48 / 6%));
+  --glass-light: linear-gradient(90deg, transparent, rgb(255 255 255 / 12%) 25%, rgb(255 255 255 / 40%) 50%, rgb(255 255 255 / 12%) 75%, transparent);
   --popover: var(--base);
 }
