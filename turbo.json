@@ -31,10 +31,11 @@
         "BEACON_URL",
         "RESEND_API_KEY",
         "BEACON_EMAIL_FROM",
-        "STRIPE_SECRET_KEY",
-        "STRIPE_WEBHOOK_SECRET",
-        "STRIPE_PRICE_PRO",
-        "STRIPE_PRICE_TEAM"
+        "PADDLE_API_KEY",
+        "PADDLE_CLIENT_TOKEN",
+        "PADDLE_WEBHOOK_SECRET",
+        "PADDLE_PRICE_PRO",
+        "PADDLE_PRICE_TEAM"
       ]
     },
     "@beacon/db#build": {
@@ -67,10 +68,11 @@
         "BEACON_URL",
         "RESEND_API_KEY",
         "BEACON_EMAIL_FROM",
-        "STRIPE_SECRET_KEY",
-        "STRIPE_WEBHOOK_SECRET",
-        "STRIPE_PRICE_PRO",
-        "STRIPE_PRICE_TEAM"
+        "PADDLE_API_KEY",
+        "PADDLE_CLIENT_TOKEN",
+        "PADDLE_WEBHOOK_SECRET",
+        "PADDLE_PRICE_PRO",
+        "PADDLE_PRICE_TEAM"
       ]
     },
     "web#dev": {
@@ -94,10 +96,11 @@
         "BEACON_URL",
         "RESEND_API_KEY",
         "BEACON_EMAIL_FROM",
-        "STRIPE_SECRET_KEY",
-        "STRIPE_WEBHOOK_SECRET",
-        "STRIPE_PRICE_PRO",
-        "STRIPE_PRICE_TEAM"
+        "PADDLE_API_KEY",
+        "PADDLE_CLIENT_TOKEN",
+        "PADDLE_WEBHOOK_SECRET",
+        "PADDLE_PRICE_PRO",
+        "PADDLE_PRICE_TEAM"
       ]
     },
     "scanner-engine#dev": {

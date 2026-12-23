@@ -25,11 +25,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { PageUse } from "@/lib/page-limit";
 import { cn } from "@/lib/utils";
 
 /** What this person may do. The server checks again on every action. */
 export const Permissions = createContext<Record<Permission, boolean> | null>(null);
 export const useCan = (permission: Permission) => useContext(Permissions)?.[permission] ?? false;
+/** Pages used, on plans that limit them. */
+export const PlanUse = createContext<PageUse | null>(null);
+export const usePlanUse = () => useContext(PlanUse);
 export function Can({ permission, children }: { permission: Permission; children: React.ReactNode }) {
   return useCan(permission) ? children : null;
 }
@@ -228,7 +232,7 @@ export function ActionButton({
 }: {
   action: () => Promise<ActionResult>;
   children: React.ReactNode;
-  confirm?: { title: string; detail: string; submit: string };
+  confirm?: { title: string; detail: string; submit: string; safe?: boolean };
   done?: string;
   variant?: ButtonVariants["variant"];
   size?: ButtonVariants["size"];
@@ -299,7 +303,7 @@ export function ActionButton({
                   Cancel
                 </Button>
               </DialogClose>
-              <Button variant="destructive" onClick={act} disabled={pending}>
+              <Button variant={confirm.safe ? "default" : "destructive"} onClick={act} disabled={pending}>
                 {pending ? "Working…" : confirm.submit}
               </Button>
             </DialogFooter>

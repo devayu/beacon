@@ -28,7 +28,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Permissions } from "@/components/kit/form";
+import { Permissions, PlanUse } from "@/components/kit/form";
+import type { PageUse } from "@/lib/page-limit";
 import { Kbd, LensMark } from "@/components/lens";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/sidebar/sidebar-user-menu";
@@ -69,6 +70,7 @@ export function WorkspaceShell({
   workspaces,
   can,
   busy,
+  use,
   user,
   children,
 }: {
@@ -79,6 +81,7 @@ export function WorkspaceShell({
   can: Record<Permission, boolean>;
   /** Something other than a page scan is running. */
   busy: boolean;
+  use: PageUse | null;
   user: { name: string; email: string };
   children: React.ReactNode;
 }) {
@@ -189,7 +192,7 @@ export function WorkspaceShell({
   }
 
   return (
-    <Permissions.Provider value={can}>
+    <Permissions.Provider value={can}><PlanUse.Provider value={use}>
     <Projects.Provider value={groups}>
       <div className="ws">
         <a href="#content" className="skip-link">
@@ -401,6 +404,6 @@ export function WorkspaceShell({
         </Dialog>
       </div>
     </Projects.Provider>
-    </Permissions.Provider>
+    </PlanUse.Provider></Permissions.Provider>
   );
 }

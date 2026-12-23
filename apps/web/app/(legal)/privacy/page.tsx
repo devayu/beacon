@@ -128,8 +128,9 @@ export default function PrivacyPage() {
           email.
         </li>
         <li>
-          <strong>Stripe</strong> handles payment if you choose a paid plan. We
-          never see your card number.
+          <strong>Paddle</strong> sells the paid plans and handles payment, tax
+          and invoices. It receives your email address. We never see your card
+          number.
         </li>
         <li>
           <strong>Cloudflare</strong> checks that you’re a person, if you see

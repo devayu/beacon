@@ -9,6 +9,7 @@ import { requestSite } from "@/lib/check-page";
 import { lines, optionalNumber } from "@/lib/form";
 import { routeMetadata } from "@/lib/route-metadata";
 import { cronFrom } from "@/lib/schedule-form";
+import { lockWorkspace, overLimit } from "@/lib/page-limit";
 import { allowed, audit, denied, findWebsite, refreshed, unavailable } from "@/lib/workspace";
 
 export async function updateWebsite(id: string, form: FormData) {
@@ -125,14 +126,25 @@ export async function updatePages(id: string, pages: string[], input: z.infer<ty
   const parsed = bulk.safeParse(input);
   if (!website || !parsed.success || !Array.isArray(pages)) return unavailable;
   const { change, value } = parsed.data;
-  await prisma.route.updateMany({
-    where: { projectId: id, id: { in: pages.filter((page) => typeof page === "string") } },
-    data:
-      change === "status" ? { status: value, ...(value === "ACTIVE" ? {} : { nextScanAt: null }) }
-        : change === "priority" ? { highPriority: value }
-          : { group: value || null },
+  const where = { projectId: id, id: { in: pages.filter((page) => typeof page === "string") } };
+  const limit = await prisma.$transaction(async (tx) => {
+    if (change === "status" && value !== "ARCHIVED") {
+      // Archived pages don't count towards the plan until they come back.
+      await lockWorkspace(tx, workspace.organization.id);
+      const back = await tx.route.count({ where: { ...where, status: "ARCHIVED" } });
+      const over = back && (await overLimit(tx, workspace, back));
+      if (over) return over;
+    }
+    await tx.route.updateMany({
+      where,
+      data:
+        change === "status" ? { status: value, ...(value === "ACTIVE" ? {} : { nextScanAt: null }) }
+          : change === "priority" ? { highPriority: value }
+            : { group: value || null },
+    });
+    return null;
   });
-  return refreshed();
+  return limit ? { error: limit } : refreshed();
 }
 
 /** One schedule for the chosen pages, or for every active one. */

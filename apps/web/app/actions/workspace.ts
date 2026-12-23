@@ -8,6 +8,7 @@ import { hashToken, newToken } from "@beacon/core/build/vault";
 import { appUrl, emailDeliveries, prisma } from "@beacon/db";
 import { auth } from "@/lib/auth";
 import { checkUnauthorizedAccess } from "@/lib/get-session";
+import { billingReady } from "@/lib/billing";
 import { cookieOptions } from "@/lib/cookie";
 import {
   allowed, audit, denied, getWorkspace, refreshed, unavailable, workspaceCookie,
@@ -31,11 +32,25 @@ export async function createWorkspace(form: FormData) {
   const user = await checkUnauthorizedAccess();
   const name = nameSchema.safeParse(form.get("name"));
   if (!name.success) return { error: name.error.issues[0]!.message };
-  if ((await prisma.member.count({ where: { userId: user.id, role: "OWNER" } })) >= 25)
-    return { error: "You can own up to 25 workspaces." };
-  const { id } = await prisma.organization.create({
-    data: { name: name.data, members: { create: { userId: user.id, role: "OWNER" } } },
+  const made = await prisma.$transaction(async (tx) => {
+    // Two quick clicks wait for each other, so both can't pass the checks.
+    await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${user.id} FOR UPDATE`;
+    const owned = await tx.member.findMany({
+      where: { userId: user.id, role: "OWNER" },
+      orderBy: { createdAt: "asc" },
+      select: { organization: { select: { name: true, plan: true } } },
+    });
+    if (owned.length >= 25) return { error: "You can own up to 25 workspaces." };
+    const free = billingReady && owned.find(({ organization }) => organization.plan === "FREE");
+    if (free)
+      return { error: `You can have one free workspace, and “${free.organization.name}” is yours. Upgrade it in Billing, then add another.` };
+    return tx.organization.create({
+      data: { name: name.data, members: { create: { userId: user.id, role: "OWNER" } } },
+      select: { id: true },
+    });
   });
+  if ("error" in made) return made;
+  const { id } = made;
   (await cookies()).set(workspaceCookie, id, cookieOptions);
   refreshed();
   redirect("/overview");
@@ -99,7 +114,7 @@ export async function deleteWorkspace(form: FormData) {
   const { organization, all } = workspace;
   if (form.get("confirmation") !== organization.name) return { error: "Type the workspace name exactly as shown." };
   if (all.length < 2) return { error: "This is your only workspace. Create another one first." };
-  if (organization.stripeSubscriptionId) return { error: "Cancel the subscription in Billing first." };
+  if (organization.paddleSubscriptionId) return { error: "Cancel the subscription in Billing first." };
   if (await prisma.project.count({ where: { organizationId: organization.id } }))
     return { error: "Delete its websites first, so nothing is lost by accident." };
   await prisma.organization.delete({ where: { id: organization.id } });

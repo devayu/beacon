@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { usePlanUse } from "@/components/kit/form";
 import { batchLimit, scheduleSchema } from "@/lib/zod-schemas";
 import { isActionError } from "@/lib/error";
 
@@ -49,10 +50,12 @@ export function PagePicker({
     title.current?.focus({ preventScroll: true });
   }, []);
   const { pages, host, sitemapUrls, partial } = choices;
+  const use = usePlanUse();
+  const room = use ? Math.max(0, use.limit - use.used) : Infinity;
   const [selected, setSelected] = useState(
     () =>
       new Set(
-        pages.filter((p) => p.entered && !p.existing).map((p) => p.index),
+        pages.filter((p) => p.entered && !p.existing).slice(0, room).map((p) => p.index),
       ),
   );
   const [query, setQuery] = useState("");
@@ -80,6 +83,12 @@ export function PagePicker({
     if (next.size > batchLimit) {
       setError(
         `Add up to ${batchLimit} pages at once. Narrow your search or select fewer pages.`,
+      );
+      return;
+    }
+    if (checked && next.size > room) {
+      setError(
+        `Your ${use!.plan} plan has room for ${room} more ${room === 1 ? "page" : "pages"}. Select fewer, or upgrade in Billing.`,
       );
       return;
     }
@@ -177,7 +186,7 @@ export function PagePicker({
               </div>
               <div className="flex items-center justify-between gap-2 text-[13px]">
                 <span role="status" className="text-ink-2">
-                  {count} selected{query && ` · ${results.length} matches`}
+                  {count} selected{use && ` · ${room - count} left on ${use.plan}`}{query && ` · ${results.length} matches`}
                 </span>
                 <Button
                   type="button"

@@ -340,10 +340,16 @@ model Organization {
   createdAt DateTime @default(now())
 
   plan                 Plan      @default(FREE)
-  stripeCustomerId     String?   @unique
-  stripeSubscriptionId String?   @unique
+  // Paddle allows one customer per email, so workspaces can share one.
+  paddleCustomerId     String?
+  paddleSubscriptionId String?   @unique
+  // The one open checkout. Reusing it is what stops a second subscription.
+  paddleTransactionId  String?
   planRenewsAt         DateTime?
   planEnding           Boolean   @default(false)
+  planPastDue          Boolean   @default(false)
+  // Paddle's own change time, so an older answer can't undo a newer one.
+  planSyncedAt         DateTime?
 
   // White-label reports
   brandName     String?

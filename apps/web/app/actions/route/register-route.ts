@@ -7,6 +7,7 @@ import { nextScanTime, prisma, queueScans, scanPlanSelect, type Prisma } from "@
 import { requestSite } from "@/lib/check-page";
 import { generateCron } from "@/lib/cron";
 import { findPages } from "@/lib/sitemap";
+import { lockWorkspace, overLimit } from "@/lib/page-limit";
 import { allowed, audit, denied, findWebsite, refreshed, unavailable } from "@/lib/workspace";
 import {
   batchLimit,
@@ -202,7 +203,20 @@ export async function registerPages(input: z.infer<typeof selection>) {
   );
   const nextScanAt = monitoring ? nextScanTime(frequency) : null;
   const result = await prisma.$transaction(async (tx) => {
-    // Updating the project serializes competing submissions for the same site.
+    // One change at a time, so two imports can't both take the last places.
+    await lockWorkspace(tx, organizationId);
+    const before = await tx.project.findUnique({
+      where: { organizationId_host: { organizationId, host } },
+      select: { id: true },
+    });
+    if (before ? !workspace.canUse(before.id) : workspace.restricted) return denied;
+    const existing = await registered(before?.id, selected.map((p) => p.url), tx);
+    const added = selected.filter((p) => !existing.has(p.url));
+    if (!added.length)
+      return { error: "These pages are already on this website. Go back to refresh the list." };
+    // Check before writing, or a refused import would leave an empty website.
+    const limit = await overLimit(tx, workspace, added.length, monitoring ? added.length : 0);
+    if (limit) return { error: limit };
     const discoveredAt = new Date();
     const project = await tx.project.upsert({
       where: { organizationId_host: { organizationId, host } },
@@ -212,7 +226,6 @@ export async function registerPages(input: z.infer<typeof selection>) {
       },
       update: { discoveredAt, archivedAt: null },
     });
-    if (!workspace.canUse(project.id)) return denied;
     if (sitemapUrls.length)
       await tx.project.update({
         where: { id: project.id },
@@ -220,25 +233,18 @@ export async function registerPages(input: z.infer<typeof selection>) {
           sitemapUrls: [...new Set([...sitemapUrls, ...project.sitemapUrls])].slice(0, 32),
         },
       });
-    const existing = await registered(project.id, selected.map((p) => p.url), tx);
-    const data = selected
-      .filter((p) => !existing.has(p.url))
-      .map(({ url, sitemapUrl }) => ({
-        projectId: project.id,
-        userId,
-        url,
-        sitemapUrl,
-        nextScanAt,
-        metadata: {
-          name: url === seed ? (name ?? "") : "",
-          type: type ?? "",
-          frequency,
-        },
-      }));
-    if (!data.length)
-      return { error: "These pages are already on this website. Go back to refresh the list." };
-    const limit = await overLimit(tx, workspace, data.length, monitoring ? data.length : 0);
-    if (limit) return { error: limit };
+    const data = added.map(({ url, sitemapUrl }) => ({
+      projectId: project.id,
+      userId,
+      url,
+      sitemapUrl,
+      nextScanAt,
+      metadata: {
+        name: url === seed ? (name ?? "") : "",
+        type: type ?? "",
+        frequency,
+      },
+    }));
     const pages = await tx.route.createManyAndReturn({ data, select: scanPlanSelect });
     if (scan) await queueScans(tx, pages, { userId, trigger: "MANUAL" });
     await tx.pageDiscovery.deleteMany({ where: { id: token, userId } });
@@ -248,25 +254,4 @@ export async function registerPages(input: z.infer<typeof selection>) {
   if ("error" in result) return result;
   refreshed();
   return result;
-}
-
-async function overLimit(
-  tx: Prisma.TransactionClient,
-  workspace: NonNullable<Awaited<ReturnType<typeof allowed>>>,
-  pages: number,
-  scheduled: number,
-) {
-  const { limits, organization } = workspace;
-  const project = { organizationId: organization.id };
-  if (limits.pages !== null) {
-    const used = await tx.route.count({ where: { project, status: { not: "ARCHIVED" } } });
-    if (used + pages > limits.pages)
-      return `The ${limits.name} plan includes ${limits.pages} pages and ${used} are in use. Upgrade in Billing to add more.`;
-  }
-  if (scheduled && limits.scheduled !== null) {
-    const used = await tx.route.count({ where: { project, nextScanAt: { not: null } } });
-    if (used + scheduled > limits.scheduled)
-      return `The ${limits.name} plan monitors ${limits.scheduled} ${limits.scheduled === 1 ? "page" : "pages"}. Turn off monitoring for these, or upgrade in Billing.`;
-  }
-  return null;
 }

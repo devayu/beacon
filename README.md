@@ -92,7 +92,7 @@ These keys turn on the rest of the workspace. Everything else works without them
 | `BEACON_VAULT_KEY` | Encrypts test accounts, headers and integration tokens. At least 32 characters. Development derives one from the database address. Production needs its own, and refuses to store secrets without it. Losing or changing it makes stored secrets unreadable. |
 | `RESEND_API_KEY`, `BEACON_EMAIL_FROM` | Email for invitations, alerts and scheduled reports, sent through Resend. Without them, copy the invitation link yourself. |
 | `BEACON_URL` | Address used in links the workers send. Defaults to `BETTER_AUTH_URL`. |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_TEAM` | Paid plans. Plan limits apply only when these are set. Send the `customer.subscription` events to `<BETTER_AUTH_URL>/api/stripe/webhook`. |
+| `PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_PRICE_PRO`, `PADDLE_PRICE_TEAM` | Paid plans. Plan limits apply only when all five are set. Set the API key, then run `hush run -- node scripts/setup-paddle.mjs` to create the rest. Add `--webhook https://<host>` for a public server. Locally, `pnpm paddle:listen` passes sandbox events to the app. |
 
 Changing the database URL password in Hush does not change the password inside an existing PostgreSQL volume.
 

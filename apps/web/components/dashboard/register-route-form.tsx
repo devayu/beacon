@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { ChevronDown, Plus } from "lucide-react";
 import { toast } from "sonner";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { projectUrl } from "@/lib/url";
 import { PagePicker } from "./page-picker";
@@ -37,7 +38,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/kit";
-import { useCan } from "@/components/kit/form";
+import { useCan, usePlanUse } from "@/components/kit/form";
 import { Segmented } from "@/components/lens/segmented";
 import { isActionError } from "@/lib/error";
 import {
@@ -66,6 +67,9 @@ const RegisterRouteForm = ({
   const [notice, setNotice] = useState("");
   const [list, setList] = useState<string | null>(null);
   const allowed = useCan("edit");
+  const canPay = useCan("billing");
+  const use = usePlanUse();
+  const full = !!use && use.used >= use.limit;
   const schema = site
     ? registerRouteSchema.extend({
         url: z
@@ -151,7 +155,7 @@ const RegisterRouteForm = ({
   function handleOpenChange(open: boolean) {
     if (isLoading) return;
     setIsOpen(open);
-    if (open && website) find({ url: website.url }, true);
+    if (open && website && !full) find({ url: website.url }, true);
     if (!open) {
       setList(null);
       form.reset();
@@ -177,7 +181,27 @@ const RegisterRouteForm = ({
         className={choices ? "sm:max-w-[540px]" : "sm:max-w-[440px]"}
         showCloseButton={!isLoading}
       >
-        {choices ? (
+        {full && !isLoading ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Your {use.plan} plan is full</DialogTitle>
+              <DialogDescription>
+                {use.plan} includes {use.limit} pages across all your websites, and you’re using {use.used}.
+                Everything you have stays. To add more, {canPay ? "upgrade" : "ask a workspace owner to upgrade"} or archive some pages.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="mt-1">
+              <DialogClose asChild>
+                <Button type="button" variant="outline">Not now</Button>
+              </DialogClose>
+              {canPay && (
+                <Button asChild>
+                  <Link href="/billing" onClick={() => setIsOpen(false)}>See plans</Link>
+                </Button>
+              )}
+            </DialogFooter>
+          </>
+        ) : choices ? (
           <PagePicker
             choices={choices}
             pending={isLoading}
