@@ -1,0 +1,593 @@
+/* Two tours share this stage. ScrollTour pins it and walks it with the
+   scroll; WorkspaceTour leaves it in the page and walks it with a list. */
+
+/* ScrollTour: a picture of the product as the page's centrepiece. It grows to fill the screen
+   as it scrolls in, pins, and each further stretch of scroll moves its camera
+   to the next part. Growth is tied to the scroll (compositor only); the
+   stops are ordinary transitions, so a fast flick just retargets them. */
+.track {
+  --stop: 62svh;
+  position: relative;
+  height: calc(100svh - var(--header-height) + var(--stops) * var(--stop));
+  view-timeline: --tour block;
+}
+section.track[id] {
+  scroll-margin-top: var(--header-height);
+}
+section.section[id] {
+  scroll-margin-top: calc(var(--header-height) + 14px);
+}
+.pinned {
+  position: sticky;
+  top: var(--header-height);
+  height: calc(100svh - var(--header-height));
+  padding-block: 14px 20px;
+}
+.stage {
+  --cam: 900ms;
+  display: flex;
+  flex-direction: column;
+  width: min(94%, 1440px);
+  height: 100%;
+  margin-inline: auto;
+  padding: 0 8px 8px;
+  border-radius: var(--r-2xl);
+  background: linear-gradient(165deg, var(--surface-3), var(--surface-1) 60%);
+  box-shadow: var(--lift), var(--stage-shadow);
+  transform-origin: 50% 0;
+}
+:global(.light) .stage {
+  background: var(--card-fill);
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stage {
+      animation: tour-grow linear both;
+      animation-timeline: --tour;
+      animation-range: entry 20% entry 90%;
+    }
+  }
+}
+@keyframes tour-grow {
+  from {
+    transform: scale(0.78);
+  }
+}
+
+.toolbar,
+.name,
+.url,
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toolbar {
+  flex: none;
+  height: 54px;
+  padding-inline: 12px;
+  color: var(--ink-3);
+}
+.name {
+  color: var(--ink);
+  font: 600 16px var(--font-display);
+}
+.url {
+  font-size: 14px;
+}
+.status {
+  gap: 8px;
+  margin-inline-start: auto;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.body {
+  --ratio: 1.55;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 30%, 420px);
+  gap: 8px;
+  min-height: 0;
+}
+
+.body[data-side="start"] {
+  grid-template-columns: clamp(340px, 30%, 420px) minmax(0, 1fr);
+}
+.body[data-side="start"] .panel {
+  order: -1;
+}
+
+/* The view is a window; the camera is the page behind it. */
+.view {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  container-type: size;
+  border-radius: var(--r-xl);
+  box-shadow: var(--well);
+}
+.camera {
+  --z: 1;
+  --dim: rgb(6 7 9 / 46%);
+  /* How wide the picture is to 1 tall. */
+  width: min(100cqw - 72px, (100cqh - 64px) * var(--ratio));
+  transform-origin: 0 0;
+  transition: transform var(--cam) var(--ease-in-out);
+}
+
+:global(.light) .camera {
+  --dim: rgb(25 39 61 / 34%);
+}
+/* Pins and the spotlight keep their size while the page grows. */
+.camera :global(.lens-pin) {
+  scale: calc(1 / var(--z));
+  transition:
+    left var(--cam) var(--ease-in-out),
+    top var(--cam) var(--ease-in-out),
+    scale var(--cam) var(--ease-in-out),
+    transform var(--dur-move) var(--ease-out),
+    opacity var(--dur-move) var(--ease-out);
+}
+.camera[data-near] :global(.lens-pin:not([aria-current="true"])) {
+  opacity: 0.3;
+}
+.camera :global(.lens-spot) {
+  box-shadow:
+    0 0 0 calc(3px / var(--z)) var(--c),
+    0 0 0 100vmax var(--dim);
+  transition:
+    left var(--cam) var(--ease-in-out),
+    top var(--cam) var(--ease-in-out),
+    width var(--cam) var(--ease-in-out),
+    height var(--cam) var(--ease-in-out),
+    opacity var(--dur-move) var(--ease-out);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 0;
+  padding: 28px;
+  border-radius: var(--r-xl);
+  background: var(--card-fill);
+  box-shadow: var(--lift-sm);
+}
+/* Every card shares one cell. All of them stay in the document, so a screen
+   reader reads the six findings in order without any scrolling. */
+.cards,
+.cards ol {
+  display: grid;
+}
+.cards {
+  flex: 1;
+  align-items: center;
+}
+.cards > *,
+.cards ol > * {
+  grid-area: 1 / 1;
+}
+.cards ol {
+  align-items: center;
+}
+.card {
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-move) var(--ease-out);
+}
+.card[data-place="now"] {
+  transition-delay: 220ms;
+  transition-duration: var(--dur-move), var(--dur-glide);
+}
+.card:not([data-place="now"]) {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Cards travel with the scroll: the next one comes up from below. */
+.card[data-place="next"] {
+  transform: translateY(20px);
+}
+.card[data-place="past"] {
+  transform: translateY(-20px);
+}
+.card h2,
+.card h3 {
+  font: 600 clamp(28px, 2.6vw, 38px) / 1.08 var(--font-display);
+  letter-spacing: -0.035em;
+  color: var(--primary-highlight);
+  text-wrap: balance;
+}
+.card p {
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.card .kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 0 18px;
+  color: var(--ink-3);
+  font-size: 13.5px;
+}
+.kicker b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.number {
+  --c: var(--ink);
+  --on-c: var(--void);
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  margin-inline-end: 2px;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--on-c);
+  font: 700 11.5px var(--font-body);
+}
+.card code {
+  display: block;
+  margin-top: 22px;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.rail {
+  display: flex;
+  justify-content: space-between;
+  max-width: 300px;
+  margin-inline: -8px;
+}
+.rail button {
+  --c: var(--ink);
+  --on-c: var(--void);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.rail span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface-4);
+  color: var(--ink-2);
+  font: 700 12px var(--font-body);
+  font-variant-numeric: tabular-nums;
+  transition:
+    transform var(--dur-move) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+/* A stop about a finding takes its severity's colour. */
+.number[data-sev],
+.rail button[data-sev] {
+  --on-c: var(--on-sev);
+}
+.number[data-sev="CRITICAL"],
+.rail button[data-sev="CRITICAL"] {
+  --c: var(--sev-critical);
+}
+.number[data-sev="SERIOUS"],
+.rail button[data-sev="SERIOUS"] {
+  --c: var(--sev-serious);
+}
+.number[data-sev="MODERATE"],
+.rail button[data-sev="MODERATE"] {
+  --c: var(--sev-moderate);
+}
+.number[data-sev="MINOR"],
+.rail button[data-sev="MINOR"] {
+  --c: var(--sev-minor);
+}
+.rail button[data-sev="OK"] {
+  --c: var(--ok);
+}
+.rail button:hover span {
+  transform: scale(1.12);
+}
+.rail button:active span {
+  transform: scale(0.94);
+}
+.rail button[data-on] span {
+  background: var(--c);
+  color: var(--on-c);
+}
+.rail button[aria-current] span {
+  transform: scale(1.25);
+}
+
+/* WorkspaceTour: an ordinary section. The picture sets the height, and the
+   steps beside it are the control. */
+.section {
+  view-timeline: --tour block;
+}
+.section .stage {
+  height: auto;
+}
+.section .view {
+  height: clamp(420px, 100svh - var(--header-height) - 100px, 680px);
+}
+.section .panel {
+  justify-content: space-between;
+}
+.play {
+  min-width: 88px;
+}
+.motion {
+  min-width: 172px;
+}
+.title {
+  font: 600 clamp(28px, 2.6vw, 38px) / 1.08 var(--font-display);
+  letter-spacing: -0.035em;
+  color: var(--primary-highlight);
+  text-wrap: balance;
+}
+.steps {
+  display: grid;
+  gap: 2px;
+  margin-inline: -12px;
+}
+.steps li {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.steps li:not([data-on]):hover {
+  background: var(--hover-bg);
+}
+.steps li[data-on] {
+  background: var(--surface-3);
+}
+.steps button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 12px;
+  border-radius: inherit;
+  color: var(--ink-2);
+  font: 500 16px var(--font-body);
+  letter-spacing: 0;
+  text-align: start;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.steps button:focus-visible {
+  outline-offset: -3px;
+}
+.steps li:is([data-on], :hover) button {
+  color: var(--ink);
+}
+.steps .number {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  background: var(--surface-4);
+  color: var(--ink-2);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.steps li[data-on] .number {
+  background: var(--ink);
+  color: var(--void);
+}
+/* A step's line opens to its height. Closed ones stay readable to a screen
+   reader. */
+.more {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--dur-move) var(--ease-in-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
+.more p {
+  overflow: hidden;
+  padding-inline: 48px 16px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.more p::after {
+  content: "";
+  display: block;
+  height: 16px;
+}
+.steps li[data-on] .more {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+/* Fills while the tour plays by itself; the next step starts when it ends. */
+.progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--ink-3);
+  transform-origin: 0 50%;
+  animation: tour-progress var(--dwell) linear both;
+}
+[dir="rtl"] .progress {
+  transform-origin: 100% 50%;
+}
+.progress[data-paused="true"] {
+  animation-play-state: paused;
+}
+@keyframes tour-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Narrow: the page above, its explanation below. */
+@media (max-width: 960px) {
+  .stage {
+    width: 95%;
+    padding: 0 6px 6px;
+  }
+  .pinned {
+    padding-block: 8px 12px;
+  }
+  .body,
+  .body[data-side="start"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .camera {
+    width: min(100cqw - 28px, (100cqh - 28px) * var(--ratio));
+  }
+  .body[data-side="start"] .panel {
+    order: 0;
+  }
+  .panel {
+    gap: 12px;
+    padding: 20px 18px 10px;
+  }
+  .cards,
+  .cards ol {
+    align-items: start;
+  }
+  .card h2,
+  .card h3 {
+    font-size: clamp(24px, 6.4vw, 34px);
+  }
+  .card p {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  .card .kicker {
+    margin-bottom: 12px;
+  }
+  .card code {
+    margin-top: 14px;
+    padding: 10px 12px;
+  }
+  .rail {
+    margin-inline: -9px;
+  }
+  .section .view {
+    height: clamp(300px, 88vw, 560px);
+  }
+  .section .panel {
+    gap: 18px;
+    padding-bottom: 18px;
+  }
+  .title {
+    font-size: clamp(24px, 6.4vw, 34px);
+  }
+  .play,
+  .motion {
+    min-height: 44px;
+  }
+}
+@media (max-width: 600px) {
+  /* The workspace picture is taller on phones. */
+  .body[data-side="start"] {
+    --ratio: 1.15;
+  }
+}
+@media (max-width: 560px) {
+  /* The switch needs its words more than the report needs its count, which
+     the numbers below repeat. */
+  .track .status {
+    display: none;
+  }
+  .motion {
+    margin-inline-start: auto;
+  }
+  .separator,
+  .url {
+    display: none;
+  }
+}
+
+/* Animations off, by the switch or by the system (motion-setting.ts sets
+   the attribute for both). The report no longer holds the scroll, stops
+   change at once, and the picture stays whole. */
+:global([data-motion="off"]) .track {
+  height: auto;
+}
+:global([data-motion="off"]) .pinned {
+  position: static;
+}
+:global([data-motion="off"]) .play {
+  display: none;
+}
+:global([data-motion="off"]) .camera {
+  --z: 1 !important;
+  transform: none !important;
+}
+:global([data-motion="off"]) .card[data-place] {
+  transform: none;
+}
+/* The system already said no: there is nothing to switch. */
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .motion {
+    display: none;
+  }
+}
+
+/* Too short to pin (zoomed in, or a phone on its side), or no script: the
+   page, then the findings as a plain list. */
+@media (max-height: 599px), (scripting: none) {
+  .track,
+  .pinned,
+  .track .stage {
+    height: auto;
+  }
+  .pinned {
+    position: static;
+  }
+  .track .body {
+    display: block;
+  }
+  .track .view {
+    container-type: inline-size;
+    padding-block: 20px;
+    margin-bottom: 8px;
+  }
+  .track .camera {
+    width: min(100cqw - 28px, 760px);
+    transform: none !important;
+  }
+  .cards,
+  .cards ol {
+    gap: 56px;
+  }
+  .cards > *,
+  .cards ol > * {
+    grid-area: auto;
+  }
+  .card[data-place] {
+    opacity: 1;
+    transform: none;
+  }
+  .rail {
+    display: none;
+  }
+}
+@media (scripting: none) {
+  .play {
+    display: none;
+  }
+  .steps .more {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}

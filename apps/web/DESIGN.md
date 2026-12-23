@@ -241,7 +241,22 @@ Texture, so nothing is flat:
 
 Use `.canvas-texture` to combine them. `--horizon` (Carbon Void into Cold Graphite, 180°, stops 38/82) is the marketing ground for the landing footer and the account panel. No illustrations or scenery anywhere; show the product instead.
 
-**The mark is the lamp; the light is never drawn (landing).** The sample report's page starts behind reeded glass (`--glass-tint`, `--flute-shade`; `components/landing/demo.module.css`). The first time the report comes into view, the header's Beacon mark turns once towards it and back (`--ease-sweep`), and the glass clears flute by flute (opacity only, 520ms `--ease-in-out`, 55ms apart), then the pins land. Replay scan runs it again. Nothing moves while someone reads. No beams, rays or reveal-on-scroll. Reduced motion: no glass, no sweep. No script: the glass clears by itself after 3s.
+**The product tells the story (landing).** One pinned tour, then one you control, then the questions and the close. Both tours share `TourStage` (`components/landing/tour-stage.tsx`): a picture of the product that grows from 78% to full size as it scrolls in, with a camera (transform only, 900ms `--ease-in-out`) and a spotlight that move to one part at a time.
+- `ReportTour` (`#demo`, on `ScrollTour`): one page and its six findings. It pins, and each 62svh of scroll is a stop. Words on the right; numbers take their severity's colour.
+- `WorkspaceTour` (`#how`): the whole site, from sitemap to verified fix. It scrolls like any section. Five steps on the left are buttons; picking one moves the camera and plays its scene. It plays through once by itself (about 25s) when it comes into view, waits while off screen, and stops for good when a step is picked. Play / Pause sits in the toolbar. Numbers are ink, because a step isn't a finding.
+- The questions' title stays while they pass, and the footer grows in from 86%.
+
+Rules: **pin the page once, never twice.** A second pinned section makes scrolling feel like work and buries what follows. Growth is a CSS scroll-driven animation; stops are plain transitions that retarget. Every line of copy stays in the document for screen readers. Anything that plays by itself for over 5s needs a visible Pause. **Turn off animations** in the report's toolbar is the switch for the whole landing (`motion-setting.ts`, saved in the browser; `data-motion="off"` on `<html>`): nothing moves, nothing plays by itself, and the report becomes an ordinary section whose numbers switch findings at once. A system that asks for reduced motion gets the same, without the button. In windows under 600px tall, or with no script, the pinned tour becomes a plain list.
+
+**The mark is the lamp; the light is never drawn (landing).** The sample page starts behind reeded glass (`--glass-tint`, `--flute-shade`; `components/landing/demo.module.css`). As the report first comes into view, the header's Beacon mark turns once towards it and back (`--ease-sweep`), the glass clears flute by flute (opacity only, 520ms `--ease-in-out`, 55ms apart), then the pins land. No beams or rays. Outside the tour, nothing on the page reveals on scroll. Reduced motion: no glass, no sweep. No script: the glass clears by itself after 3s.
+
+**Reeded glass means "not ready yet" (app).** `<ReededGlass>` (`components/lens/reeded-glass.tsx`, `.reeded` in `primitives.css`) is the one material for area waiting. Spinners stay only inside buttons and sidebar rows. Skeletons are not glass: `.skeleton` is a plain placeholder shape (`--surface-2`) with the same shimmer passing over it, because glass over bare bars reads as a grid. Its states:
+- `scan`: a capture under 9px glass while Beacon looks at it again. This covers the report canvas and page-card thumbs.
+- `frost`: a 2.5px pane over a preview whose scanning is on hold, either a paused scan or paused monitoring.
+- `load`: the scan glass with a shimmer (`--glass-shimmer`) sweeping through it, 1.4s linear on repeat. This covers the empty canvas while scanning and thumbs that have no capture.
+- `off`: the glass clears.
+
+It moves the way content arrives. `down` is for pages and panels: clearing slides a mask top to bottom over 640ms `--ease-in-out`, each flute 18ms behind its neighbour. `right` is for a line of text: the flutes fade 55ms apart. Stacked skeleton rows run a beat apart through `delay`. The glass is decorative (`aria-hidden`), so a text status always sits beside it. Under reduced motion it holds still and clears at once.
 
 ## Shapes
 

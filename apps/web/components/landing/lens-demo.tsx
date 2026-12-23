@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { impactNames, type Impact } from "@/lib/issues";
+import { Check } from "lucide-react";
+import type { Impact } from "@/lib/issues";
+import { Spotlight, useBoxes, type PageBox, type Rect } from "./page-box";
 import styles from "./demo.module.css";
 
 /** Sample findings for the made-up Northwind page used in marketing. */
@@ -8,54 +9,69 @@ export const demoFindings: {
   k: string;
   impact: Impact;
   title: string;
-  label: string;
+  /** The finding in a person's words, and who it stops. */
+  headline: string;
+  why: string;
   fix: string;
 }[] = [
   {
     k: "hero",
-    label: "Missing image alt text",
+    headline: "This picture says nothing.",
+    why: "A screen reader skips it, or reads out the file name.",
     impact: "CRITICAL",
     title: "Hero illustration has no alt text",
     fix: 'alt="Invoice marked paid, reminder sent"',
   },
   {
     k: "menu",
-    label: "Unnamed menu button",
+    headline: "A button with no name.",
+    why: "A screen reader says “button”. Nobody can tell it opens the menu.",
     impact: "CRITICAL",
     title: "Menu button has no accessible name",
     fix: 'aria-label="Open menu"',
   },
   {
     k: "email",
-    label: "Unlabeled email field",
+    headline: "A field that never says what it wants.",
+    why: "The hint disappears as you type, and nothing else names the field.",
     impact: "SERIOUS",
     title: "Email field has no label",
     fix: '<label for="email">Work email</label>',
   },
   {
     k: "cta",
-    label: "Low contrast on trial button",
+    headline: "Text too faint to read.",
+    why: "White on grey is 2.6:1. People with low vision need at least 4.5:1.",
     impact: "SERIOUS",
     title: "Trial button text is 2.6:1",
-    fix: "background: #3a4351;  /* 9.8:1 */",
+    fix: "background: #3a4351;  /* 10:1 */",
   },
   {
     k: "footer",
-    label: "Links outside a landmark",
+    headline: "Links in no man’s land.",
+    why: "Screen reader users jump from region to region. These links aren’t in one.",
     impact: "MODERATE",
     title: "Footer links sit outside a landmark",
     fix: "<footer> instead of <div>",
   },
   {
     k: "h4",
-    label: "Skipped heading level",
+    headline: "A heading goes missing.",
+    why: "The page jumps from h2 to h4, so people browsing by heading look for the h3.",
     impact: "MINOR",
     title: "Plan names jump from h2 to h4",
     fix: '<h3 class="plan">',
   },
 ];
 
-type Rect = { x: number; y: number; w: number; h: number };
+/** Pins sit on a corner of their element. The menu button is smaller than a
+ *  pin, so its pin stands beside it. */
+const pinX = (key: string, b: Rect) =>
+  key === "menu"
+    ? `${b.x}px - 10px / var(--z, 1)`
+    : key === "hero" || key === "email"
+      ? `${b.x}px`
+      : `${b.x + b.w - 4}px`;
 
 /** Flutes in the reeded glass over the sample page. */
 const FLUTES = 12;
@@ -83,50 +99,34 @@ export function LensDemo({
   active,
   scanning,
   glass = "off",
+  fixed = false,
   onSelect,
+  onMeasure,
 }: {
+  /** Index of the finding under the spotlight, or -1 for the whole page. */
   active: number;
   scanning: boolean;
   /** Reeded glass over the page: "on" hides it, "off" clears it flute by
    *  flute. "idle" is the server render: on, and clears by itself after a
    *  few seconds if the script never takes over. */
   glass?: "idle" | "on" | "off";
+  /** Every finding resolved: pins turn into checks. */
+  fixed?: boolean;
   onSelect: (index: number) => void;
+  /** Must be stable (a state setter): it runs whenever the page resizes. */
+  onMeasure?: (box: PageBox) => void;
 }) {
-  const root = useRef<HTMLDivElement>(null);
-  const [rects, setRects] = useState<Record<string, Rect>>({});
-
-  // Measure sample elements so pins land on them at any size.
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const measure = () => {
-      const o = el.getBoundingClientRect();
-      const next: Record<string, Rect> = {};
-      el.querySelectorAll<HTMLElement>("[data-k]").forEach((n) => {
-        const r = n.getBoundingClientRect();
-        next[n.dataset.k!] = {
-          x: r.left - o.left,
-          y: r.top - o.top,
-          w: r.width,
-          h: r.height,
-        };
-      });
-      setRects(next);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    el.querySelectorAll("[data-k]").forEach((node) => ro.observe(node));
-    return () => ro.disconnect();
-  }, []);
-
-  const f = demoFindings[active]!;
-  const r = rects[f.k];
+  const { root, rects } = useBoxes(onMeasure);
+  const f = demoFindings[active];
+  const r = f && rects[f.k];
 
   return (
     <div className={styles.lens} ref={root}>
-      <div className={styles.site} aria-hidden="true">
+      <div
+        className={styles.site}
+        data-fixed={fixed || undefined}
+        aria-hidden="true"
+      >
         <div className={styles.nav}>
           <div className={styles.logo}>
             <i />
@@ -197,20 +197,11 @@ export function LensDemo({
           <i key={i} style={{ "--i": i } as React.CSSProperties} />
         ))}
       </div>
-      <div className={styles.overlay}>
+      {/* A picture of the report. The keyboard and screen reader way to the
+          same findings is the text beside it. */}
+      <div className={styles.overlay} aria-hidden="true">
         {scanning && glass === "off" && <span className="lens-sweep" />}
-        {!scanning && r && (
-          <span
-            className="lens-spot"
-            data-sev={f.impact}
-            style={{
-              left: r.x - 5,
-              top: r.y - 5,
-              width: r.w + 10,
-              height: r.h + 10,
-            }}
-          />
-        )}
+        {!scanning && <Spotlight rect={r} sev={f?.impact ?? "CRITICAL"} />}
         {!scanning &&
           demoFindings.map((d, i) => {
             const b = rects[d.k];
@@ -220,19 +211,19 @@ export function LensDemo({
                 key={d.k}
                 type="button"
                 className="lens-pin"
-                data-sev={d.impact}
+                data-sev={fixed ? "OK" : d.impact}
                 aria-current={i === active}
-                aria-label={`${i + 1}. ${impactNames[d.impact]}, ${d.title}`}
+                tabIndex={-1}
                 style={
                   {
-                    left: `clamp(22px, ${d.k === "hero" || d.k === "email" ? b.x : b.x + b.w - 4}px, 100% - 22px)`,
-                    top: `clamp(22px, ${b.y + 4}px, 100% - 22px)`,
+                    left: `clamp(22px / var(--z, 1), ${pinX(d.k, b)}, 100% - 22px / var(--z, 1))`,
+                    top: `clamp(22px / var(--z, 1), ${b.y + 4}px, 100% - 22px / var(--z, 1))`,
                     "--i": i,
                   } as React.CSSProperties
                 }
                 onClick={() => onSelect(i)}
               >
-                {i + 1}
+                {fixed ? <Check size={14} strokeWidth={3} /> : i + 1}
               </button>
             );
           })}

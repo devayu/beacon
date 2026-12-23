@@ -5,6 +5,15 @@
   isolation: isolate;
   background: var(--void);
 }
+/* The animation switch in the report's toolbar (motion-setting.ts). */
+:global([data-motion="off"]) .landing,
+:global([data-motion="off"]) .landing *,
+:global([data-motion="off"]) .landing *::before,
+:global([data-motion="off"]) .landing *::after,
+:global([data-motion="off"]) .landing *::details-content {
+  animation: none !important;
+  transition: none !important;
+}
 .ground {
   --ground-height: min(1280px, 150svh);
   --ground-mask: linear-gradient(#000 45%, transparent);
@@ -133,10 +142,6 @@
   align-content: center;
   min-height: min(74svh, 700px);
 }
-.heroStage {
-  max-width: 1080px;
-  margin-inline: auto;
-}
 .heroGrid {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -160,22 +165,8 @@
   font-style: normal;
   color: var(--ink-3);
 }
-.why {
-  margin-block: clamp(144px, 14vw, 232px) clamp(128px, 13vw, 208px);
-  max-width: 900px;
-}
-.why h2 {
-  font: 600 clamp(36px, 4.4vw, 60px) / 1.06 var(--font-display);
-  letter-spacing: -0.04em;
-  text-wrap: balance;
-}
-.whyNote {
-  margin-top: 20px;
-  max-width: 52ch;
-  color: var(--ink-3);
-  font-size: 16px;
-}
 .facts {
+  margin-bottom: clamp(128px, 13vw, 208px);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -214,28 +205,14 @@
   height: 18px;
 }
 /* Sections breathe: a full screen-step between them, so each reads alone. */
-.section,
 .split {
   margin-block: clamp(128px, 13vw, 208px);
 }
-.section h2,
 .split h2,
 .final h2 {
   font: 600 clamp(32px, 3.5vw, 48px) / 1.08 var(--font-display);
   letter-spacing: -0.035em;
 }
-/* Every section opens the same way: a title, one short line, then the
-   content full width below. */
-.head {
-  margin-bottom: 56px;
-}
-.head p {
-  margin-top: 16px;
-  max-width: 54ch;
-  font-size: 18px !important;
-  line-height: 1.5;
-}
-.section p,
 .split p {
   color: var(--ink-3);
   font-size: 16px;
@@ -251,6 +228,14 @@
 }
 .split {
   grid-template-columns: 2fr 3fr;
+}
+/* The title stays while its questions pass, like the tours above. */
+@media (min-width: 801px) and (min-height: 600px) {
+  .split h2 {
+    position: sticky;
+    top: calc(var(--header-height) + 24px);
+    align-self: start;
+  }
 }
 .split h2 + p {
   max-width: 38ch;
@@ -320,7 +305,24 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(180deg, transparent 30%, var(--surface-2));
+  border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  transform-origin: 50% 0;
+}
+/* The close grows into the screen the way the tours do. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .footer {
+      animation: footer-grow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+  }
+}
+@keyframes footer-grow {
+  from {
+    transform: scale(0.86);
+  }
 }
 .footer::before {
   content: "";

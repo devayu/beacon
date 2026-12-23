@@ -1,0 +1,508 @@
+/* A picture of the Projects screen for the landing's second tour. It uses the
+   product's own tokens, so it follows the theme; every size is a
+   multiple of --u, a share of its width, so it scales like the sample page. */
+.frame {
+  --u: 1cqw;
+  position: relative;
+  border-radius: var(--r-lg);
+  box-shadow: var(--capture-shadow);
+}
+.app {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: 19% minmax(0, 1fr);
+  aspect-ratio: 1.55;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--base);
+  color: var(--ink);
+  user-select: none;
+}
+.app svg {
+  flex: none;
+  width: calc(1.5 * var(--u));
+  height: calc(1.5 * var(--u));
+}
+.app :global(.sev-dot) {
+  flex: none;
+  width: calc(0.8 * var(--u));
+  height: calc(0.8 * var(--u));
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1 * var(--u));
+  padding: calc(2 * var(--u)) calc(1.2 * var(--u));
+  background: var(--surface-1);
+  font-size: calc(1.25 * var(--u));
+}
+.brand,
+.nav,
+.tree b,
+.tree span,
+.button,
+.heading,
+.counts,
+.counts span,
+.watch,
+.dialog small,
+.paths span,
+.totals span {
+  display: flex;
+  align-items: center;
+}
+.brand {
+  gap: calc(0.7 * var(--u));
+  padding: 0 calc(0.8 * var(--u)) calc(0.8 * var(--u));
+  font: 600 calc(1.7 * var(--u)) var(--font-display);
+}
+.brand svg {
+  width: calc(2 * var(--u));
+  height: calc(2 * var(--u));
+}
+.nav {
+  gap: calc(0.8 * var(--u));
+  padding: calc(0.9 * var(--u));
+  border-radius: calc(0.8 * var(--u));
+  background: var(--selected-fill);
+}
+.tree {
+  display: grid;
+  gap: calc(0.2 * var(--u));
+  padding: calc(0.6 * var(--u)) 0;
+}
+.tree b {
+  gap: calc(0.7 * var(--u));
+  padding: calc(0.6 * var(--u)) calc(0.9 * var(--u));
+  font-weight: 600;
+}
+.tree span {
+  gap: calc(1 * var(--u));
+  padding: calc(0.6 * var(--u)) calc(1.2 * var(--u));
+  color: var(--ink-2);
+}
+.waiting {
+  width: calc(0.8 * var(--u));
+  height: calc(0.8 * var(--u));
+  border-radius: 50%;
+  background: var(--surface-5);
+}
+.tree span,
+.row {
+  transition:
+    opacity var(--dur-glide) var(--ease-out),
+    transform var(--dur-glide) var(--ease-out);
+}
+.tree span[data-shown="false"],
+.row[data-shown="false"] {
+  opacity: 0;
+  transform: translateY(calc(1.4 * var(--u)));
+}
+.row[data-shown="true"] {
+  transition-delay: calc(var(--i) * 90ms);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.1 * var(--u));
+  padding: calc(2.2 * var(--u)) calc(2.4 * var(--u));
+  font-size: calc(1.25 * var(--u));
+}
+.heading {
+  gap: calc(1 * var(--u));
+  color: var(--ink-3);
+}
+.heading b {
+  color: var(--ink);
+  font: 600 calc(2.7 * var(--u)) var(--font-display);
+  letter-spacing: -0.03em;
+}
+.button {
+  gap: calc(0.6 * var(--u));
+  padding: calc(0.85 * var(--u)) calc(1.2 * var(--u));
+  border-radius: calc(0.7 * var(--u));
+  background: var(--raised-fill);
+  box-shadow: var(--lift-sm);
+  color: var(--ink);
+  font-weight: 500;
+}
+.heading .button {
+  margin-inline-start: auto;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(0.8 * var(--u));
+  border-radius: calc(1 * var(--u));
+}
+.totals div {
+  display: grid;
+  gap: calc(0.7 * var(--u));
+  padding: calc(1.2 * var(--u)) calc(1.4 * var(--u));
+  border-radius: calc(1 * var(--u));
+  background: var(--card-fill);
+  box-shadow: var(--lift-sm);
+}
+.totals span {
+  gap: calc(0.7 * var(--u));
+  color: var(--ink-2);
+}
+.totals b {
+  font: 600 calc(3 * var(--u))/1 var(--font-display);
+  letter-spacing: -0.03em;
+  animation: count-in var(--dur-move) var(--ease-out);
+}
+.totals [data-none] b {
+  color: var(--ink-4);
+}
+@keyframes count-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(0.8 * var(--u)));
+  }
+}
+
+.rows {
+  display: grid;
+  gap: calc(0.7 * var(--u));
+}
+.row {
+  display: grid;
+  grid-template-columns: calc(11 * var(--u)) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  padding: calc(0.7 * var(--u)) calc(1.4 * var(--u)) calc(0.7 * var(--u)) calc(0.7 * var(--u));
+  border-radius: calc(1 * var(--u));
+  background: var(--card-fill);
+  box-shadow: var(--lift-sm);
+}
+.path b {
+  display: block;
+  font-weight: 600;
+  font-size: calc(1.45 * var(--u));
+}
+.path small {
+  color: var(--ink-3);
+  font-size: calc(1.15 * var(--u));
+}
+.counts {
+  gap: calc(1.1 * var(--u));
+  color: var(--ink-2);
+}
+.counts span {
+  gap: calc(0.5 * var(--u));
+}
+.counts b {
+  color: var(--c);
+  font-variant-numeric: tabular-nums;
+}
+.counts em {
+  color: var(--ink-3);
+  font-style: normal;
+}
+.row [data-turn] {
+  animation: turn 0.8s linear infinite;
+}
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* Captures of four made-up pages: always daylight, like any other site. */
+.thumb {
+  position: relative;
+  overflow: hidden;
+  height: calc(6.9 * var(--u));
+  border-radius: calc(0.6 * var(--u));
+  background: #f3f4f6;
+}
+.thumb > i {
+  position: absolute;
+  border-radius: calc(0.25 * var(--u));
+  background: #c9ced6;
+}
+.thumb > i:nth-child(1) {
+  left: 8%;
+  top: 11%;
+  width: 34%;
+  height: 9%;
+  background: #151821;
+}
+[data-look="signup"] > i:nth-child(2) {
+  right: 8%;
+  top: 22%;
+  width: 40%;
+  height: 48%;
+  background: #4f78ec;
+}
+[data-look="signup"] > i:nth-child(3) {
+  left: 8%;
+  top: 36%;
+  width: 36%;
+  height: 8%;
+}
+[data-look="signup"] > i:nth-child(4) {
+  left: 8%;
+  top: 56%;
+  width: 20%;
+  height: 13%;
+  background: #3a4351;
+}
+[data-look="pricing"] > i:nth-child(n + 2) {
+  bottom: 11%;
+  width: 25%;
+  height: 54%;
+  background: #fff;
+}
+[data-look="pricing"] > i:nth-child(2) {
+  left: 8%;
+}
+[data-look="pricing"] > i:nth-child(3) {
+  left: 37.5%;
+  background: #2b55d9;
+}
+[data-look="pricing"] > i:nth-child(4) {
+  right: 8%;
+}
+[data-look="grid"] > i:nth-child(n + 2) {
+  left: 8%;
+  width: 40%;
+  height: 28%;
+  background: #dfe7ff;
+}
+[data-look="grid"] > i:nth-child(2) {
+  top: 30%;
+}
+[data-look="grid"] > i:nth-child(3) {
+  top: 30%;
+  left: 52%;
+  background: #7ea6ff;
+}
+[data-look="grid"] > i:nth-child(4) {
+  top: 64%;
+  width: 84%;
+  height: 24%;
+}
+[data-look="text"] > i:nth-child(n + 2) {
+  left: 8%;
+  width: 74%;
+  height: 7%;
+}
+[data-look="text"] > i:nth-child(2) {
+  top: 34%;
+}
+[data-look="text"] > i:nth-child(3) {
+  top: 50%;
+  width: 82%;
+}
+[data-look="text"] > i:nth-child(4) {
+  top: 66%;
+  width: 54%;
+}
+
+.watch {
+  gap: calc(1.6 * var(--u));
+  margin-top: auto;
+  padding: calc(0.8 * var(--u)) calc(1.4 * var(--u));
+  border-radius: calc(1 * var(--u));
+  background: var(--card-fill);
+  box-shadow: var(--lift-sm);
+}
+.segments {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, calc(7 * var(--u)));
+  padding: calc(0.4 * var(--u));
+  border-radius: calc(0.8 * var(--u));
+  background: var(--well-bg);
+  color: var(--ink-3);
+  text-align: center;
+}
+.segments span {
+  position: relative;
+  padding: calc(0.6 * var(--u)) 0;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+/* The raised thumb slides from Daily to Weekly as the schedule turns on. */
+.segments::before {
+  content: "";
+  position: absolute;
+  inset: calc(0.4 * var(--u)) auto calc(0.4 * var(--u)) calc(0.4 * var(--u));
+  width: calc(7 * var(--u));
+  border-radius: calc(0.6 * var(--u));
+  background: var(--raised-fill);
+  box-shadow: var(--lift-sm);
+  opacity: 0;
+  transition:
+    transform var(--dur-glide) var(--ease-in-out) 700ms,
+    opacity var(--dur-fast) var(--ease-out);
+}
+.watch[data-on="true"] .segments::before {
+  opacity: 1;
+  transform: translateX(100%);
+}
+.watch[data-on="true"] .segments span:nth-child(2) {
+  color: var(--ink);
+}
+.when {
+  margin-inline-start: auto;
+  color: var(--ink-2);
+}
+
+/* The sitemap dialog. Its slot never moves, so the camera can measure it
+   while the dialog itself is closed. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(6 7 9 / 45%);
+  opacity: 0;
+  transition: opacity var(--dur-panel) var(--ease-out);
+}
+.scrim[data-open="true"] {
+  opacity: 1;
+}
+.slot {
+  position: absolute;
+  left: 38%;
+  top: 16%;
+  width: 42%;
+}
+.dialog {
+  display: grid;
+  gap: calc(1 * var(--u));
+  padding: calc(2 * var(--u));
+  border-radius: calc(1.4 * var(--u));
+  background: var(--raised-fill);
+  box-shadow: var(--overlay);
+  font-size: calc(1.35 * var(--u));
+  opacity: 0;
+  transform: translateY(calc(2 * var(--u))) scale(0.97);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-panel) var(--ease-out);
+}
+.dialog[data-open="true"] {
+  opacity: 1;
+  transform: none;
+  transition-delay: 160ms;
+  transition-duration: var(--dur-move), var(--dur-glide);
+}
+.dialog > b {
+  font: 600 calc(2.1 * var(--u)) var(--font-display);
+  letter-spacing: -0.02em;
+}
+.dialog small {
+  gap: calc(0.6 * var(--u));
+  color: var(--ink-3);
+  font-size: calc(1.25 * var(--u));
+}
+.paths {
+  display: grid;
+  padding: calc(0.6 * var(--u));
+  border-radius: calc(0.9 * var(--u));
+  background: var(--well-bg);
+}
+.paths span {
+  gap: calc(1 * var(--u));
+  padding: calc(0.95 * var(--u)) calc(0.8 * var(--u));
+}
+.paths i {
+  display: grid;
+  place-items: center;
+  width: calc(1.7 * var(--u));
+  height: calc(1.7 * var(--u));
+  border-radius: calc(0.4 * var(--u));
+  background: var(--surface-4);
+  color: var(--void);
+}
+.paths svg {
+  width: calc(1.2 * var(--u));
+  height: calc(1.2 * var(--u));
+}
+.paths em {
+  margin-inline-start: auto;
+  color: var(--ink-3);
+  font-style: normal;
+  font-size: calc(1.15 * var(--u));
+}
+.paths [data-existing] {
+  color: var(--ink-3);
+}
+.paths i,
+.paths svg {
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-move) var(--ease-out);
+}
+.paths svg {
+  opacity: 0;
+  transform: scale(0.4);
+}
+.paths [data-existing] i {
+  background: var(--surface-5);
+  color: var(--ink);
+}
+.paths [data-existing] svg {
+  opacity: 1;
+  transform: none;
+}
+/* The boxes tick themselves, one after the other, once the camera lands. */
+.dialog[data-open="true"] [data-picked="true"]:not([data-existing]) i {
+  background: var(--ink);
+  transition-delay: calc(700ms + var(--i) * 160ms);
+}
+.dialog[data-open="true"] [data-picked="true"] svg {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(700ms + var(--i) * 160ms);
+}
+.primary {
+  justify-self: end;
+  padding: calc(0.95 * var(--u)) calc(1.5 * var(--u));
+  border-radius: calc(0.7 * var(--u));
+  background: var(--primary-fill);
+  box-shadow: var(--primary-lift);
+  color: var(--void);
+  font-weight: 600;
+}
+
+.light {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* Phones: no sidebar, and everything a third larger. The tour's camera knows
+   this shape as --ratio (scroll-tour.module.css). */
+@media (max-width: 600px) {
+  .frame {
+    --u: 1.35cqw;
+  }
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    aspect-ratio: 1.15;
+  }
+  .side {
+    display: none;
+  }
+  .slot {
+    left: 20%;
+    top: 14%;
+    width: 60%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app *,
+  .segments::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}

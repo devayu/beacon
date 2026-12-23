@@ -54,9 +54,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           onClick={() => setOpen(false)}
         >
           <a href="#demo">Demo</a>
-          <a href="#features">Features</a>
           <a href="#how">How it works</a>
-          <a href="#checks">What it checks</a>
           <a href="#faq">FAQ</a>
         </nav>
         <div className={styles.account}>

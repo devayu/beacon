@@ -100,10 +100,15 @@
   height: 3.8cqw;
   padding: 0 1.8cqw;
   border-radius: 0.8cqw;
-  background: #b9c0c8;
+  /* 2.6:1 on purpose: it is one of the findings. */
+  background: #9aa1a9;
   color: #fff;
   font-weight: 600;
   font-size: 1.25cqw;
+  transition: background-color var(--dur-glide) var(--ease-out);
+}
+.site[data-fixed] .cta {
+  background: #3a4351;
 }
 .art {
   position: relative;
@@ -200,6 +205,11 @@
 }
 .overlay > * {
   pointer-events: auto;
+}
+.overlay :global(.lens-pin) {
+  display: grid;
+  place-items: center;
+  font: 700 11.5px var(--font-body);
 }
 .overlay :global(.lens-spot) {
   pointer-events: none;

@@ -9,11 +9,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Brand, LensMark } from "@/components/lens";
-import { Features } from "@/components/landing/features";
-import { Checks, Severity, Steps } from "@/components/landing/sections";
 import { GlassGround } from "@/components/landing/glass-ground";
-import { HeroStage } from "@/components/landing/hero-stage";
+import { motionScript } from "@/components/landing/motion-script";
+import { ReportTour } from "@/components/landing/report-tour";
 import { SiteHeader } from "@/components/landing/site-header";
+import { WorkspaceTour } from "@/components/landing/workspace-tour";
 import { getServerUser } from "@/lib/get-session";
 import styles from "./landing.module.css";
 
@@ -27,10 +27,9 @@ const footer: [string, [string, string][]][] = [
   [
     "Product",
     [
-      ["Features", "#features"],
-      ["How it works", "#how"],
-      ["What it checks", "#checks"],
       ["Sample report", "#demo"],
+      ["How it works", "#how"],
+      ["Questions", "#faq"],
     ],
   ],
   [
@@ -64,7 +63,7 @@ const questions = [
   ],
   [
     "What can it find?",
-    "Beacon uses axe-core to check for missing image descriptions, unnamed buttons, unlabeled fields, low text contrast, missing landmarks and more.",
+    "Beacon uses axe-core to check for missing image descriptions, unnamed buttons, unlabeled fields, low text contrast, missing landmarks, invalid ARIA and more.",
   ],
   [
     "Which standard does Beacon test against?",
@@ -96,6 +95,7 @@ export default async function Home() {
     <ScreenTransition>
       <div className={styles.landing} id="top" data-screen="">
         <>
+          <script dangerouslySetInnerHTML={{ __html: motionScript }} />
           <GlassGround className={styles.ground} />
           <a className="skip-link" href="#main">
             Skip to content
@@ -126,10 +126,9 @@ export default async function Home() {
               </div>
             </section>
 
+            <ReportTour />
+
             <div className={styles.wrap}>
-              <div className={styles.heroStage}>
-                <HeroStage />
-              </div>
               <ul className={styles.facts} aria-label="What each scan runs">
                 <li>Real Chromium</li>
                 <li>axe-core rules</li>
@@ -137,78 +136,11 @@ export default async function Home() {
                 <li>Light and dark mode</li>
               </ul>
 
-              <section
-                id="why"
-                className={styles.why}
-                aria-labelledby="why-title"
-              >
-                <h2 id="why-title">
-                  Most barriers are invisible to the people who build them.
-                </h2>
-                <p className={styles.whyNote}>
-                  An image with no description, a button with no name, text that
-                  fades into its background. You rarely notice them. Someone
-                  using a screen reader or a keyboard meets them on every visit.
-                  Beacon brings each one into the light.
-                </p>
-              </section>
+            </div>
 
-              <section
-                id="features"
-                className={styles.section}
-                aria-labelledby="features-title"
-              >
-                <h2 id="features-title">From finding to fixed</h2>
-                <p className={styles.lead}>
-                  Beacon covers the whole loop: find the barriers on a page, fix
-                  the worst first, and check they stay fixed.
-                </p>
-                <Features />
-              </section>
+            <WorkspaceTour />
 
-              <section
-                id="how"
-                className={styles.section}
-                aria-labelledby="how-title"
-              >
-                <header className={styles.head}>
-                  <h2 id="how-title">How Beacon works</h2>
-                  <p>Three steps, from a URL to a verified fix.</p>
-                </header>
-                <Steps />
-              </section>
-
-              <section
-                id="checks"
-                className={styles.section}
-                aria-labelledby="checks-title"
-              >
-                <header className={styles.head}>
-                  <h2 id="checks-title">What Beacon checks</h2>
-                  <p>
-                    The axe-core rules for WCAG 2.2 AA, on every scan. They find
-                    part of what people run into, so test with a keyboard and
-                    screen reader too.
-                  </p>
-                </header>
-                <Checks />
-              </section>
-
-              <section
-                id="severity"
-                className={styles.section}
-                aria-labelledby="sev-title"
-              >
-                <header className={styles.head}>
-                  <h2 id="sev-title">What to fix first</h2>
-                  <p>
-                    Every finding is ranked by its impact on people. Each pin in
-                    a report carries its severity.
-                  </p>
-                </header>
-                <Severity />
-              </section>
-
+            <div className={styles.wrap}>
               <section
                 id="faq"
                 className={styles.split}
