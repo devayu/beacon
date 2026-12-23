@@ -47,7 +47,7 @@ export const auth = betterAuth({
       onLinkAccount: async ({ anonymousUser, newUser }) => {
         // Signing in must still work if the report can't be moved.
         try {
-          await claimGuestScan(anonymousUser.user.id, newUser.user.id);
+          await claimGuestScan(anonymousUser.user.id, newUser.user);
         } catch (error) {
           console.error("Could not save the visitor's scan", error);
         }

@@ -12,7 +12,10 @@
     "clean": "rm -rf build",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "pnpm run clean && pnpm run build",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "test:platform": "node platform.mjs",
+    "smoke:scans": "node smoke.mjs",
+    "smoke:workspace": "node smoke-workspace.mjs"
   },
   "keywords": [],
   "author": "",
@@ -24,6 +27,7 @@
   },
   "dependencies": {
     "@axe-core/playwright": "^4.10.2",
+    "@beacon/core": "workspace:*",
     "@beacon/db": "workspace:*",
     "@beacon/logger": "workspace:*",
     "@beacon/redis": "workspace:*",

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   createContext,
   useContext,
@@ -36,7 +35,7 @@ import {
 } from "@/lib/url";
 import type { ShellRoute } from "@/lib/workspace-page";
 import { ProjectIcon } from "./project-icon";
-import { preloadReport, ProjectCardList } from "./page-card";
+import { preloadReport } from "./page-card";
 
 function RouteRow({
   route,
@@ -94,6 +93,28 @@ function RouteRow({
 
 export const Projects = createContext<[string, ShellRoute[]][]>([]);
 
+/** Joins a row to the one it belongs to. */
+export function TreeLines() {
+  return (
+    <>
+      <span className="path-stem" aria-hidden />
+      <svg
+        className="path-elbow"
+        aria-hidden
+        viewBox="0 0 14 18"
+        preserveAspectRatio="none"
+      >
+        <path
+          d="M1 0v6q0 11 12 11"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+      </svg>
+    </>
+  );
+}
+
 type PageNavigation = {
   currentId?: string;
   onNavigate: () => void;
@@ -110,22 +131,7 @@ function PathBranch({
   return (
     <li>
       {depth > 0 && depth <= 5 && (
-        <>
-          <span className="path-stem" aria-hidden />
-          <svg
-            className="path-elbow"
-            aria-hidden
-            viewBox="0 0 14 18"
-            preserveAspectRatio="none"
-          >
-            <path
-              d="M1 0v6q0 11 12 11"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-          </svg>
-        </>
+        <TreeLines />
       )}
       <div className="path-row" data-parent={node.children.size > 0}>
         {!node.pages.length && (
@@ -176,9 +182,12 @@ export function PageTree({
   currentId,
   onNavigate,
   query = "",
+  nested,
 }: PageNavigation & {
   pages: ShellRoute[];
   query?: string;
+  /** The rows hang from a website above them. */
+  nested?: boolean;
 }) {
   const tree = useMemo(
     () => pageTree(filterPages(pages, query)),
@@ -220,7 +229,7 @@ export function PageTree({
           node={node}
           currentId={currentId}
           onNavigate={onNavigate}
-          depth={0}
+          depth={nested ? 1 : 0}
         />
       ))}
     </ul>
@@ -239,7 +248,7 @@ function PageSearch({
       <Search aria-hidden />
       <input
         type="search"
-        aria-label="Find a project page"
+        aria-label="Find a page"
         placeholder="Find a page…"
         value={query}
         onChange={(event) => onChange(event.target.value)}
@@ -249,58 +258,6 @@ function PageSearch({
 }
 
 const batchSize = 5;
-
-export function ProjectCards({ site }: { site: string }) {
-  const pages = useContext(Projects).find(([key]) => key === site)?.[1] ?? [];
-  const pageId = useSearchParams().get("pageId");
-  const [query, setQuery] = useState("");
-  const [offset, setOffset] = useState<number>();
-  const matches = filterPages(pages, query);
-  const index = pages.findIndex((page) => page.id === pageId);
-  const batch = (i: number) =>
-    Math.floor(Math.max(0, i) / batchSize) * batchSize;
-  const start = Math.min(offset ?? batch(index), batch(matches.length - 1));
-  const visible = matches.slice(start, start + batchSize);
-  return (
-    <>
-      {pages.length > batchSize && (
-        <div className="project-tools">
-          <PageSearch
-            query={query}
-            onChange={(value) => {
-              setQuery(value);
-              setOffset(value.trim() ? 0 : undefined);
-            }}
-          />
-          <div className="project-range">
-            <span role="status">
-              {matches.length
-                ? `${start + 1}–${start + visible.length} of ${matches.length}`
-                : "No matching pages"}
-            </span>
-            <button
-              className="icon-action"
-              aria-label="Previous pages"
-              disabled={start === 0}
-              onClick={() => setOffset(start - batchSize)}
-            >
-              <ChevronLeft />
-            </button>
-            <button
-              className="icon-action"
-              aria-label="Next pages"
-              disabled={start + batchSize >= matches.length}
-              onClick={() => setOffset(start + batchSize)}
-            >
-              <ChevronRight />
-            </button>
-          </div>
-        </div>
-      )}
-      <ProjectCardList pages={visible} />
-    </>
-  );
-}
 
 function Switcher({
   site,
@@ -354,7 +311,7 @@ function Switcher({
         aria-label={
           start === "pages"
             ? "Switch page, " + label
-            : "Switch project, " + label
+            : "Switch website, " + label
         }
       >
         {children}
@@ -365,7 +322,7 @@ function Switcher({
         align="start"
         collisionPadding={12}
         className="project-picker"
-        aria-label="Switch project page"
+        aria-label="Switch page"
       >
         <div ref={content} key={selected ?? "projects"} className="picker-step">
           {pages && selected ? (
@@ -374,7 +331,7 @@ function Switcher({
                 {projects.length > 1 && (
                   <button
                     className="icon-action"
-                    aria-label="All projects"
+                    aria-label="All websites"
                     onClick={() => show(null)}
                   >
                     <ChevronLeft />
@@ -396,14 +353,14 @@ function Switcher({
             </>
           ) : (
             <>
-              <div className="ws-group-head">Projects</div>
+              <div className="ws-group-head">Websites</div>
               {projects.length > batchSize && (
                 <label className="search">
                   <Search aria-hidden />
                   <input
                     type="search"
-                    aria-label="Find a site"
-                    placeholder="Find a site…"
+                    aria-label="Find a website"
+                    placeholder="Find a website…"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                   />
@@ -424,19 +381,19 @@ function Switcher({
                 ))}
                 {!matches.length && (
                   <p className="p-3 text-sm text-ink-3" role="status">
-                    No matching sites
+                    No matching websites
                   </p>
                 )}
               </div>
             </>
           )}
           <Link
-            href={selected ? projectUrl(selected) : "/routes"}
+            href={selected ? projectUrl(pages?.[0]?.projectId) : "/websites"}
             className="picker-browse"
             onClick={close}
           >
             <Layers size={15} aria-hidden />
-            {selected ? "View project" : "All projects"}
+            {selected ? "All pages" : "All websites"}
           </Link>
         </div>
       </PopoverContent>

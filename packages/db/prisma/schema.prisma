@@ -17,6 +17,9 @@ enum ScanStatus {
   AI_PROCESSING
   COMPLETED
   FAILED
+  // Sign-in failed or the page wasn't the one asked for. Never scored.
+  BLOCKED
+  CANCELLED
 }
 
 enum ViolationImpact {
@@ -60,10 +63,32 @@ model ScanJob {
   revision        Int     @default(0)
   paused          Boolean @default(false)
 
+  viewport      String      @default("desktop")
+  // The page's main report: its first screen size at its usual address. Extra
+  // screen sizes, staging and preview scans are kept but never represent it.
+  main          Boolean     @default(true)
+  standard      String      @default("wcag22-aa")
+  // Scans are only compared with others that share this.
+  variant       String      @default("desktop|||wcag22-aa")
+  trigger       ScanTrigger @default(MANUAL)
+  environmentId String?
+  profileId     String?
+  runId         String?
+  engineVersion String?
+  score         Int?
+  // Changes since the previous scan with the same variant.
+  comparison    Json?
+  // Issues, comparison and alerts are recorded once, after the scan ends.
+  settled       Boolean     @default(false)
+
   violations AccessibilityViolation[]
   route      Route                    @relation(fields: [routeId], references: [id])
+  run        ScanRun?                 @relation(fields: [runId], references: [id], onDelete: SetNull)
 
   @@index([dispatchPending, createdAt])
+  @@index([settled, status])
+  @@index([runId])
+  @@index([routeId, variant, createdAt])
   @@index([routeId, userId, status, createdAt])
   @@index([userId, createdAt])
   @@map("scan_job")
@@ -81,10 +106,14 @@ model AccessibilityViolation {
   nodes         Json[]
   createdAt     DateTime        @default(now())
   priorityScore Int
+  tags          String[]        @default([])
+  issueId       String?
 
+  issue   Issue?  @relation(fields: [issueId], references: [id], onDelete: SetNull)
   scanJob ScanJob @relation(fields: [scanJobId], references: [id], onDelete: Cascade)
 
   @@index([scanJobId, priorityScore])
+  @@index([issueId])
   @@map("accessibility_violation")
 }
 
@@ -122,17 +151,46 @@ model GuestAttempt {
 }
 
 model Project {
-  id           String    @id @default(cuid())
-  userId       String
-  host         String
-  sitemapUrls  String[]  @default([])
-  monitoringPaused Boolean @default(false)
-  discoveredAt DateTime?
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  routes       Route[]
+  id               String    @id @default(cuid())
+  userId           String
+  // Always set by the app. Nullable so existing rows can be moved in.
+  organizationId   String?
+  host             String
+  name             String?
+  // Groups websites by client for agencies.
+  client           String?
+  sitemapUrls      String[]  @default([])
+  monitoringPaused Boolean   @default(false)
+  discoveredAt     DateTime?
+  archivedAt       DateTime?
+  createdAt        DateTime  @default(now())
 
-  @@unique([userId, host])
-  @@unique([id, userId])
+  standard         String    @default("wcag22-aa")
+  viewports        String[]  @default(["desktop"])
+  disabledRules    String[]  @default([])
+  excludeSelectors String[]  @default([])
+  excludePaths     String[]  @default([])
+  // Open menus, tabs and dialogs and check them too.
+  scanStates       Boolean   @default(false)
+  targetScore      Int?
+  gate             Json?
+  verifyToken      String?
+  verifiedAt       DateTime?
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  routes       Route[]
+  environments Environment[]
+  issues       Issue[]
+  journeys     Journey[]
+  assessments  Assessment[]
+  runs         ScanRun[]
+  reports      Report[]
+  alerts       AlertRule?
+  integrations Integration[]
+
+  @@unique([organizationId, host])
+  @@index([userId])
   @@map("project")
 }
 
@@ -145,9 +203,23 @@ model Route {
   ScanJob    ScanJob[]
   metadata   Json?
   projectId  String?
-  project    Project?  @relation(fields: [projectId, userId], references: [id, userId], onDelete: Restrict)
+  project    Project?  @relation(fields: [projectId], references: [id], onDelete: Restrict)
   sitemapUrl String?
   nextScanAt DateTime?
+
+  // Business area, such as Checkout or Account.
+  group          String?
+  highPriority   Boolean      @default(false)
+  status         PageStatus   @default(ACTIVE)
+  // The route this page stands for, such as /products/:id.
+  pattern        String?
+  viewports      String[]     @default([])
+  profileId      String?
+  profile        AuthProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  // What CI compares against. Empty means the latest earlier scan.
+  baselineScanId String?
+
+  issues Issue[]
 
   @@index([userId])
   @@index([projectId])
@@ -166,21 +238,22 @@ model Explanation {
 }
 
 model User {
-  id            String    @id
+  id            String          @id
   name          String
   email         String
-  emailVerified Boolean   @default(false)
+  emailVerified Boolean         @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @default(now()) @updatedAt
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @default(now()) @updatedAt
   sessions      Session[]
   accounts      Account[]
   routes        Route[]
   projects      Project[]
   discoveries   PageDiscovery[]
-  tier          Tier      @default(T0)
+  tier          Tier            @default(T0)
+  memberships   Member[]
   // A visitor's one scan before sign-up. Removed a day later unless claimed.
-  isAnonymous   Boolean?  @default(false)
+  isAnonymous   Boolean?        @default(false)
 
   @@unique([email])
   @@index([isAnonymous, createdAt])
@@ -230,4 +303,580 @@ model Verification {
   updatedAt  DateTime @default(now()) @updatedAt
 
   @@map("verification")
+}
+
+enum ScanTrigger {
+  MANUAL
+  SCHEDULE
+  VERIFY
+  API
+  DEPLOY
+}
+
+enum PageStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  DEVELOPER
+  AUDITOR
+  VIEWER
+}
+
+enum Plan {
+  FREE
+  PRO
+  TEAM
+  ENTERPRISE
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  plan                 Plan      @default(FREE)
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
+  planRenewsAt         DateTime?
+  planEnding           Boolean   @default(false)
+
+  // White-label reports
+  brandName     String?
+  brandColor    String?
+  brandLogoId   String?
+  brandWebsite  String?
+  // Days to keep scans. Empty keeps them all.
+  retentionDays Int?
+
+  members      Member[]
+  invitations  Invitation[]
+  projects     Project[]
+  events       AuditEvent[]
+  apiKeys      ApiKey[]
+  integrations Integration[]
+  reports      Report[]
+  schedules    ReportSchedule[]
+  deliveries   Delivery[]
+  attachments  Attachment[]
+
+  @@map("organization")
+}
+
+model Member {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String
+  role           MemberRole   @default(DEVELOPER)
+  // Empty means every website.
+  projectIds     String[]     @default([])
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("member")
+}
+
+model Invitation {
+  id             String       @id @default(cuid())
+  organizationId String
+  email          String
+  role           MemberRole
+  projectIds     String[]     @default([])
+  tokenHash      String       @unique
+  invitedBy      String
+  expiresAt      DateTime
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, email])
+  @@map("invitation")
+}
+
+model AuditEvent {
+  id             String       @id @default(cuid())
+  organizationId String
+  projectId      String?
+  actor          String
+  action         String
+  target         String
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("audit_event")
+}
+
+model ApiKey {
+  id             String       @id @default(cuid())
+  organizationId String
+  name           String
+  hash           String       @unique
+  hint           String
+  // Limits the key to one website when set.
+  projectId      String?
+  readOnly       Boolean      @default(false)
+  createdBy      String
+  createdAt      DateTime     @default(now())
+  lastUsedAt     DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("api_key")
+}
+
+enum EnvironmentKind {
+  PRODUCTION
+  STAGING
+  DEVELOPMENT
+}
+
+model Environment {
+  id              String          @id @default(cuid())
+  projectId       String
+  name            String
+  kind            EnvironmentKind
+  baseUrl         String
+  approvedDomains String[]        @default([])
+  // JSON objects sealed with the vault key.
+  headers         String?
+  variables       String?
+  maskSelectors   String[]        @default([])
+  createdAt       DateTime        @default(now())
+  project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  profiles        AuthProfile[]
+  journeys        Journey[]
+
+  @@index([projectId])
+  @@map("environment")
+}
+
+enum AuthMethod {
+  NONE
+  FORM
+  STEPS
+  SESSION
+}
+
+enum ProfileStatus {
+  UNVERIFIED
+  CHECKING
+  VERIFIED
+  FAILED
+  REVOKED
+}
+
+model AuthProfile {
+  id               String        @id @default(cuid())
+  environmentId    String
+  name             String
+  method           AuthMethod
+  loginPath        String?
+  usernameSelector String?
+  passwordSelector String?
+  submitSelector   String?
+  steps            Json?
+  // Username and password, or an imported session. Sealed.
+  secret           String?
+  // How to tell that sign-in worked. At least one is required.
+  successPath      String?
+  successSelector  String?
+  startPath        String?
+  sessionMinutes   Int           @default(60)
+  // The signed-in browser state. Sealed, and dropped when it expires.
+  session          String?
+  sessionExpiresAt DateTime?
+  status           ProfileStatus @default(UNVERIFIED)
+  checkPending     Boolean       @default(false)
+  checkedAt        DateTime?
+  error            String?
+  // Changes with the credentials, so an older check can't approve new ones.
+  revision         Int           @default(0)
+  createdAt        DateTime      @default(now())
+  environment      Environment   @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  routes           Route[]
+  journeys         Journey[]
+
+  @@index([environmentId])
+  @@index([checkPending])
+  @@map("auth_profile")
+}
+
+enum IssueStatus {
+  DETECTED
+  CONFIRMED
+  IN_PROGRESS
+  PENDING_VERIFICATION
+  MANUAL_REVIEW
+  REOPENED
+  RESOLVED
+  ACCEPTED_RISK
+  FALSE_POSITIVE
+}
+
+model Issue {
+  id          String          @id @default(cuid())
+  projectId   String
+  routeId     String?
+  journeyId   String?
+  // Where it was seen: a page path, or a journey and its step.
+  place       String
+  fingerprint String
+  variant     String
+  ruleId      String
+  impact      ViolationImpact
+  help        String
+  description String
+  helpUrl     String
+  tags        String[]        @default([])
+  category    String          @default("other")
+  selector    String?
+  html        String?
+  elements    String[]        @default([])
+  count       Int             @default(1)
+
+  status      IssueStatus   @default(DETECTED)
+  priority    PriorityLevel @default(MEDIUM)
+  assigneeId  String?
+  dueAt       DateTime?
+  labels      String[]      @default([])
+  reason      String?
+  firstSeenAt DateTime
+  lastSeenAt  DateTime
+  resolvedAt  DateTime?
+  reopenedAt  DateTime?
+  reopenCount Int           @default(0)
+  lastScanId  String?
+  updatedAt   DateTime      @default(now()) @updatedAt
+
+  project    Project                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  route      Route?                   @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  journey    Journey?                 @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  events     IssueEvent[]
+  violations AccessibilityViolation[]
+  tickets    IssueTicket[]
+
+  @@unique([projectId, fingerprint])
+  @@index([projectId, status])
+  @@index([routeId])
+  @@index([assigneeId])
+  @@map("issue")
+}
+
+// Comments and every change, in order.
+model IssueEvent {
+  id        String   @id @default(cuid())
+  issueId   String
+  kind      String
+  actor     String
+  body      String
+  createdAt DateTime @default(now())
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([issueId, createdAt])
+  @@map("issue_event")
+}
+
+model IssueTicket {
+  id            String      @id @default(cuid())
+  issueId       String
+  integrationId String
+  key           String?
+  url           String?
+  externalId    String?
+  error         String?
+  closed        Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  issue         Issue       @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@unique([issueId, integrationId])
+  @@map("issue_ticket")
+}
+
+// Several pages scanned together, with one result for CI.
+model ScanRun {
+  id         String      @id @default(cuid())
+  projectId  String
+  trigger    ScanTrigger
+  label      String?
+  // Scan a preview deployment instead of the environment's usual address.
+  baseUrl    String?
+  commit     String?
+  ref        String?
+  policy     Json?
+  // Set once every scan has settled.
+  result     Json?
+  passed     Boolean?
+  finishedAt DateTime?
+  createdAt  DateTime    @default(now())
+  project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scans      ScanJob[]
+
+  @@index([projectId, createdAt])
+  @@index([finishedAt])
+  @@map("scan_run")
+}
+
+model Journey {
+  id            String       @id @default(cuid())
+  projectId     String
+  environmentId String?
+  profileId     String?
+  name          String
+  startUrl      String
+  steps         Json
+  // Replays keep the version they ran.
+  version       Int          @default(1)
+  viewport      String       @default("desktop")
+  frequency     String?
+  nextRunAt     DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  environment   Environment? @relation(fields: [environmentId], references: [id], onDelete: SetNull)
+  profile       AuthProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  runs          JourneyRun[]
+  issues        Issue[]
+
+  @@index([projectId])
+  @@index([nextRunAt])
+  @@map("journey")
+}
+
+model JourneyRun {
+  id              String              @id @default(cuid())
+  journeyId       String
+  version         Int
+  steps           Json
+  status          ScanStatus          @default(PENDING)
+  trigger         ScanTrigger         @default(MANUAL)
+  dispatchPending Boolean             @default(true)
+  error           String?
+  // One entry per step: ok, skipped or failed, with a short reason.
+  log             Json                @default("[]")
+  score           Int?
+  settled         Boolean             @default(false)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  completedAt     DateTime?
+  journey         Journey             @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  checkpoints     JourneyCheckpoint[]
+  frames          JourneyFrame[]
+
+  @@index([journeyId, createdAt])
+  @@index([dispatchPending])
+  @@map("journey_run")
+}
+
+// What the browser showed at each step, for watching and replaying a run. Small
+// and short-lived, so they sit here and go when the run goes. They're only ever
+// served to people who can open the journey.
+model JourneyFrame {
+  id        String     @id @default(cuid())
+  runId     String
+  position  Int
+  // Just before a click, with the spot it's about to hit.
+  before    Boolean    @default(false)
+  width     Int
+  height    Int
+  // The element, as x, y, w, h in the frame's own pixels.
+  box       Json?
+  image     Bytes
+  run       JourneyRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, position, before])
+  @@map("journey_frame")
+}
+
+model JourneyCheckpoint {
+  id            String     @id @default(cuid())
+  runId         String
+  stepId        String
+  position      Int
+  label         String
+  url           String
+  score         Int
+  findings      Json
+  screenshotUrl String?
+  thumbnailUrl  String?
+  run           JourneyRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, stepId])
+  @@index([screenshotUrl])
+  @@map("journey_checkpoint")
+}
+
+model AlertRule {
+  id           String    @id @default(cuid())
+  projectId    String    @unique
+  emails       String[]  @default([])
+  newCritical  Boolean   @default(true)
+  regressions  Boolean   @default(true)
+  scanFailures Boolean   @default(true)
+  scoreDrop    Int?      @default(10)
+  minScore     Int?
+  // IMMEDIATE, DAILY or WEEKLY
+  frequency    String    @default("IMMEDIATE")
+  nextDigestAt DateTime?
+  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  pending      Json      @default("[]")
+
+  @@index([nextDigestAt])
+  @@map("alert_rule")
+}
+
+enum IntegrationKind {
+  SLACK
+  WEBHOOK
+  GITHUB
+  GITLAB
+  JIRA
+  LINEAR
+}
+
+model Integration {
+  id             String          @id @default(cuid())
+  organizationId String
+  // Empty means every website.
+  projectId      String?
+  kind           IntegrationKind
+  name           String
+  config         Json            @default("{}")
+  secret         String
+  events         String[]        @default([])
+  enabled        Boolean         @default(true)
+  lastError      String?
+  lastUsedAt     DateTime?
+  createdAt      DateTime        @default(now())
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project        Project?        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tickets        IssueTicket[]
+
+  @@index([organizationId])
+  @@map("integration")
+}
+
+// Messages leave through the scanner, which retries until they arrive.
+model Delivery {
+  id             String       @id @default(cuid())
+  organizationId String
+  // email, integration, ticket, ticket-close or commit-status
+  kind           String
+  target         String
+  payload        Json
+  attempts       Int          @default(0)
+  nextAttemptAt  DateTime     @default(now())
+  deliveredAt    DateTime?
+  failedAt       DateTime?
+  error          String?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([deliveredAt, failedAt, nextAttemptAt])
+  @@index([organizationId, createdAt])
+  @@map("delivery")
+}
+
+model Report {
+  id             String       @id @default(cuid())
+  organizationId String
+  // Empty covers every website.
+  projectId      String?
+  kind           String
+  title          String
+  from           DateTime
+  to             DateTime
+  // The figures as they were, so a shared report never changes.
+  data           Json
+  shareHash      String?      @unique
+  shareToken     String?
+  shareExpiresAt DateTime?
+  createdBy      String
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project        Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("report")
+}
+
+model ReportSchedule {
+  id             String       @id @default(cuid())
+  organizationId String
+  projectId      String?
+  kind           String
+  // WEEKLY or MONTHLY
+  frequency      String
+  emails         String[]
+  nextAt         DateTime
+  createdBy      String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([nextAt])
+  @@index([organizationId])
+  @@map("report_schedule")
+}
+
+model Assessment {
+  id          String             @id @default(cuid())
+  projectId   String
+  title       String
+  standard    String             @default("wcag22-aa")
+  scope       String
+  // Browser and assistive technology used.
+  setup       String             @default("")
+  auditor     String
+  signedOffBy String?
+  signedOffAt DateTime?
+  summary     String             @default("")
+  createdAt   DateTime           @default(now())
+  project     Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  results     AssessmentResult[]
+
+  @@index([projectId])
+  @@map("assessment")
+}
+
+enum CheckResult {
+  PASS
+  FAIL
+  NOT_APPLICABLE
+}
+
+model AssessmentResult {
+  id           String       @id @default(cuid())
+  assessmentId String
+  key          String
+  result       CheckResult?
+  notes        String       @default("")
+  updatedBy    String
+  updatedAt    DateTime     @updatedAt
+  assessment   Assessment   @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  attachments  Attachment[]
+
+  @@unique([assessmentId, key])
+  @@map("assessment_result")
+}
+
+// Small evidence files and logos. Kept in the database so access follows the row.
+model Attachment {
+  id             String            @id @default(cuid())
+  organizationId String
+  resultId       String?
+  name           String
+  type           String
+  data           Bytes
+  createdAt      DateTime          @default(now())
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  result         AssessmentResult? @relation(fields: [resultId], references: [id], onDelete: Cascade)
+
+  @@index([resultId])
+  @@map("attachment")
 }

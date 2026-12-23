@@ -36,6 +36,9 @@ import {
 } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/kit";
+import { useCan } from "@/components/kit/form";
+import { Segmented } from "@/components/lens/segmented";
 import { isActionError } from "@/lib/error";
 import {
   RegisterRouteFormValues,
@@ -47,19 +50,22 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
 const RegisterRouteForm = ({
-  compact = false,
-  projectPage,
+  website,
+  compact,
 }: {
   compact?: boolean;
-  projectPage?: { id: string; url: string };
+  /** Adds pages to this website. Without it, a new website. */
+  website?: { id: string; url: string };
 }) => {
   const router = useRouter();
   const [isLoading, startTransition] = useTransition();
   const [choices, setChoices] = useState<PageChoices | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
-  const site = projectPage ? new URL(projectPage.url) : null;
+  const site = website ? new URL(website.url) : null;
   const [notice, setNotice] = useState("");
+  const [list, setList] = useState<string | null>(null);
+  const allowed = useCan("edit");
   const schema = site
     ? registerRouteSchema.extend({
         url: z
@@ -93,19 +99,22 @@ const RegisterRouteForm = ({
     if (!site) form.setValue("url", formdata.url);
     setNotice("");
     startTransition(async () => {
-      const data = await discoverPages(formdata, projectPage?.id).catch(() => ({
+      const data = await discoverPages(
+        list === null || opening ? formdata : { ...formdata, list },
+        website?.id,
+      ).catch(() => ({
         error: "Could not find pages. Check your connection and try again.",
       }));
       if (isActionError(data)) {
-        form.setError("url", {
+        form.setError(list === null || opening ? "url" : "root", {
           type: "manual",
           message: data.error,
         });
       } else if (opening && data.pages.every((p) => p.existing)) {
         setNotice(
-          data.sitemapUrls.length
-            ? "All sitemap pages are already in this project. Enter another path to add a page."
-            : "No sitemap found. Enter a page or sitemap path.",
+          data.pages.length > 1
+            ? "Every page Beacon found is already here. Enter another path to add a page."
+            : "No other pages found. Enter a page or sitemap path.",
         );
       } else {
         setChoices(data);
@@ -114,53 +123,53 @@ const RegisterRouteForm = ({
   }
 
   function added(
-    { id, count, host }: { id: string; count: number; host: string },
+    { id, websiteId, count, host }: { id: string; websiteId: string; count: number; host: string },
     scan: boolean,
   ) {
     setIsOpen(false);
     setChoices(null);
     form.reset();
+    setList(null);
+    // The first page opens on its canvas, so people watch it being scanned.
+    if (scan) router.push("/routes/" + id);
+    else if (!website) router.push("/websites/" + websiteId);
+    const opened = scan && count === 1;
     toast.success(
-      `${count} ${count === 1 ? "page" : "pages"} added to ${host}${scan ? " · Scans queued" : ""}`,
-      {
-        action: {
-          label: count === 1 ? "Open page" : "View project",
-          onClick: () =>
-            router.push(count === 1 ? "/routes/" + id : projectUrl(host, id)),
-        },
-      },
+      `${count} ${count === 1 ? "page" : "pages"} added to ${host}${scan && !opened ? " · Scans queued" : ""}`,
+      opened
+        ? undefined
+        : {
+            action: {
+              label: count === 1 ? "Open page" : "View website",
+              onClick: () =>
+                router.push(count === 1 ? "/routes/" + id : projectUrl(websiteId)),
+            },
+          },
     );
   }
 
   function handleOpenChange(open: boolean) {
     if (isLoading) return;
     setIsOpen(open);
-    if (open && projectPage) find({ url: projectPage.url }, true);
+    if (open && website) find({ url: website.url }, true);
     if (!open) {
+      setList(null);
       form.reset();
       setChoices(null);
     }
   }
 
+  if (!allowed) return null;
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {compact ? (
-          <button
-            className="icon-action"
-            type="button"
-            aria-label={site ? "Add pages to " + site.host : "Add page"}
-            title={site ? "Add pages to " + site.host : "Add page"}
-          >
+          <button type="button" className="icon-action" aria-label="Add website" title="Add website">
             <Plus />
           </button>
         ) : (
-          <Button
-            type="button"
-            variant={site ? "secondary" : "default"}
-            size={site ? "sm" : "default"}
-          >
-            <Plus /> {site ? "Add pages" : "Add page"}
+          <Button type="button" variant={site ? "secondary" : "default"}>
+            <Plus /> {site ? "Add pages" : "Add website"}
           </Button>
         )}
       </DialogTrigger>
@@ -171,10 +180,10 @@ const RegisterRouteForm = ({
         {choices ? (
           <PagePicker
             choices={choices}
-            project={!!site}
             pending={isLoading}
             startTransition={startTransition}
             onAdded={added}
+            backLabel={site ? "Enter path" : undefined}
             onBack={() => {
               setChoices(null);
               requestAnimationFrame(() => form.setFocus("url"));
@@ -183,12 +192,12 @@ const RegisterRouteForm = ({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>{site ? "Add pages" : "Add page"}</DialogTitle>
+              <DialogTitle>{site ? "Add pages" : "Add website"}</DialogTitle>
               <DialogDescription>
                 {site ? (
                   <bdi className="[overflow-wrap:anywhere]">{site.host}</bdi>
                 ) : (
-                  "Enter a page or sitemap URL to choose which pages to scan."
+                  "Enter the site’s address. Beacon reads its sitemap, or follows its links, and you choose the pages."
                 )}
               </DialogDescription>
             </DialogHeader>
@@ -202,9 +211,29 @@ const RegisterRouteForm = ({
               </p>
             ) : (
               <Form {...form}>
+                <Segmented
+                  label="How to add pages"
+                  value={list === null ? "find" : "list"}
+                  onChange={(mode) => {
+                    form.clearErrors();
+                    setNotice("");
+                    setList(mode === "list" ? "" : null);
+                  }}
+                  options={[
+                    { value: "find", label: "Find pages" },
+                    { value: "list", label: "Paste a list" },
+                  ]}
+                />
                 <form
                   noValidate
-                  onSubmit={form.handleSubmit((values) => find(values))}
+                  onSubmit={
+                    list === null
+                      ? form.handleSubmit((values) => find(values))
+                      : (event) => {
+                          event.preventDefault();
+                          find(form.getValues());
+                        }
+                  }
                   className="grid gap-4"
                 >
                   {notice && (
@@ -212,6 +241,29 @@ const RegisterRouteForm = ({
                       {notice}
                     </p>
                   )}
+                  {list !== null ? (
+                    <Field
+                      label="Addresses"
+                      hint="One address or path a line, or a CSV file’s rows. Up to 1,000."
+                    >
+                      <textarea
+                        className="textarea mono"
+                        rows={7}
+                        value={list}
+                        onChange={(event) => setList(event.target.value)}
+                        disabled={isLoading}
+                        spellCheck={false}
+                        placeholder={site ? "/pricing\n/checkout" : "example.com/\nexample.com/pricing"}
+                        aria-invalid={!!form.formState.errors.root}
+                      />
+                      {form.formState.errors.root && (
+                        <span role="alert" className="form-error">
+                          {form.formState.errors.root.message}
+                        </span>
+                      )}
+                    </Field>
+                  ) : (
+                  <>
                   <FormField
                     control={form.control}
                     name="url"
@@ -227,9 +279,7 @@ const RegisterRouteForm = ({
                             autoCapitalize="none"
                             autoCorrect="off"
                             spellCheck={false}
-                            placeholder={
-                              site ? "/pricing" : "example.com/pricing"
-                            }
+                            placeholder={site ? "/pricing" : "example.com"}
                             required
                             disabled={isLoading}
                             className="flex-1 w-full"
@@ -294,6 +344,8 @@ const RegisterRouteForm = ({
                       )}
                     />
                   </details>
+                  </>
+                  )}
                   <DialogFooter className="mt-1">
                     <DialogClose asChild>
                       <Button
@@ -307,10 +359,10 @@ const RegisterRouteForm = ({
                     <Button disabled={isLoading} type="submit">
                       {isLoading ? (
                         <>
-                          <span className="spinner" /> Finding pages…
+                          <span className="spinner" /> {list === null ? "Finding pages…" : "Reading list…"}
                         </>
                       ) : (
-                        "Find pages"
+                        list === null ? "Find pages" : "Review pages"
                       )}
                     </Button>
                   </DialogFooter>

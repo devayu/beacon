@@ -20,6 +20,28 @@ export interface ScanOptions {
     path?: string;
   }>;
   localStorage?: Record<string, string>;
+  /** Phone or tablet: touch events and a mobile layout viewport. */
+  touch?: boolean;
+  /** Playwright's saved cookies and storage for a signed-in profile. */
+  storageState?: StorageState;
+  /** Limits where the page may go, and which hosts get the headers. */
+  site?: { approved: string[]; headers: Record<string, string>; loginPath?: string | null };
+  /** Hidden in captures, and dropped from saved HTML. */
+  maskSelectors?: string[];
+  /** Open menus, tabs and disclosures, and check each state. */
+  scanStates?: boolean;
+}
+
+export type StorageState = Awaited<ReturnType<import("playwright").BrowserContext["storageState"]>>;
+
+/** Beacon couldn't reach what it was asked to check. Retrying won't help. */
+export class BlockedError extends Error {
+  constructor(
+    message: string,
+    readonly status: "BLOCKED" | "FAILED" = "BLOCKED",
+  ) {
+    super(message);
+  }
 }
 
 export interface ElementBox {
@@ -39,6 +61,8 @@ export interface ViolationNode {
   box?: ElementBox;
   /** Theme in which this node failed when dual-theme scanning is enabled. */
   colorScheme?: "light" | "dark";
+  /** The control that had to be opened first. */
+  state?: string;
   /** Compact diagnostic check metadata from axe-core (contrast ratios, colors, etc.). */
   checkData?: Record<string, unknown>;
 }
@@ -64,6 +88,8 @@ export type ScreenshotPaths = Partial<Record<"original" | "thumbnail" | "violati
 export interface ScanResult {
   url: string;
   timestamp: string;
+  engineVersion?: string;
+  statesTested?: string[];
   violations: AccessibilityViolation[];
   possibleViolations: AccessibilityViolation[];
   passes: number;
@@ -104,10 +130,3 @@ export interface Report {
   summary: ReportSummary;
   results: ScanResult[];
 }
-
-export const MOBILE_VIEWPORTS = {
-  iPhoneSE: { width: 375, height: 667 },
-  iPhone12: { width: 390, height: 844 },
-  iPad: { width: 768, height: 1024 },
-  androidPhone: { width: 360, height: 640 },
-} as const;

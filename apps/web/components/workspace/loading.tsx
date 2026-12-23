@@ -1,17 +1,29 @@
-const ROWS = 7;
+const widths = [42, 30, 52, 36, 46];
 
-/** Loading: plain placeholder rows shaped like the list that's coming,
- *  with one soft shimmer passing over them. */
+/** A panel with a list in it, drawn quietly while the real one loads. */
+export function LoadingPanel() {
+  return (
+    <div role="status" className="loading-panel surface">
+      <span className="sr-only">Loading…</span>
+      <i className="skeleton" data-title />
+      {widths.map((width) => (
+        <div key={width}>
+          <span>
+            <i className="skeleton" style={{ width: width + "%" }} />
+            <i className="skeleton" data-small style={{ width: width / 2 + "%" }} />
+          </span>
+          <i className="skeleton" data-end />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Loading() {
   return (
-    <div role="status" className="ws-page">
-      <span className="sr-only">Loading…</span>
-      <div className="skeleton h-9 w-48 rounded-md" />
-      <div className="grid gap-3">
-        {Array.from({ length: ROWS }, (_, i) => (
-          <div key={i} className="skeleton h-14 rounded-lg" />
-        ))}
-      </div>
+    <div className="ws-page">
+      <i className="skeleton loading-heading" aria-hidden />
+      <LoadingPanel />
     </div>
   );
 }

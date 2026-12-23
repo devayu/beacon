@@ -48,6 +48,21 @@ export default function PrivacyPage() {
         so it sees what any visitor would. If a page shows personal details in
         public, they can appear in its screenshots and report.
       </p>
+      <p>
+        You can give Beacon a test account so it can scan pages behind a
+        sign-in. We encrypt those details, and the tokens of any tool you
+        connect, before we save them. Use an account made for testing, because
+        whatever that account sees can appear in screenshots.
+      </p>
+
+      <h2>Who in your team sees it</h2>
+      <p>
+        Everyone you invite to a workspace can see its reports, limited to the
+        websites you choose. We keep a record of who changed what. A report you
+        share by link opens for anyone with that link, until it ends or you
+        stop sharing it. If you connect Slack, GitHub, GitLab, Jira, Linear or a
+        webhook, we send it the issues and results you asked for.
+      </p>
 
       <h2>Signing in with Google or GitHub</h2>
       <p>
@@ -109,6 +124,14 @@ export default function PrivacyPage() {
           <strong>GitHub</strong> provides sign-in if you use it.
         </li>
         <li>
+          <strong>Resend</strong> sends invitations, alerts and reports by
+          email.
+        </li>
+        <li>
+          <strong>Stripe</strong> handles payment if you choose a paid plan. We
+          never see your card number.
+        </li>
+        <li>
           <strong>Cloudflare</strong> checks that you’re a person, if you see
           that check before a free scan. It receives your IP address and browser
           details.
@@ -135,7 +158,7 @@ export default function PrivacyPage() {
           their screenshots, unless you save the report to an account.
         </li>
         <li>
-          <strong>Pages and projects</strong> stay until you delete them. That
+          <strong>Pages and websites</strong> stay until you delete them. That
           also deletes their reports and screenshots.
         </li>
         <li>

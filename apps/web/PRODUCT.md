@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Beacon primarily serves developers finding and fixing accessibility issues on web pages. They need to identify the affected element, understand what to change in their code, and verify the fix with another scan.
+Beacon primarily serves developers finding and fixing accessibility issues on web pages. They need to identify the affected element, understand what to change in their code, and verify the fix with another scan. Around them, auditors record manual checks, leads follow the backlog, and clients read shared reports.
 
 ## Product Purpose
 
@@ -20,24 +20,26 @@ A report pairs screenshots of the rendered page with findings from axe-core. Dev
 
 ## Operating Context
 
-Developers register a page URL as a route, run a scan, review the report, and return after changing their site. The overview and Issues use the latest completed scan for each route. History lets developers reopen earlier reports for comparison.
+A workspace holds websites, and a website holds pages. People add a website, choose its pages, scan them, and work through the issues. An issue lives across scans: it resolves when a scan no longer finds it and reopens if it returns. History keeps every run for comparison.
 
 ## Capabilities and Constraints
 
 - Playwright renders the page for automated checks. Each route represents one page URL.
-- Developers select pages from a sitemap or enter a page directly. Each account has a separate project per site. Scans run on demand and can repeat daily, weekly, or monthly in UTC when monitoring is enabled.
+- People select pages from a sitemap, enter a path or paste a list. Scans can cover several screen sizes, can sign in with a test profile, and run on demand and can repeat daily, weekly, or monthly in UTC when monitoring is enabled.
+- Journeys scan chosen states along a list of allowed steps. They never run code someone pasted.
+- CI runs compare a change with the live page and pass or fail a quality gate. Preview scans never change the live site’s report or issues.
+- Owners and admins manage people and secrets, developers and auditors work on issues, and viewers read.
 - Reports group findings by impact. Prioritization can use local scoring when AI credentials are unavailable.
 - A scan describes the page state at the time of the run. Automated checks alone cannot establish accessibility compliance.
 
 ## Brand Commitments
 
-Use the lighthouse as a small, recognizable brand mark. Keep the focus on a working example before sign-up and on the scan evidence inside the workspace. Developers should be able to pick a finding from a compact list and inspect its HTML and fix in a dedicated pane.
+Use the circular Beacon mark with two beam cuts. Keep the focus on a working example before sign-up and on the scan evidence inside the workspace. Developers should be able to pick a finding from a compact list and inspect its HTML and fix in a dedicated pane.
 
 ## Evidence on Hand
 
-- `components/home-client.tsx` contains the illustrative report on the landing page.
+- `components/landing/` contains the illustrative report and workspace tours on the landing page.
 - `app/demo/page.tsx` is a test page with deliberate accessibility issues for running a scan.
-- `public/coast/` and `components/beacon-icon.tsx` contain the coastal artwork and Beacon mark.
 
 ## Product Principles
 

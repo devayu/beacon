@@ -27,9 +27,14 @@ export async function removeCaptures() {
     },
     select: { screenshotUrl: true, thumbnailUrl: true, violationsScreenshotUrl: true },
   });
-  const keep = new Set(
-    used.flatMap((job) => [job.screenshotUrl, job.thumbnailUrl, job.violationsScreenshotUrl]),
-  );
+  const checkpoints = await prisma.journeyCheckpoint.findMany({
+    where: { OR: [{ screenshotUrl: { in: urls } }, { thumbnailUrl: { in: urls } }] },
+    select: { screenshotUrl: true, thumbnailUrl: true },
+  });
+  const keep = new Set([
+    ...used.flatMap((job) => [job.screenshotUrl, job.thumbnailUrl, job.violationsScreenshotUrl]),
+    ...checkpoints.flatMap((item) => [item.screenshotUrl, item.thumbnailUrl]),
+  ]);
   const remote: string[] = [];
   const done: string[] = [];
   for (const url of urls) {

@@ -41,7 +41,11 @@ import { ScanControl, useRouteScan } from "@/components/dashboard/scan-button";
 import { ScanTime, dateLabel } from "@/components/dashboard/scan-time";
 import { impactNames, impacts, type Impact } from "@/lib/issues";
 import { fixes } from "@/lib/fixes";
-import { PageSettings } from "./page-settings";
+import { PageSettings, type ProfileOption } from "./page-settings";
+import { LensDetails, LensReview, RunNote, TriageLine } from "./report-extras";
+import { Measured } from "./measured";
+import { criterion, isViewport, viewports } from "@beacon/core";
+import { useCan } from "@/components/kit/form";
 import { ElementPicker } from "./element-picker";
 import { Kbd } from "./kbd";
 import { ReededGlass } from "./reeded-glass";
@@ -153,18 +157,31 @@ export function RouteLens({
   route,
   history,
   issueId,
+  profiles = [],
   visitorPath,
 }: {
   route: WorkspaceRoute;
   history: ScanHistory;
   issueId?: string;
+  profiles?: ProfileOption[];
   /** Set for a visitor without an account: the report's own address. Project
    * links, settings and rescans need an account, so they're left out. */
   visitorPath?: string;
 }) {
   const router = useRouter();
-  const scan = useRouteScan(route.id, route, visitorPath);
+  const canScan = useCan("scan");
+  const scan = useRouteScan(route.id, route, { follow: true, visitorPath });
   const { runs, report } = history;
+  const latest = runs.find((run) => run.main) ?? runs[0];
+  // The other screen sizes and environments scanned at the same time.
+  const siblings = runs.filter(
+    (run) =>
+      report &&
+      run.id !== report.id &&
+      run.environmentId === report.environmentId &&
+      run.viewport !== report.viewport &&
+      Math.abs(run.createdAt.getTime() - report.createdAt.getTime()) < 5000,
+  );
   const path = "/routes/" + route.id;
   const site = route.projectHost ?? host(route.url);
   const issues = useMemo(() => report?.issues ?? [], [report]);
@@ -434,9 +451,9 @@ export function RouteLens({
               ) : (
                 <>
                   <Link
-                    href={projectUrl(site, route.id)}
+                    href={projectUrl(route.projectId, route.id)}
                     className="lc-project"
-                    aria-label={`Back to ${site} in Projects`}
+                    aria-label={`Back to ${site}`}
                   >
                     <ArrowLeft size={15} />
                   </Link>
@@ -463,6 +480,7 @@ export function RouteLens({
               ) : report ? (
                 <>
                   Captured <ScanTime date={report.createdAt} />
+                  {!visitorPath && <RunNote report={report} routeId={route.id} />}
                   {!pinned &&
                     issues.length > 0 &&
                     " · Rescan to pin findings on the capture"}
@@ -473,32 +491,50 @@ export function RouteLens({
             </p>
           </div>
           <div className="lc-actions">
+            {report && siblings.length > 0 && (
+              <Segmented
+                label="Screen size"
+                value={report.id}
+                onChange={(id) => router.push(id === latest?.id ? path : path + "?run=" + id)}
+                options={[report, ...siblings]
+                  .filter((run, i, all) => all.findIndex((other) => other.viewport === run.viewport) === i)
+                  .sort((a, b) => Object.keys(viewports).indexOf(a.viewport) - Object.keys(viewports).indexOf(b.viewport))
+                  .map((run) => ({ value: run.id, label: isViewport(run.viewport) ? viewports[run.viewport].name : run.viewport }))}
+              />
+            )}
             {runs.length > 1 && report && (
               <Select
                 value={report.id}
                 onValueChange={(id) =>
-                  router.push(id === runs[0]?.id ? path : path + "?run=" + id)
+                  router.push(id === latest?.id ? path : path + "?run=" + id)
                 }
               >
                 <SelectTrigger aria-label="Scan run" className="lc-run">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {runs.map((r, i) => (
+                  {runs.map((r) => (
                     <SelectItem value={r.id} key={r.id}>
                       <span suppressHydrationWarning>
                         {dateLabel(r.createdAt)}
-                        {i === 0 ? " · latest" : ""}
+                        {[
+                          r.viewport !== "desktop" && isViewport(r.viewport) && viewports[r.viewport].name,
+                          r.environment,
+                          r.id === latest?.id && "latest",
+                        ]
+                          .filter(Boolean)
+                          .map((part) => " · " + part)
+                          .join("")}
                       </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             )}
-            {!visitorPath && <PageSettings route={route} />}
+            {!visitorPath && <PageSettings route={route} profiles={profiles} />}
             {report && (
               <>
-                {!visitorPath && (
+                {!visitorPath && canScan && (
                   <ScanControl scan={scan} label="Rescan" variant="secondary" />
                 )}
                 <Button
@@ -716,7 +752,10 @@ export function RouteLens({
                     Beacon opens it in Chromium, runs the axe-core rules and
                     pins each barrier to the element that causes it.
                   </p>
-                  {!visitorPath && (
+                  {!visitorPath && route.error && !scan.busy && (
+                    <p className="note">{route.error}</p>
+                  )}
+                  {!visitorPath && canScan && (
                     <ScanControl
                       scan={scan}
                       label="Scan page"
@@ -788,13 +827,17 @@ export function RouteLens({
         </header>
 
         {report && !issues.length ? (
-          <div className="ld-clean">
-            <SevDot impact="OK" className="size-3" />
-            <h3>No automated issues found</h3>
-            <p>
-              The axe-core rules passed. Check the page with a keyboard and a
-              screen reader too, since automated rules miss many barriers.
-            </p>
+          <div className="ld-scroll">
+            <div className="ld-clean">
+              <SevDot impact="OK" className="size-3" />
+              <h3>No automated issues found</h3>
+              <p>
+                The axe-core rules passed. Check the page with a keyboard and a
+                screen reader too, since automated rules miss many barriers.
+              </p>
+            </div>
+            <LensReview rules={report.review} />
+            <LensDetails route={route} report={report} visitor={!!visitorPath} />
           </div>
         ) : !report ? (
           <p className="ld-clean text-ink-3">
@@ -840,6 +883,10 @@ export function RouteLens({
                   All severities are hidden. Turn a filter back on.
                 </li>
               )}
+              <li>
+                <LensReview rules={report.review} />
+                <LensDetails route={route} report={report} visitor={!!visitorPath} />
+              </li>
             </ul>
 
             {showDetail && (
@@ -867,6 +914,18 @@ export function RouteLens({
                   </div>
                   <h3 id="finding-title">{current.help}</h3>
                   <p>{current.analysis?.explanation || current.description}</p>
+                  {current.criteria.length > 0 && (
+                    <p className="ld-criteria">
+                      {current.criteria.map((id) => (
+                        <span key={id} className="tag" title={criterion(id)?.name}>
+                          WCAG {id} {criterion(id)?.level}
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                  {!visitorPath && current.issue && (
+                    <TriageLine issue={current.issue} />
+                  )}
                   {fix && (
                     <section>
                       <h4 className="ld-label">How to fix it</h4>
@@ -888,6 +947,13 @@ export function RouteLens({
                           {!currentBox && (
                             <p>Position unavailable for this element.</p>
                           )}
+                          {current.elements[el].state && (
+                            <p>Seen after: {current.elements[el].state}</p>
+                          )}
+                          <Measured
+                            data={current.elements[el].checkData}
+                            summary={current.elements[el].failureSummary}
+                          />
                           <Markup key={el} html={current.elements[el].html} />
                           {current.elements[el].failureSummary && (
                             <details className="ld-details">
@@ -904,9 +970,9 @@ export function RouteLens({
                   <FindingAnalysis finding={current} fix={fix} />
                 </div>
                 <div className="ld-actions">
-                  {!visitorPath && !scan.canToggle && (
+                  {!visitorPath && canScan && !scan.canToggle && (
                     <ScanControl
-                      scan={scan}
+                      scan={{ ...scan, scan: scan.verify }}
                       label="Verify fix"
                       variant="default"
                     />

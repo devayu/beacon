@@ -1,9 +1,11 @@
-import { getHistory } from "@/app/dal/overview/get-last-runs";
+import { grantsFor } from "@beacon/core";
+import { prisma } from "@beacon/db";
+import { getRegisteredRoutes } from "@/app/dal/routes/get-routes";
 import { Toaster } from "@/components/ui/sonner";
 import { WorkspaceShell } from "@/components/workspace/shell";
-import { getRegisteredRoutes } from "@/app/dal/routes/get-routes";
-import { checkUnauthorizedAccess } from "@/lib/get-session";
+import { getWorkspace } from "@/lib/workspace";
 import { workspacePage } from "@/lib/workspace-page";
+import "./kit.css";
 import "./workspace.css";
 
 export default async function WorkspaceLayout({
@@ -11,16 +13,36 @@ export default async function WorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [routes, user, { scans }] = await Promise.all([
+  const workspace = await getWorkspace();
+  const project = { AND: [workspace.projectWhere, { archivedAt: null }] };
+  const recent = { gt: new Date(Date.now() - 20 * 60_000) };
+  const [routes, websites, journeys, checks] = await Promise.all([
     getRegisteredRoutes(),
-    checkUnauthorizedAccess(),
-    getHistory(1, 4),
+    prisma.project.findMany({
+      where: project,
+      orderBy: { host: "asc" },
+      select: { id: true, name: true, host: true },
+    }),
+    prisma.journeyRun.count({
+      where: { status: { in: ["PENDING", "SCANNING"] }, updatedAt: recent, journey: { project } },
+    }),
+    prisma.authProfile.count({
+      where: {
+        environment: { project },
+        OR: [{ checkPending: true }, { status: "CHECKING" }],
+      },
+    }),
   ]);
+  const { organization, role, all, user } = workspace;
   return (
     <>
       <WorkspaceShell
-        scans={scans}
         user={{ name: user.name, email: user.email }}
+        workspace={{ id: organization.id, name: organization.name, role }}
+        workspaces={all}
+        can={grantsFor(role)}
+        busy={journeys + checks > 0}
+        websites={websites.map(({ name, ...site }) => ({ ...site, name: name || site.host }))}
         routes={routes.map(workspacePage)}
       >
         {children}

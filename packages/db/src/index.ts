@@ -1,25 +1,13 @@
 import { CronExpressionParser } from "cron-parser";
-import { PrismaClient, ScanStatus } from "../generated/prisma";
-
-declare global {
-  var __prisma: PrismaClient | undefined;
-}
-
-let prisma: PrismaClient;
-
-if (process.env.NODE_ENV === "production") {
-  prisma = new PrismaClient();
-} else {
-  if (!global.__prisma) {
-    global.__prisma = new PrismaClient({
-      log: ["warn", "error"],
-    });
-  }
-  prisma = global.__prisma;
-}
+import { ScanStatus } from "../generated/prisma";
+import { prisma } from "./client";
 
 export { prisma };
 export * from "../generated/prisma";
+
+export * from "./scans";
+export * from "./reports";
+export * from "./messages";
 
 export function nextScanTime(frequency: string, now = new Date()) {
   return CronExpressionParser.parse(frequency, { currentDate: now, tz: "UTC" })
@@ -27,11 +15,18 @@ export function nextScanTime(frequency: string, now = new Date()) {
     .toDate();
 }
 
+export const endedStatuses: ScanStatus[] = [
+  ScanStatus.COMPLETED,
+  ScanStatus.FAILED,
+  ScanStatus.BLOCKED,
+  ScanStatus.CANCELLED,
+];
+
 // A paused run stays resumable even when it has been idle longer than the
 // stale worker timeout. Resuming updates updatedAt and renews the window.
 export function activeScanWhere(now = new Date()) {
   return {
-    status: { notIn: [ScanStatus.COMPLETED, ScanStatus.FAILED] },
+    status: { notIn: endedStatuses },
     OR: [
       { paused: true },
       { updatedAt: { gt: new Date(now.getTime() - 15 * 60_000) } },
@@ -46,7 +41,7 @@ export function runWhere(id: string, revision = 0) {
     id,
     revision,
     paused: false,
-    status: { notIn: [ScanStatus.COMPLETED, ScanStatus.FAILED] },
+    status: { notIn: endedStatuses },
   };
 }
 

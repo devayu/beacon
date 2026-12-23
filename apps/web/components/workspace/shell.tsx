@@ -5,55 +5,86 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
-  CircleHelp,
-  Crosshair,
+  Blocks,
+  ChartNoAxesColumn,
+  CreditCard,
+  FileText,
+  Gauge,
+  Globe,
   Globe2,
   History,
-  Layers,
+  ListChecks,
   Menu,
   PanelLeft,
-  ChevronDown,
   Search,
+  Settings2,
+  Users,
   X,
 } from "lucide-react";
+import type { Permission } from "@beacon/core";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Permissions } from "@/components/kit/form";
 import { Kbd, LensMark } from "@/components/lens";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/sidebar/sidebar-user-menu";
-import { groupByProject, projectIconProps } from "@/lib/url";
-
-import RegisterRouteForm from "@/components/dashboard/register-route-form";
-import type { getHistory } from "@/app/dal/overview/get-last-runs";
-import { ProjectIcon } from "./project-icon";
-import { RecentScans } from "./recent-scans";
-import { Projects, PageTree } from "./project-index";
+import { groupByProject } from "@/lib/url";
 import type { ShellRoute } from "@/lib/workspace-page";
+import RegisterRouteForm from "@/components/dashboard/register-route-form";
+import { Projects } from "./project-index";
+import { WebsiteTree } from "./website-tree";
+import { WorkspaceSwitcher, type WorkspaceOption } from "./workspace-switcher";
 
 const nav = [
-  { title: "Projects", url: "/routes", icon: Layers },
-  { title: "Issues", url: "/issues", icon: Crosshair },
-  { title: "Scans", url: "/history", icon: History },
+  {
+    title: "Workspace",
+    links: [
+      { title: "Overview", url: "/overview", icon: Gauge },
+      { title: "Websites", url: "/websites", icon: Globe },
+      { title: "All issues", url: "/issues", icon: ListChecks },
+      { title: "Scan history", url: "/history", icon: History },
+      { title: "Analytics", url: "/analytics", icon: ChartNoAxesColumn },
+      { title: "Reports", url: "/reports", icon: FileText },
+    ],
+  },
+  {
+    title: "Management",
+    links: [
+      { title: "Integrations", url: "/integrations", icon: Blocks },
+      { title: "Team", url: "/team", icon: Users },
+      { title: "Billing", url: "/billing", icon: CreditCard },
+      { title: "Settings", url: "/settings", icon: Settings2 },
+    ],
+  },
 ];
 
 export function WorkspaceShell({
   routes,
-  scans,
+  websites,
+  workspace,
+  workspaces,
+  can,
+  busy,
   user,
   children,
 }: {
   routes: ShellRoute[];
-  scans: Awaited<ReturnType<typeof getHistory>>["scans"];
+  websites: { id: string; name: string; host: string }[];
+  workspace: WorkspaceOption;
+  workspaces: WorkspaceOption[];
+  can: Record<Permission, boolean>;
+  /** Something other than a page scan is running. */
+  busy: boolean;
   user: { name: string; email: string };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const scanning = routes.some((route) => route.scanning);
+  const scanning = busy || routes.some((route) => route.scanning);
   useEffect(() => {
     if (!scanning) {
       const next = routes.reduce(
@@ -87,20 +118,26 @@ export function WorkspaceShell({
     }
     return projects;
   }, [routes]);
-  const activeId = pathname.startsWith("/routes/")
-    ? pathname.split("/")[2]
-    : undefined;
-  const [showPages, setShowPages] = useState(false);
-  const [closed, setClosed] = useState<string[]>([]);
-  const collapsed = !!activeId && !showPages;
-  const activeSite = groups.find(([, pages]) =>
-    pages.some((page) => page.id === activeId),
-  )?.[0];
+  const bySite = useMemo(
+    () => new Map(groups.flatMap(([, pages]) => (pages[0]?.projectId ? [[pages[0].projectId, pages] as const] : []))),
+    [groups],
+  );
+  // A report needs the width, so the navigation starts as icons there.
+  const report = pathname.startsWith("/routes/");
+  const [narrow, setNarrow] = useState({ report: true, other: false });
+  const place = report ? "report" : "other";
+  const collapsed = narrow[place];
   const matches =
     dialog !== "search"
       ? []
       : [
-          ...nav.map((n) => ({ ...n, detail: "" })),
+          ...nav.flatMap((group) => group.links.map((link) => ({ ...link, detail: "" }))),
+          ...websites.map((site) => ({
+            title: site.name,
+            url: "/websites/" + site.id,
+            icon: Globe,
+            detail: site.name === site.host ? "Website" : site.host,
+          })),
           ...routes.map((r) => ({
             title: r.name,
             url: "/routes/" + r.id,
@@ -152,6 +189,7 @@ export function WorkspaceShell({
   }
 
   return (
+    <Permissions.Provider value={can}>
     <Projects.Provider value={groups}>
       <div className="ws">
         <a href="#content" className="skip-link">
@@ -171,7 +209,28 @@ export function WorkspaceShell({
               closeDrawer();
           }}
         >
-          <nav className="ws-rail" aria-label="Workspace">
+          <div className="ws-brand">
+            <Link href="/overview" aria-label="Beacon home" onClick={close}>
+              <LensMark /> <span>Beacon</span>
+            </Link>
+            <button
+              className="icon-action ws-find"
+              aria-label="Search workspace"
+              title="Search (⌘ K)"
+              onClick={() => setDialog("search")}
+            >
+              <Search />
+            </button>
+            <button
+              className="icon-action ws-collapse"
+              aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+              title={collapsed ? "Expand navigation" : "Collapse navigation"}
+              aria-expanded={!collapsed}
+              aria-controls="workspace-navigation"
+              onClick={() => setNarrow((now) => ({ ...now, [place]: !now[place] }))}
+            >
+              <PanelLeft />
+            </button>
             <button
               className="icon-action ws-close"
               aria-label="Close navigation"
@@ -180,125 +239,45 @@ export function WorkspaceShell({
             >
               <X />
             </button>
-            <Link
-              href="/routes"
-              aria-label="Beacon home"
-              onClick={close}
-              className="ws-rail-mark"
-            >
-              <LensMark />
-            </Link>
-            {nav.map((item) => {
-              const active =
-                item.url === "/routes"
-                  ? pathname.startsWith("/routes")
-                  : pathname.startsWith(item.url);
-              return (
-                <Link
-                  key={item.url}
-                  href={item.url}
-                  className="ws-rail-btn"
-                  aria-current={active ? "page" : undefined}
-                  title={item.title}
-                  onClick={close}
-                >
-                  <item.icon />
-                  <span>{item.title}</span>
-                </Link>
-              );
-            })}
-            <button
-              className="ws-rail-btn"
-              title="Search (⌘ K)"
-              onClick={() => setDialog("search")}
-            >
-              <Search />
-              <span>
-                Search<span className="sr-only"> workspace</span>
-              </span>
-            </button>
-            {activeId && (
-              <button
-                className="ws-rail-btn ws-panel-toggle"
-                aria-label={
-                  collapsed ? "Show project pages" : "Hide project pages"
-                }
-                aria-expanded={!collapsed}
-                aria-controls="project-panel"
-                onClick={() => setShowPages((open) => !open)}
-              >
-                <PanelLeft />
-                <span>Pages</span>
-              </button>
-            )}
-            <ThemeToggle rail />
-            <button
-              className="ws-rail-btn"
-              title="Keyboard shortcuts"
-              onClick={() => setDialog("keys")}
-            >
-              <CircleHelp />
-              <span>
-                Help<span className="sr-only"> with keyboard shortcuts</span>
-              </span>
-            </button>
-            {collapsed && <UserMenu user={user} compact />}
+          </div>
+          <WorkspaceSwitcher current={workspace} all={workspaces} />
+          <nav className="ws-nav-scroll" aria-label="Main">
+            {nav.map((group) => (
+              <section key={group.title} className="ws-nav-group" aria-label={group.title}>
+                <h2>{group.title}</h2>
+                <ul>
+                  {group.links.map((item) => {
+                    const sites = item.url === "/websites";
+                    const active =
+                      pathname === item.url ||
+                      // The tree marks the open website or page itself.
+                      ((collapsed || !sites) && pathname.startsWith(item.url + "/")) ||
+                      (collapsed && report && sites);
+                    return (
+                      <li key={item.url} className={sites ? "ws-nav-sites" : undefined}>
+                        <Link
+                          href={item.url}
+                          className="ws-nav-link"
+                          aria-current={active ? "page" : undefined}
+                          aria-label={item.title}
+                          title={collapsed ? item.title : undefined}
+                          onClick={close}
+                        >
+                          <item.icon aria-hidden />
+                          <span>{item.title}</span>
+                        </Link>
+                        {sites && can.edit && <RegisterRouteForm compact />}
+                        {sites && <WebsiteTree websites={websites} pages={bySite} onNavigate={close} />}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
           </nav>
-          <aside
-            className="ws-panel surface"
-            id="project-panel"
-            aria-label="Projects"
-          >
-            <div className="ws-panel-head">
-              <h2>Projects</h2>
-              <RegisterRouteForm compact />
-            </div>
-            <div className="ws-panel-scroll">
-              {groups.map(([site, pages]) => {
-                if (activeSite && site !== activeSite) return null;
-                const folded = closed.includes(site);
-                return (
-                  <section
-                    key={site}
-                    className="ws-group surface-group"
-                    data-closed={folded}
-                  >
-                    <button
-                      className="ws-group-head"
-                      aria-expanded={!folded}
-                      onClick={() =>
-                        setClosed((previous) =>
-                          folded
-                            ? previous.filter((key) => key !== site)
-                            : [...previous, site],
-                        )
-                      }
-                    >
-                      <ProjectIcon {...projectIconProps(pages)} />
-                      <bdi className="truncate">{site}</bdi>
-                      <ChevronDown className="ws-chev" aria-hidden />
-                    </button>
-                    <div className="ws-group-rows" inert={folded}>
-                      <div>
-                        <PageTree
-                          pages={pages}
-                          currentId={activeId}
-                          onNavigate={close}
-                        />
-                      </div>
-                    </div>
-                  </section>
-                );
-              })}
-              {!routes.length && (
-                <p className="px-3 py-2 text-sm text-ink-3">
-                  Add a page to start scanning.
-                </p>
-              )}
-              <RecentScans scans={scans} onNavigate={close} />
-            </div>
-            <UserMenu user={user} />
-          </aside>
+          <div className="ws-nav-foot">
+            <UserMenu user={user} compact={collapsed} onShortcuts={() => setDialog("keys")} />
+          </div>
         </div>
         <button
           className="ws-scrim"
@@ -322,7 +301,7 @@ export function WorkspaceShell({
               <Menu />
             </button>
             <Link
-              href="/routes"
+              href="/overview"
               className="me-auto flex items-center gap-2 font-display font-semibold"
             >
               <LensMark /> Beacon
@@ -379,12 +358,12 @@ export function WorkspaceShell({
               <>
                 <DialogTitle>Search workspace</DialogTitle>
                 <DialogDescription className="sr-only">
-                  Find pages by name or URL.
+                  Find a website, a page or a screen.
                 </DialogDescription>
                 <input
                   type="search"
-                  aria-label="Search pages"
-                  placeholder="Search pages…"
+                  aria-label="Search websites and pages"
+                  placeholder="Search websites and pages…"
                   value={query}
                   onChange={(e) => setQuery(e.currentTarget.value)}
                   onKeyDown={(e) => {
@@ -422,5 +401,6 @@ export function WorkspaceShell({
         </Dialog>
       </div>
     </Projects.Provider>
+    </Permissions.Provider>
   );
 }

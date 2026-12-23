@@ -35,16 +35,19 @@ type SignInFormValues = z.infer<typeof signInSchema>;
 const SignInForm = ({
   providers,
   save,
+  after = "/overview",
   providerError,
 }: {
   providers: Provider[];
   /** Set when the form opens over a visitor's report. */
   save?: SaveReport;
+  /** Where to go once signed in. */
+  after?: string;
   providerError?: string;
 }) => {
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const router = useRouter();
-  const next = save?.path ?? "/routes";
+  const next = save?.path ?? after;
 
   const form = useForm<SignInFormValues>({
     resolver: standardSchemaResolver(signInSchema),
@@ -75,7 +78,7 @@ const SignInForm = ({
         onSuccess: () => {
           setIsLoading(false);
           if (save) router.refresh();
-          else router.push("/routes");
+          else router.push(after);
         },
         onError: (ctx) => {
           setIsLoading(false);
@@ -179,7 +182,7 @@ const SignInForm = ({
         </form>
       </Form>
 
-      <AuthSwitch to="sign-up" onSwitch={save?.onSwitch} />
+      <AuthSwitch to="sign-up" after={after} onSwitch={save?.onSwitch} />
     </div>
   );
 };

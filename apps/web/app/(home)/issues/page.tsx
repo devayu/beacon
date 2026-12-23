@@ -1,29 +1,14 @@
-import { getRegisteredRoutes } from "@/app/dal/routes/get-routes";
-import { latestIssues } from "@/lib/issues";
-import { IssueList } from "@/components/dashboard/issue-list";
+import type { IssueQuery } from "@/app/dal/issues";
+import { PageHead } from "@/components/kit";
+import { IssuesView } from "@/components/workspace/issues-view";
 
-export const metadata = { title: "Issues" };
-export default async function IssuesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ rule?: string; impact?: string }>;
-}) {
-  const { rule, impact } = await searchParams;
-  const issues = latestIssues(await getRegisteredRoutes());
+export const metadata = { title: "All issues" };
+
+export default async function IssuesPage({ searchParams }: { searchParams: Promise<IssueQuery> }) {
   return (
     <div className="ws-page">
-      <header className="ws-heading">
-        <div>
-          <h1>Issues</h1>
-          <p>Open findings from the latest scan of every page, most severe first</p>
-        </div>
-      </header>
-      <IssueList
-        issues={issues}
-        rule={rule}
-        impact={impact}
-        key={JSON.stringify([rule, impact])}
-      />
+      <PageHead title="All issues" detail="One backlog for every website. An issue closes when a scan proves it’s fixed." />
+      <IssuesView query={await searchParams} />
     </div>
   );
 }

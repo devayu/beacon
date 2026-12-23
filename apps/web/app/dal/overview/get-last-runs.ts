@@ -1,36 +1,9 @@
 import "server-only";
-import { captureSrc } from "@/lib/capture-src";
-import { checkUnauthorizedAccess } from "@/lib/get-session";
-import { prisma } from "@beacon/db";
-import { routeMetadata, routeName } from "@/lib/route-metadata";
 import { z } from "zod";
-
-export async function getHistory(page = 1, limit = 20) {
-  const user = await checkUnauthorizedAccess();
-  const scans = await prisma.scanJob.findMany({
-    where: { userId: user.id, route: { userId: user.id } },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    skip: (page - 1) * limit,
-    take: limit + 1,
-    select: {
-      id: true,
-      createdAt: true,
-      status: true,
-      paused: true,
-      route: { select: { id: true, url: true, metadata: true } },
-      _count: { select: { violations: true } },
-    },
-  });
-  return {
-    hasMore: scans.length > limit,
-    scans: scans.slice(0, limit).map(({ route, _count, ...run }) => ({
-      ...run,
-      routeId: route.id,
-      name: routeName(route.url, routeMetadata(route.metadata).name),
-      count: _count.violations,
-    })),
-  };
-}
+import { prisma, type Prisma } from "@beacon/db";
+import { criteriaFromTags } from "@beacon/core";
+import { captureSrc } from "@/lib/capture-src";
+import { getWorkspace } from "@/lib/workspace";
 
 const analysisText = z.string().trim().optional().catch(undefined);
 const factor = z
@@ -78,6 +51,10 @@ const element = z.object({
   html: z.string(),
   target: z.array(z.unknown()).optional(),
   failureSummary: z.string().optional(),
+  // Where in the page it was, and what had to be opened to see it.
+  state: z.string().optional(),
+  colorScheme: z.enum(["light", "dark"]).optional().catch(undefined),
+  checkData: z.record(z.string(), z.unknown()).optional().catch(undefined),
   box: z
     .object({
       x: z.number(),
@@ -90,34 +67,84 @@ const element = z.object({
     .optional(),
 });
 
+const reviewRule = z.object({
+  id: z.string(),
+  help: z.string(),
+  description: z.string(),
+  helpUrl: z.string(),
+  count: z.number(),
+  nodes: z.array(element),
+});
+const scanDetails = z.object({
+  tagsByRule: z.record(z.string(), z.array(z.string())).optional(),
+  statesTested: z.array(z.string()).optional().catch(undefined),
+  review: z.array(reviewRule).optional().catch(undefined),
+});
+export type ReviewRule = z.infer<typeof reviewRule>;
+
+const comparison = z.object({
+  previousId: z.string(),
+  previousScore: z.number().nullable(),
+  added: z.number(),
+  resolved: z.number(),
+  unchanged: z.number(),
+});
+
 export async function getLastRuns(routeId: string, runId?: string) {
-  const user = await checkUnauthorizedAccess();
-  return readRuns(user.id, routeId, runId);
+  const { projectWhere } = await getWorkspace();
+  return readRuns({ route: { project: projectWhere } }, routeId, runId);
 }
 
-/** The caller decides who is asking: an account, or a visitor's own scan. */
+/** The caller decides who is asking: a workspace, or a visitor's own scan. */
 export async function readRuns(
-  userId: string,
+  access: Prisma.ScanJobWhereInput,
   routeId: string,
   runId?: string,
 ) {
-  const where = { routeId, userId, status: "COMPLETED" as const };
-  const runs = await prisma.scanJob.findMany({
+  const where = { ...access, routeId, status: "COMPLETED" as const };
+  const all = await prisma.scanJob.findMany({
     where,
     orderBy: { createdAt: "desc" },
+    take: 200,
     select: {
       id: true,
       createdAt: true,
+      viewport: true,
+      environmentId: true,
+      main: true,
+      score: true,
       _count: { select: { violations: true } },
     },
   });
-  const selected = runs.find((run) => run.id === runId) ?? runs[0];
+  const environments = new Map(
+    (
+      await prisma.environment.findMany({
+        where: { id: { in: [...new Set(all.flatMap((run) => run.environmentId ?? []))] } },
+        select: { id: true, name: true },
+      })
+    ).map(({ id, name }) => [id, name]),
+  );
+  const runs = all.map(({ environmentId, ...run }) => ({
+    ...run,
+    environmentId,
+    environment: environmentId ? environments.get(environmentId) : undefined,
+  }));
+  const selected = runs.find((run) => run.id === runId) ?? runs.find((run) => run.main) ?? runs[0];
   if (!selected) return { runs, report: null };
   const scan = await prisma.scanJob.findFirstOrThrow({
     where: { ...where, id: selected.id },
     select: {
       id: true,
       createdAt: true,
+      viewport: true,
+      standard: true,
+      engineVersion: true,
+      environmentId: true,
+      profileId: true,
+      runId: true,
+      score: true,
+      comparison: true,
+      result: true,
       screenshotUrl: true,
       violationsScreenshotUrl: true,
       transformedResult: true,
@@ -132,21 +159,25 @@ export async function readRuns(
           help: true,
           helpUrl: true,
           nodes: true,
+          tags: true,
+          issue: { select: { id: true, status: true, assigneeId: true } },
         },
       },
     },
   });
-  const { transformedResult, violations, ...summary } = scan;
+  const { transformedResult, violations, result, comparison: change, ...summary } = scan;
+  const details = scanDetails.safeParse(result).data;
   // A partial or older result shouldn't hide analysis for the other findings.
   const recommendations = new Map<string, z.infer<typeof analysis>>();
   if (Array.isArray(transformedResult)) {
     for (const entry of transformedResult) {
-      const result = analysis.safeParse(entry);
-      if (result.success) recommendations.set(result.data.ruleId, result.data);
+      const parsed = analysis.safeParse(entry);
+      if (parsed.success) recommendations.set(parsed.data.ruleId, parsed.data);
     }
   }
-  const issues = violations.map(({ nodes, ...issue }) => ({
+  const issues = violations.map(({ nodes, tags, ...issue }) => ({
     ...issue,
+    criteria: criteriaFromTags(tags.length ? tags : details?.tagsByRule?.[issue.ruleId]),
     count: nodes.length,
     analysis: recommendations.get(issue.ruleId),
     elements: nodes
@@ -157,6 +188,10 @@ export async function readRuns(
     runs,
     report: {
       ...summary,
+      environment: selected.environment,
+      comparison: comparison.safeParse(change).data,
+      states: details?.statesTested ?? [],
+      review: details?.review ?? [],
       screenshotUrl: captureSrc(scan, "screenshotUrl"),
       violationsScreenshotUrl: captureSrc(scan, "violationsScreenshotUrl"),
       issues,

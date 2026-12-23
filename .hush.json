@@ -19,7 +19,8 @@
       "GOOGLE_CLIENT_ID",
       "GOOGLE_CLIENT_SECRET",
       "GITHUB_CLIENT_ID",
-      "GITHUB_OAUTH_SECRET"
+      "GITHUB_OAUTH_SECRET",
+      "BEACON_VAULT_KEY"
     ]
   }
 }

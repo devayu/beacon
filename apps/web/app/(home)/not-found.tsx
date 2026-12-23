@@ -7,7 +7,7 @@ export default function MissingRoute() {
         <h1 className="text-2xl">Page unavailable</h1>
         <p className="text-ink-3">It may have been removed, or the link is wrong.</p>
         <Button asChild variant="secondary">
-          <Link href="/routes">Back to projects</Link>
+          <Link href="/overview">Back to overview</Link>
         </Button>
       </div>
     </div>

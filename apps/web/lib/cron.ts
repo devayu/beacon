@@ -22,7 +22,14 @@ export const parseCron = (cronExpression: string) => {
   const parts = cronExpression.split(" ");
   if (parts.length !== 5) return null;
 
-  const [minute, hour, day, , dayOfWeek] = parts;
+  const [minute, hour, day, month, dayOfWeek] = parts;
+  const number = /^\d+$/;
+  if (
+    !number.test(minute!) || !number.test(hour!) || month !== "*" ||
+    (day !== "*" && (!number.test(day!) || dayOfWeek !== "*")) ||
+    (dayOfWeek !== "*" && !/^[0-6]$/.test(dayOfWeek!))
+  )
+    return { frequency: "custom", time: "09:00" };
 
   const time = `${hour?.padStart(2, "0")}:${minute?.padStart(2, "0")}`;
 
@@ -50,3 +57,17 @@ export const getDaySuffix = (day: number) => {
       return "th";
   }
 };
+
+/** "Weekly on Monday at 09:00 UTC" */
+export function describeCron(cron: string | undefined) {
+  const parsed = cron && parseCron(cron);
+  if (!parsed) return "Not scheduled";
+  const { frequency, time, dayOfWeek, dayOfMonth } = parsed;
+  if (frequency === "custom") return `Custom, ${cron} UTC`;
+  if (frequency === "weekly") {
+    const day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][Number(dayOfWeek)];
+    return `Every ${day} at ${time} UTC`;
+  }
+  if (frequency === "monthly") return `Monthly on the ${dayOfMonth}${getDaySuffix(Number(dayOfMonth))} at ${time} UTC`;
+  return `Every day at ${time} UTC`;
+}

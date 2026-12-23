@@ -160,9 +160,12 @@ This file is the contract for every screen in `apps/web`. Code follows it, and `
 **North star: the page is the report.** Beacon captures a page in a real browser, then puts each finding where the user meets it, as a numbered pin on the screenshot. Everything else (lists, counts, schedules) supports that view.
 
 - **Lens** (`/routes/[id]`) is the main screen. The capture is on the left with pins and a spotlight. The Findings button toggles the drawer. Selecting a finding opens its details at full height. All findings returns to the list. Pins shows one marker per finding. Highlighted outlines affected elements on the same image. Use + and − to zoom and the percentage to fit the capture to its width. The selected issue is kept in the URL (`?issue=`), and J/K move between findings.
-- **Projects** (`/routes`) is home. It groups pages by URL host and shows each page’s most recent capture and severity counts. Add page checks reachability before saving. The name and category are optional.
-- **Issues** and **Scans** are flat lists that link back into Lens.
-- The **workspace shell** has an icon rail (60px) and a panel (268px). The panel starts closed on a report or its settings. Open Pages to see only the current project’s pages and recent scans. Each row has two lines: the name, then a meta line with a status dot, open count, age and severity dots.
+- **Overview** (`/overview`) is home. It and each website’s Overview answer two questions: how healthy is it, and what do I fix first. One health panel, then what needs attention (left out when nothing does), then one or two short lists. Charts and secondary counts belong in Analytics.
+- **Websites** (`/websites`) lists sites with their scores. A website (`/websites/[id]`) has nine sections as one row of tabs. Never put a second menu column beside the navigation. Routes holds the page cards with each page’s most recent capture and severity counts.
+- **All issues** and **Scan history** are flat lists that link back into Lens.
+- **Analytics**, **Reports**, **Integrations**, **Team**, **Billing** and **Settings** are built from the kit in `components/kit`.
+- The **workspace shell** has one navigation column (264px) that collapses to icons (60px), and starts collapsed on a report. From the top: the mark with search and collapse, the workspace switcher, then Workspace and Management links. The account sits alone at the bottom, and its menu holds the theme, keyboard shortcuts and sign-out. Keep the foot to that one row.
+- **Websites hang from the Websites link as a tree**: site, then pages, joined by connector lines. Site and page rows are smaller and quieter than menu links, so the nesting is plain. The open website and any workspace with up to three sites start unfolded.
 
 Dark mode uses graphite surfaces and vapor-white text. Light mode uses white surfaces, blue-gray wells and deep ink. Both use the same spacing, typography and elevation. The circular Beacon mark with two beam cuts and the product itself (the sample Lens report) connect the landing and account screens. No illustrations or scenery.
 
@@ -212,7 +215,7 @@ The scale is the `typography` block above. Body text is 15px. Dense UI is 13.5px
 
 ## Layout
 
-- Shell: `.ws` grid of rail 60px, panel 268px, then content. At ≤1023px the panel becomes a drawer behind `.ws-mobilebar`.
+- Shell: `.ws` grid of `.ws-nav` (264px, or 60px collapsed) and content. At ≤1023px the navigation becomes a drawer behind `.ws-mobilebar`.
 - Lens: `.lens-page` grid of `1fr 372px` at `100dvh - 16px`. The drawer is 330px at ≤1180px. At ≤1023px it stacks, and the canvas caps at 82dvh.
 - Generic pages use `.ws-page` with `.ws-heading` (h1 plus a one-line sub and actions on the right).
 - Breakpoints: 1180, 1023, 760, 640, 420.
@@ -250,8 +253,8 @@ Rules: **pin the page once, never twice.** A second pinned section makes scrolli
 
 **The mark is the lamp; the light is never drawn (landing).** The sample page starts behind reeded glass (`--glass-tint`, `--flute-shade`; `components/landing/demo.module.css`). As the report first comes into view, the header's Beacon mark turns once towards it and back (`--ease-sweep`), the glass clears flute by flute (opacity only, 520ms `--ease-in-out`, 55ms apart), then the pins land. No beams or rays. Outside the tour, nothing on the page reveals on scroll. Reduced motion: no glass, no sweep. No script: the glass clears by itself after 3s.
 
-**Reeded glass means "not ready yet" (app).** `<ReededGlass>` (`components/lens/reeded-glass.tsx`, `.reeded` in `primitives.css`) is the one material for area waiting. Spinners stay only inside buttons and sidebar rows. Skeletons are not glass: `.skeleton` is a plain placeholder shape (`--surface-2`) with the same shimmer passing over it, because glass over bare bars reads as a grid. Its states:
-- `scan`: a capture under 9px glass while Beacon looks at it again. This covers the report canvas and page-card thumbs.
+**Reeded glass means "not ready yet" (app).** `<ReededGlass>` (`components/lens/reeded-glass.tsx`, `.reeded` in `primitives.css`) is the one material for area waiting. Spinners stay only inside buttons and sidebar rows. Skeletons are not glass: `.skeleton` is a plain placeholder shape (`--surface-2`) with the same shimmer passing over it, because glass over bare bars reads as a grid. A loading page (`LoadingPanel`) is one full-width panel with quiet text lines in it, never a stack of solid blocks, and it waits 150ms so quick pages don’t flash. Its states:
+- `scan`: a capture under 9px glass while Beacon looks at it again. This covers the report canvas, page-card thumbs and a journey's picture while its step is scanned.
 - `frost`: a 2.5px pane over a preview whose scanning is on hold, either a paused scan or paused monitoring.
 - `load`: the scan glass with a shimmer (`--glass-shimmer`) sweeping through it, 1.4s linear on repeat. This covers the empty canvas while scanning and thumbs that have no capture.
 - `off`: the glass clears.
@@ -276,7 +279,9 @@ React primitives live in `components/lens` (import from `@/components/lens`). CS
 | Primary action (one per view) | `<Button>`: contrasting neutral fill and text |
 | Other actions | `<Button variant="secondary">` (raised) or `"ghost"` |
 | Scan / Rescan / Verify fix | `useRouteScan(routeId)` with `<ScanControl>`, or `<ScanButton routeId>` |
-| Add a page | `<RegisterRouteForm compact | secondary />` |
+| Add a website or pages | `<RegisterRouteForm />`, with `website` to add pages, `compact` for the icon button |
+| Page header, panel, figures, score, empty state | `components/kit` (`PageHead`, `Panel`, `Stat`, `Score`, `ScoreRing`, `SevCounts`, `Empty`) |
+| Forms, dialogs with one form, one-step actions | `components/kit/form` (`ActionForm`, `FormDialog`, `ActionButton`, `SelectField`). They check the role and show errors in place |
 | Card / panel | `.surface`; group inside a panel: `.surface-group`; inset: `.well` |
 | Code | `<Markup>`: numbered lines in a well, tags `#9ec3ff`, values `#b9f0d2` |
 | Mono text | `.mono`; meta tag: `.tag` |
@@ -284,7 +289,7 @@ React primitives live in `components/lens` (import from `@/components/lens`). CS
 | Times | `<ScanTime date short?>` (`now`, `5m`, `2h` in dense rows) |
 | Pins / spotlight | `.lens-pin` (`--i` stagger, `aria-current`) and `.lens-spot` in `route-lens.tsx` |
 
-Copy uses the word **page**, not route. Verbs are short and literal: Scan page, Rescan, Verify fix, Add page.
+Copy uses the word **page**, not route. The site is a **website**, never a project. The one exception is the Routes section, which the product spec names. Verbs are short and literal: Scan page, Rescan, Verify fix, Add website, Add pages.
 
 ## Motion
 
@@ -308,7 +313,7 @@ Rules:
 - Stagger lists by 40–60ms.
 - Hover lifts by 1px. Icons get one small gesture, like the rescan arrow rotating.
 - Running scans loop. The selected pin pulses twice.
-- Keep Projects visible while the report loads so the site and page labels can move into the header. Keep skeletons local to Issues and Scans.
+- Keep Routes visible while the report loads so the site and page labels can move into the header. Keep skeletons local to Issues and Scans.
 - Screen changes use a short fade with a small vertical movement. Theme changes crossfade. Give controls local feedback while keeping selection, typing, and filtering responsive.
 - `prefers-reduced-motion` turns all of it off (`globals.css`).
 
@@ -344,6 +349,8 @@ Rules:
 - `app/styles/primitives.css`: CSS primitives and keyframes
 - `app/globals.css`: Tailwind theme mapping, base styles, overlays, reduced motion
 - `app/(home)/workspace.css`: shell, pages, Lens layout
+- `app/(home)/kit.css`: navigation, website sections, lists, figures, forms and reports
+- `components/kit/*`: building blocks for workspace screens
 - `components/lens/*`: React primitives and the Lens report
 - `components/ui/*`: shadcn/Radix, restyled through the token bridge
 - `scripts/check-design.mjs`: rule checker (`pnpm --filter web check:design`, also part of `lint`)

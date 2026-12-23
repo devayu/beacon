@@ -3,18 +3,23 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { authClient } from "@/lib/auth-client";
-import { ChevronsUpDown, LogOut } from "lucide-react";
+import { useSwitchTheme } from "@/components/theme-toggle";
+import { ChevronsUpDown, Keyboard, LogOut, Moon, Sun } from "lucide-react";
 import { toast } from "sonner";
 export function UserMenu({
   user,
   compact = false,
+  onShortcuts,
 }: {
   user: { name: string; email: string };
   compact?: boolean;
+  onShortcuts: () => void;
 }) {
+  const switchTheme = useSwitchTheme();
   const initials = user.name
     .trim()
     .split(/\s+/)
@@ -65,6 +70,17 @@ export function UserMenu({
           {user.name}
           <p className="text-muted-foreground">{user.email}</p>
         </div>
+        <DropdownMenuItem onSelect={switchTheme}>
+          <Sun className="hidden dark:block" />
+          <Moon className="dark:hidden" />
+          <span className="hidden dark:inline">Light mode</span>
+          <span className="dark:hidden">Dark mode</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onShortcuts}>
+          <Keyboard />
+          Keyboard shortcuts
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={signOut}>
           <LogOut />
           Sign out

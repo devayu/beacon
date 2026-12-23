@@ -1,0 +1,20 @@
+{
+  "name": "@beacon/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rules shared by the Beacon web app, workers and CLI",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "check-types": "tsc --noEmit",
+    "test": "tsc && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "zod": "^4.1.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.0.0"
+  }
+}

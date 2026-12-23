@@ -78,7 +78,7 @@ const questions = [
   ],
   [
     "Who can see my scans?",
-    "Only you. Reports and captures open only for the account that owns the project. Without an account, they open only in the browser you scanned with.",
+    "You, and anyone you invite. Reports and captures open only for people in your workspace. Without an account, they open only in the browser you scanned with.",
   ],
   [
     "Does a clean scan mean my page is accessible?",
@@ -102,7 +102,7 @@ export default async function Home() {
     ) : free?.state === "report" ? (
       button("/scan/" + free.id, "Open your report")
     ) : signedIn ? (
-      button("/routes", "Open Beacon")
+      button("/overview", "Open Beacon")
     ) : (
       button("/sign-up", "Create an account")
     );

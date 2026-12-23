@@ -38,8 +38,8 @@ export async function getGuestReport(id: string) {
   if (!scan) return null;
   if (!viewer.isAnonymous) return { savedTo: scan.routeId };
   const [[page], history] = await Promise.all([
-    readRoutes(viewer.id),
-    readRuns(viewer.id, scan.routeId),
+    readRoutes({ id: scan.routeId, userId: viewer.id }),
+    readRuns({ userId: viewer.id }, scan.routeId),
   ]);
   return {
     page: page!,

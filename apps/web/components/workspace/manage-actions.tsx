@@ -7,6 +7,7 @@ import { Ellipsis, Pause, Play, Settings2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deletePages, setMonitoringPaused } from "@/app/actions/route/manage";
 import { deleteConfirmation } from "@/lib/delete-confirmation";
+import { useCan } from "@/components/kit/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,14 +27,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 type Target =
-  | { kind: "page"; id: string; name: string; lastPage: boolean }
-  | {
-      kind: "project";
-      id: string;
-      name: string;
-      count: number;
-      paused: boolean;
-    };
+  | { kind: "page"; id: string; name: string }
+  | { kind: "website"; id: string; name: string; count: number; paused: boolean };
 
 function DeleteDialog({
   target,
@@ -52,27 +47,22 @@ function DeleteDialog({
   const expected = deleteConfirmation(target.kind);
   const matches = confirmation === expected;
   const mismatch = !expected.startsWith(confirmation);
-  const project = target.kind === "project";
-  const label = project ? "Delete project" : "Delete page";
+  const website = target.kind === "website";
+  const label = website ? "Delete website" : "Delete page";
   function remove() {
     if (!matches || pending) return;
     start(async () => {
       setError(undefined);
       try {
         const result = await deletePages(
-          project
-            ? { kind: "project", id: target.id, count: target.count }
-            : {
-                kind: "page",
-                id: target.id,
-                lastPage: target.lastPage,
-                fromReport,
-              },
+          target.kind === "website"
+            ? { kind: "website", id: target.id }
+            : { kind: "page", id: target.id, fromReport },
           confirmation,
         );
         if (result.error) return setError(result.error);
         onOpenChange(false);
-        toast.success(project ? "Project deleted" : "Page deleted");
+        toast.success(website ? "Website deleted" : "Page deleted");
       } catch (error) {
         unstable_rethrow(error);
         setError("Couldn’t delete this " + target.kind + ". Try again.");
@@ -97,12 +87,9 @@ function DeleteDialog({
             <bdi className="block font-medium text-ink [overflow-wrap:anywhere]">
               {target.name}
             </bdi>
-            {project
-              ? `This stops scans and permanently deletes the project, ${target.count === 1 ? "its only page" : "all " + target.count + " pages"}, and their findings, captures and scan history.`
-              : "This stops scans and permanently deletes this page, its findings, captures and scan history."}
-            {!project &&
-              target.lastPage &&
-              " This is the last page, so the project will also be deleted."}{" "}
+            {target.kind === "website"
+              ? `This stops scans and permanently deletes the website with ${target.count === 1 ? "its page" : "all " + target.count + " pages"}, issues, journeys, test profiles, captures and scan history.`
+              : "This stops scans and permanently deletes this page, its issues, captures and scan history."}{" "}
             You can’t undo this.
           </DialogDescription>
         </DialogHeader>
@@ -167,11 +154,9 @@ function DeleteDialog({
 export function DeletePageButton({
   id,
   url,
-  lastPage,
 }: {
   id: string;
   url: string;
-  lastPage: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -185,7 +170,7 @@ export function DeletePageButton({
         Delete page
       </Button>
       <DeleteDialog
-        target={{ kind: "page", id, name: url, lastPage }}
+        target={{ kind: "page", id, name: url }}
         open={open}
         onOpenChange={setOpen}
         fromReport
@@ -194,13 +179,32 @@ export function DeletePageButton({
   );
 }
 
+export function DeleteWebsiteButton(props: { id: string; name: string; count: number }) {
+  const [open, setOpen] = useState(false);
+  if (!useCan("admin")) return null;
+  return (
+    <>
+      <Button type="button" variant="destructive" onClick={() => setOpen(true)}>
+        Delete website
+      </Button>
+      <DeleteDialog
+        target={{ kind: "website", paused: false, ...props }}
+        open={open}
+        onOpenChange={setOpen}
+      />
+    </>
+  );
+}
+
 export function ManageActions({ target }: { target: Target }) {
+  const can = useCan("edit");
+  const canDelete = useCan(target.kind === "website" ? "admin" : "edit");
   const [deleting, setDeleting] = useState(false);
   const [pending, start] = useTransition();
-  const project = target.kind === "project";
-  const label = (project ? "Project" : "Page") + " actions for " + target.name;
+  const website = target.kind === "website";
+  const label = (website ? "Website" : "Page") + " actions for " + target.name;
   function toggleMonitoring() {
-    if (!project) return;
+    if (!website) return;
     start(async () => {
       const result = await setMonitoringPaused(target.id, !target.paused).catch(
         () => ({ error: "Couldn’t update monitoring. Try again." }),
@@ -214,6 +218,7 @@ export function ManageActions({ target }: { target: Target }) {
         );
     });
   }
+  if (!can) return null;
   return (
     <>
       <DropdownMenu>
@@ -229,7 +234,7 @@ export function ManageActions({ target }: { target: Target }) {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">
-          {project ? (
+          {website ? (
             <DropdownMenuItem onSelect={toggleMonitoring}>
               {target.paused ? <Play /> : <Pause />}
               {target.paused ? "Resume monitoring" : "Pause monitoring"}
@@ -242,13 +247,15 @@ export function ManageActions({ target }: { target: Target }) {
               </Link>
             </DropdownMenuItem>
           )}
+          {canDelete && (
           <DropdownMenuItem
             variant="destructive"
             onSelect={() => setDeleting(true)}
           >
             <Trash2 />
-            {project ? "Delete project" : "Delete page"}
+            {website ? "Delete website" : "Delete page"}
           </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <DeleteDialog

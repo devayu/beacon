@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Globe2, Layers, Plus, RotateCw } from "lucide-react";
+import { Check, Globe2, Plus, RotateCw } from "lucide-react";
 import { LensMark, ReededGlass, SevDot } from "@/components/lens";
 import { impactNames, impacts, type Impact } from "@/lib/issues";
 import { Spotlight, useBoxes, type PageBox } from "./page-box";
@@ -74,7 +74,7 @@ export function WorkspaceDemo({
             <LensMark /> Beacon
           </span>
           <span className={styles.nav} data-on="">
-            <Layers /> Projects
+            <Globe2 /> Websites
           </span>
           <div className={styles.tree}>
             <b>

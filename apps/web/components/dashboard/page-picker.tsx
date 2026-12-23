@@ -28,19 +28,19 @@ function path(url: string) {
 
 export function PagePicker({
   choices,
-  project,
   pending,
   startTransition,
   onBack,
+  backLabel = "Back",
   onAdded,
 }: {
   choices: PageChoices;
-  project: boolean;
   pending: boolean;
   startTransition: React.TransitionStartFunction;
   onBack: () => void;
+  backLabel?: string;
   onAdded: (
-    result: { id: string; count: number; host: string },
+    result: { id: string; websiteId: string; count: number; host: string },
     scan: boolean,
   ) => void;
 }) {
@@ -123,7 +123,7 @@ export function PagePicker({
         <DialogDescription className="flex min-w-0 items-center gap-2">
           <Globe2 size={16} aria-hidden className="shrink-0" />
           <bdi className="truncate">{host}</bdi>
-          {sitemapUrls.length > 0 && (
+          {pages.length > 1 && (
             <span
               className="shrink-0 text-ink-3"
               title={sitemapUrls.join("\n")}
@@ -137,9 +137,11 @@ export function PagePicker({
         <fieldset disabled={pending} className="grid min-w-0 gap-2">
           {!sitemapUrls.length ? (
             <p className="text-sm text-ink-3">
-              {project
-                ? "No sitemap found. Add this page or enter another path."
-                : "No sitemap found. Add this page or go back and enter a sitemap URL."}
+              {choices.listed
+                ? "Read from your list."
+                : pages.length > 1
+                  ? `No sitemap found, so Beacon followed the site’s links${partial ? " as far as it could in 12 seconds" : ""}.`
+                  : "No sitemap or links found. Add this page or enter another address."}
             </p>
           ) : (
             partial && (
@@ -285,7 +287,7 @@ export function PagePicker({
             className="sm:me-auto"
           >
             <ArrowLeft />
-            {project ? "Enter path" : "Back"}
+            {backLabel}
           </Button>
           {!monitor && (
             <Button

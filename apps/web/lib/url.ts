@@ -39,10 +39,10 @@ export function projectIconProps(pages: { url: string; favicon?: string }[]) {
   return { url: page.url, favicon: page.favicon };
 }
 
-export function projectUrl(site: string, pageId?: string) {
-  const params = new URLSearchParams({ project: site });
-  if (pageId) params.set("pageId", pageId);
-  return "/routes?" + params;
+/** A website's list of monitored pages, opened at one of them. */
+export function projectUrl(websiteId: string | undefined, pageId?: string) {
+  if (!websiteId) return "/websites";
+  return `/websites/${websiteId}/routes` + (pageId ? "?page=" + pageId : "");
 }
 
 export type PageBranch<T> = {

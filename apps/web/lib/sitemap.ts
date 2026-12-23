@@ -67,6 +67,55 @@ function siteUrl(value: string, site: URL) {
   return url.href;
 }
 
+const files = /\.(?:pdf|zip|png|jpe?g|gif|svg|webp|avif|ico|css|js|mjs|json|xml|txt|mp[34]|webm|woff2?|docx?|xlsx?|pptx?|csv|dmg|exe)$/i;
+const crawlDocuments = 30;
+const crawlPages = 500;
+
+/** Links on one page that lead to other pages of the same site. */
+export function linksIn(html: string, base: URL) {
+  const links = new Set<string>();
+  for (const [, , double, single, bare] of html.matchAll(
+    /<a\s[^>]*?\bhref\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+  )) {
+    const value = (double ?? single ?? bare ?? "").replaceAll("&amp;", "&").trim();
+    const url = value && URL.parse(value, base);
+    if (!url || url.origin !== base.origin || url.username || files.test(url.pathname)) continue;
+    // Signing out or removing something is not a page.
+    if (/\/(log-?out|sign-?out|delete|remove)\b/i.test(url.pathname)) continue;
+    links.add(url.pathname);
+  }
+  return links;
+}
+
+/** Breadth first, a few at a time, and never for long. */
+async function crawl(seed: string, input: URL, site: URL, signal: AbortSignal) {
+  const pages = new Set<string>();
+  const visited = new Set<string>();
+  const queue = [new URL(seed).pathname];
+  while (queue.length && visited.size < crawlDocuments && pages.size < crawlPages && !signal.aborted) {
+    const batch = queue.splice(0, Math.min(5, crawlDocuments - visited.size));
+    batch.forEach((path) => visited.add(path));
+    const found = await Promise.all(
+      batch.map(async (path) => {
+        const document = await requestSite(
+          new URL(path, site),
+          AbortSignal.any([signal, AbortSignal.timeout(4000)]),
+          2 * 1024 * 1024,
+        );
+        if ("error" in document || document.url.origin !== site.origin) return new Set<string>();
+        pages.add(input.origin + document.url.pathname);
+        return linksIn(document.body, document.url);
+      }),
+    );
+    for (const path of found.flatMap((links) => [...links])) {
+      if (pages.size >= crawlPages) break;
+      pages.add(input.origin + path);
+      if (!visited.has(path) && !queue.includes(path)) queue.push(path);
+    }
+  }
+  return { pages, partial: queue.length > 0 || signal.aborted };
+}
+
 export async function findPages(input: URL, saved: string[]) {
   const direct = /\.xml(?:\.gz)?$/i.test(input.pathname);
   const checked = await requestSite(input);
@@ -150,6 +199,12 @@ export async function findPages(input: URL, saved: string[]) {
       if (children.has(url) || advertised.has(url)) partial = true;
     }
   }
+  // No sitemap to read, so follow the links people see.
+  if (!roots.size && seed) {
+    const crawled = await crawl(seed, input, site, AbortSignal.timeout(12000));
+    for (const url of crawled.pages) if (!pages.has(url)) pages.set(url, null);
+    partial ||= crawled.partial;
+  }
   if (!pages.size)
     return {
       error:
@@ -159,7 +214,7 @@ export async function findPages(input: URL, saved: string[]) {
     host: input.host,
     seed,
     sitemapUrls: [...roots],
-    partial: partial || queue.length > 0 || signal.aborted,
+    partial: partial || queue.length > 0 || (roots.size > 0 && signal.aborted),
     pages: Array.from(pages, ([url, sitemapUrl]) => ({ url, sitemapUrl })),
   };
 }

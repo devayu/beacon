@@ -1,8 +1,10 @@
 import { prisma } from "@beacon/db";
+import { ensureWorkspace } from "./ensure-workspace";
 
-/** Moves a visitor's scan into the account they just signed up for or into. */
-export async function claimGuestScan(guestId: string, userId: string) {
-  if (guestId === userId) return;
+/** Moves a visitor's scan into the workspace of the account they just used. */
+export async function claimGuestScan(guestId: string, user: { id: string; name: string }) {
+  if (guestId === user.id) return;
+  const organizationId = await ensureWorkspace(user);
   await prisma.$transaction(async (tx) => {
     // Serialize with the expiry sweep in the scanner.
     const guest = await tx.$queryRaw<{ id: string }[]>`
@@ -16,27 +18,28 @@ export async function claimGuestScan(guestId: string, userId: string) {
       const { host, origin, href } = new URL(page.url);
       // Updating the project serializes this with imports for the same site.
       const project = await tx.project.upsert({
-        where: { userId_host: { userId, host } },
-        create: { userId, host },
-        update: { host },
+        where: { organizationId_host: { organizationId, host } },
+        create: { organizationId, userId: user.id, host, alerts: { create: {} } },
+        update: { host, archivedAt: null },
       });
-      // The account may already have this page. Older rows omit the root slash.
+      // The workspace may already have this page. Older rows omit the root slash.
       const existing = await tx.route.findFirst({
         where: {
-          userId,
+          projectId: project.id,
           url: { in: href === origin + "/" ? [href, origin] : [href] },
         },
         select: { id: true },
       });
       await tx.scanJob.updateMany({
         where: { routeId: page.id, userId: guestId },
-        data: { userId, ...(existing ? { routeId: existing.id } : {}) },
+        // Its issues are recorded now that there's a website to hold them.
+        data: { userId: user.id, settled: false, ...(existing ? { routeId: existing.id } : {}) },
       });
       if (existing) await tx.route.delete({ where: { id: page.id } });
       else
         await tx.route.update({
           where: { id: page.id },
-          data: { userId, projectId: project.id },
+          data: { userId: user.id, projectId: project.id },
         });
     }
   });

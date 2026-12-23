@@ -1,4 +1,4 @@
-import { Job, Worker, Queue } from "bullmq";
+import { Job, Worker, Queue, UnrecoverableError } from "bullmq";
 import { config } from "../config";
 import { createRedisConnection, Redis, setCache } from "@beacon/redis";
 import { logger } from "@beacon/logger";
@@ -9,10 +9,14 @@ import {
   getUploadThingStorage,
 } from "../services/uploadthing-storage";
 import { prisma, checkRun, runWhere } from "@beacon/db";
+import { planScan, SessionKeeper } from "../services/site-access";
+import { BlockedError, type ScreenshotPaths } from "../types";
+import { runJourney } from "./journeys";
 
 export class ScanWorker {
   private worker: Worker<ScanJobData, ScanJobResult>;
   private scanner: AccessibilityScanner;
+  private sessions: SessionKeeper;
   private workerConnection: Redis;
   private aiQueueConnection: Redis;
   private aiQueue: Queue;
@@ -22,6 +26,7 @@ export class ScanWorker {
 
   constructor() {
     this.scanner = new AccessibilityScanner();
+    this.sessions = new SessionKeeper(this.scanner.browserManager);
 
     // BullMQ Workers use blocking Redis commands; keep Worker and Queue connections isolated.
     this.workerConnection = createRedisConnection(config.redis);
@@ -93,10 +98,40 @@ export class ScanWorker {
     }
   }
 
+  /** Saves captures where this stack keeps them and returns their addresses. */
+  private async storeCaptures(paths: ScreenshotPaths) {
+    const urls: Partial<Record<keyof ScreenshotPaths, string>> = {};
+    const kinds = ["original", "thumbnail", "violations"] as const;
+    if (!this.uploadStorage) {
+      for (const kind of kinds) if (paths[kind]) urls[kind] = `/api/screenshots/${paths[kind].name}`;
+      return urls;
+    }
+    const uploads: BufferScreenshotUpload[] = [];
+    for (const type of kinds) {
+      const asset = paths[type];
+      if (asset?.buffer) uploads.push({ buffer: asset.buffer, fileName: asset.name, type });
+    }
+    if (!uploads.length) return urls;
+    return this.uploadStorage.uploadScreenshotBuffers(uploads).catch((error) => {
+      logger.error("Failed to upload screenshots", error);
+      return urls;
+    });
+  }
+
   private async processJob(
     job: Job<ScanJobData, ScanJobResult>,
   ): Promise<ScanJobResult> {
     const startTime = Date.now();
+    if (job.name === "check-profile" || job.name === "run-journey") {
+      const id = job.data.jobDbId;
+      if (job.name === "check-profile") await this.sessions.check(id);
+      else
+        await runJourney(id, this.scanner, this.sessions, (paths) => this.storeCaptures(paths), Boolean(this.uploadStorage));
+      return {
+        success: true,
+        metadata: { processingTime: Date.now() - startTime, timestamp: new Date().toISOString(), workerVersion: "1.2.0" },
+      };
+    }
     const { url, options = {}, jobDbId, revision = 0, statusId } = job.data;
     const where = runWhere(jobDbId, revision);
     const checkpoint = () => checkRun(jobDbId, revision);
@@ -139,50 +174,34 @@ export class ScanWorker {
         message: `Scanning ${url}...`,
       });
 
-      const result = await this.scanner.runScan(
-        url,
-        job.id as string,
-        {
-          ...options,
-          inMemoryScreenshots: Boolean(this.uploadStorage),
-        },
-        checkpoint,
-      );
+      const scan = async () => {
+        const plan = await planScan(jobDbId, this.sessions);
+        const result = await this.scanner.runScan(
+          plan.url,
+          job.id as string,
+          { ...options, ...plan.options, inMemoryScreenshots: Boolean(this.uploadStorage) },
+          checkpoint,
+        );
+        return { plan, result };
+      };
+      const { result } = await scan().catch(async (error) => {
+        // The site may have ended a saved session early. Sign in again once.
+        const profileId = error instanceof BlockedError && error.status === "BLOCKED" && (await this.resetSession(jobDbId));
+        if (!profileId) throw error;
+        return scan();
+      });
 
-      if (result.screenshotPaths && !this.uploadStorage) {
-        const { original, thumbnail, violations } = result.screenshotPaths;
-        if (original) screenshotUrl = `/api/screenshots/${original.name}`;
-        if (thumbnail) thumbnailUrl = `/api/screenshots/${thumbnail.name}`;
-        if (violations) {
-          violationsScreenshotUrl = `/api/screenshots/${violations.name}`;
-        }
-      } else if (result.screenshotPaths && this.uploadStorage) {
+      if (result.screenshotPaths) {
         await this.updateProgress(job, {
           step: "PROCESSING_SCREENSHOTS",
           progress: 40,
-          message: "Uploading screenshots...",
+          message: "Saving screenshots...",
         });
-
-        const screenshots: BufferScreenshotUpload[] = [];
-        for (const type of ["original", "thumbnail", "violations"] as const) {
-          const asset = result.screenshotPaths[type];
-          if (asset?.buffer) {
-            screenshots.push({ buffer: asset.buffer, fileName: asset.name, type });
-          }
-        }
-
-        if (screenshots.length > 0) {
-          await checkpoint();
-          const uploadedUrls = await this.uploadStorage
-            .uploadScreenshotBuffers(screenshots)
-            .catch((error) => {
-              logger.error(`Failed to upload screenshots for job ${job.id}:`, error);
-              return null;
-            });
-          thumbnailUrl = uploadedUrls?.thumbnail;
-          screenshotUrl = uploadedUrls?.original;
-          violationsScreenshotUrl = uploadedUrls?.violations;
-        }
+        await checkpoint();
+        const urls = await this.storeCaptures(result.screenshotPaths);
+        thumbnailUrl = urls.thumbnail;
+        screenshotUrl = urls.original;
+        violationsScreenshotUrl = urls.violations;
       }
 
       const tagsByRule: Record<string, string[]> = {};
@@ -203,6 +222,18 @@ export class ScanWorker {
         inapplicable: result.inapplicable,
         tagsByRule,
         testEnvironment: result.testEnvironment,
+        statesTested: result.statesTested,
+        // The engine couldn't decide these. They need a person, not a verdict.
+        review: result.possibleViolations.slice(0, 40).map((rule) => ({
+          id: rule.id,
+          impact: rule.impact,
+          help: rule.help,
+          description: rule.description,
+          helpUrl: rule.helpUrl,
+          tags: rule.tags,
+          count: rule.nodes.length,
+          nodes: rule.nodes.slice(0, 5).map(({ html, target, box }) => ({ html: html.slice(0, 600), target, box })),
+        })),
       };
 
       // Claim the run and write the capture and findings in one transaction.
@@ -213,6 +244,8 @@ export class ScanWorker {
           where: { ...where, status: "SCANNING" },
           data: {
             result: compactResult as any,
+            engineVersion: result.engineVersion,
+            error: null,
             screenshotUrl,
             thumbnailUrl,
             violationsScreenshotUrl,
@@ -255,6 +288,7 @@ export class ScanWorker {
               help: violation.help,
               helpUrl: violation.helpUrl,
               nodes: violation.nodes as any,
+              tags: violation.tags ?? [],
               priorityScore: 0,
               priority: "LOW",
             })),
@@ -302,25 +336,23 @@ export class ScanWorker {
       if (!(await prisma.scanJob.findUnique({ where, select: { id: true } })))
         return done(false);
       const maxAttempts = job.opts.attempts ?? 1;
-      const isFinalAttempt = job.attemptsMade + 1 >= maxAttempts;
+      const blocked = error instanceof BlockedError;
+      const isFinalAttempt = blocked || job.attemptsMade + 1 >= maxAttempts;
 
       if (isFinalAttempt) {
         await prisma.scanJob
           .updateMany({
             where,
             data: {
-              status: "FAILED",
-              error:
-                error instanceof Error
-                  ? error.message.slice(0, 500)
-                  : "Job processing failed",
+              status: blocked ? error.status : "FAILED",
+              error: failureMessage(error),
             },
           })
           .catch((err) => logger.error("Could not save job failure", err));
         await this.updateProgress(job, {
           step: "FAILED",
           progress: 0,
-          message: "Scan failed. Check the URL and the scanner logs.",
+          message: failureMessage(error),
         });
       } else {
         logger.warn(
@@ -328,6 +360,7 @@ export class ScanWorker {
         );
       }
 
+      if (blocked) throw new UnrecoverableError(error.message);
       throw error;
     } finally {
       if (!stored) {
@@ -343,6 +376,19 @@ export class ScanWorker {
     }
   }
 
+  /** Only a session that came from signing in can be renewed. */
+  private async resetSession(scanId: string) {
+    const scan = await prisma.scanJob.findUnique({ where: { id: scanId }, select: { profileId: true } });
+    if (!scan?.profileId) return null;
+    const profile = await prisma.authProfile.findUnique({
+      where: { id: scan.profileId, status: "VERIFIED", method: { in: ["FORM", "STEPS"] }, session: { not: null } },
+      select: { id: true },
+    });
+    if (!profile) return null;
+    await this.sessions.forget(profile.id);
+    return profile.id;
+  }
+
   async close(): Promise<void> {
     logger.info("Closing scan worker...");
     await this.worker.close();
@@ -355,6 +401,18 @@ export class ScanWorker {
   getWorker(): Worker<ScanJobData, ScanJobResult> {
     return this.worker;
   }
+}
+
+/** What went wrong, without the browser's call log. */
+function failureMessage(error: unknown) {
+  const text = error instanceof Error ? error.message : "";
+  if (/ERR_NAME_NOT_RESOLVED/.test(text)) return "This address doesn’t exist.";
+  if (/ERR_CONNECTION|ERR_ADDRESS_UNREACHABLE|ERR_EMPTY_RESPONSE|ERR_TUNNEL|ERR_PROXY/.test(text)) return "The site refused the connection.";
+  if (/ERR_CERT|ERR_SSL/.test(text)) return "The site’s security certificate isn’t valid.";
+  if (/ERR_BLOCKED_BY_CLIENT/.test(text)) return "The page went to a site that isn’t approved for this environment.";
+  if (/ERR_TOO_MANY_REDIRECTS/.test(text)) return "The page keeps redirecting.";
+  if (/Timeout .*exceeded/.test(text)) return "The page took too long to load.";
+  return text.split("\n")[0]!.slice(0, 500) || "The scan failed.";
 }
 
 let scanWorkerInstance: ScanWorker | null = null;

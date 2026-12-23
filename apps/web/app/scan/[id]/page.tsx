@@ -10,6 +10,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { providers } from "@/lib/auth";
 import { providerErrorMessage } from "@/lib/provider-error";
 import { turnstileKey } from "@/lib/turnstile";
+import "../../(home)/kit.css";
 import "../../(home)/workspace.css";
 import styles from "./scan.module.css";
 

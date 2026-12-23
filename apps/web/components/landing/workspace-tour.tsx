@@ -193,7 +193,7 @@ export function WorkspaceTour() {
   return (
     <section id="how" className={styles.section} aria-labelledby="how-title">
       <TourStage
-        name="Your project"
+        name="Your website"
         url="northwind.app"
         side="start"
         status={status()}

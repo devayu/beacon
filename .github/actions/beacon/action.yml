@@ -1,0 +1,24 @@
+name: Beacon accessibility scan
+description: Scans a website and fails when a change adds accessibility problems.
+inputs:
+  beacon-url: { description: Address of your Beacon, required: true }
+  api-key: { description: API key from Integrations, required: true }
+  website: { description: Website in Beacon, required: false }
+  base-url: { description: Preview deployment to scan, required: false }
+  environment: { description: Environment to scan in, required: false }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BEACON_URL: ${{ inputs.beacon-url }}
+        BEACON_API_KEY: ${{ inputs.api-key }}
+        WEBSITE: ${{ inputs.website }}
+        BASE_URL: ${{ inputs.base-url }}
+        ENVIRONMENT: ${{ inputs.environment }}
+      run: |
+        curl -fsSL "${BEACON_URL%/}/beacon.mjs" -o "$RUNNER_TEMP/beacon.mjs"
+        node "$RUNNER_TEMP/beacon.mjs" scan \
+          ${WEBSITE:+--website "$WEBSITE"} \
+          ${BASE_URL:+--base-url "$BASE_URL"} \
+          ${ENVIRONMENT:+--environment "$ENVIRONMENT"}

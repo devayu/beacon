@@ -48,8 +48,12 @@ export function useScanStatus(interrupted = false, quiet = false) {
           setId(null);
           return;
         }
-        if (next.step === "FAILED")
-          return fail("Scan failed. Check the URL and try again.", quiet);
+        if (next.step === "FAILED" || next.step === "BLOCKED")
+          return fail(next.message, quiet);
+        if (next.step === "CANCELLED") {
+          setId(null);
+          return;
+        }
         if (next.step === "COMPLETED") {
           setId(null);
           if (!quiet) toast.success("Scan complete");

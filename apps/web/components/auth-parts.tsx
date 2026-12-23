@@ -28,7 +28,7 @@ export function AuthHeading({
         <DialogTitle>Save this report</DialogTitle>
         <DialogDescription>
           {title === "Sign in"
-            ? "Sign in to add it to your projects."
+            ? "Sign in to add it to your websites."
             : "Create an account to keep it, rescan the page and check your fixes."}
         </DialogDescription>
       </div>
@@ -71,7 +71,7 @@ export function ProviderButtons({
         provider,
         callbackURL: next,
         // Problems return to the form the person started from.
-        errorCallbackURL: next === "/routes" ? "/sign-in" : next,
+        errorCallbackURL: next.startsWith("/scan/") ? next : "/sign-in",
       })
       .catch(() => ({ error: true }));
     if (!error) return;
@@ -107,9 +107,11 @@ export function ProviderButtons({
 
 export function AuthSwitch({
   to,
+  after,
   onSwitch,
 }: {
   to: "sign-in" | "sign-up";
+  after?: string;
   onSwitch?: () => void;
 }) {
   const label = to === "sign-in" ? "Sign in" : "Sign up";
@@ -135,7 +137,7 @@ export function AuthSwitch({
           {label}
         </button>
       ) : (
-        <Link href={"/" + to} className={className}>
+        <Link href={"/" + to + (after && after !== "/overview" ? "?next=" + encodeURIComponent(after) : "")} className={className}>
           {label}
         </Link>
       )}

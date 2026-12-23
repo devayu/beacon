@@ -16,7 +16,7 @@ hush run -- pnpm dev
 
 Setup starts the containers, waits for health checks, applies the Prisma schema to the local database, and installs Chromium. Re-run setup after stopping the containers or changing the schema. With the containers running, only the last command is needed. Restart the workers after changing their TypeScript source.
 
-Open [Beacon](http://localhost:3001/sign-up), create an account and choose **Add page**. Enter a page or an XML sitemap URL you control and choose **Find pages**. For a local example with deliberate accessibility problems, try `http://localhost:3001/demo`. Select the paths you want, then choose **Add & scan** or **Add only**. Findings appear as numbered pins on each page’s capture.
+Open [Beacon](http://localhost:3001/sign-up), create an account and choose **Add website**. Enter a site, a page or an XML sitemap URL you control and choose **Find pages**. For a local example with deliberate accessibility problems, try `http://localhost:3001/demo`. Select the paths you want, then choose **Add & scan** or **Add only**. Findings appear as numbered pins on each page’s capture.
 
 ### Free scan without an account
 
@@ -24,19 +24,42 @@ A visitor can scan one public page from the landing page. Beacon creates a tempo
 
 Limits per 24 hours: 5 scans and 20 attempts per network, 10 scans per site, and 200 in total. Set `GUEST_SCAN_LIMIT` to change the total, or to `0` to turn free scans off. Network addresses are stored only as keyed hashes. Account scans are always queued ahead of free ones. The guest session cannot open the workspace or any of its actions.
 
-### Projects and monitoring
+### Workspaces and websites
 
-Each account has its own project per host, including non-default ports. Local setup links existing pages to projects without changing their URLs, reports or scan preferences. Choose **Add pages** beside a project or in **Page settings** to look up more paths on that site. Use **Enter path** for a page missing from the sitemap. Already registered pages are shown as unavailable. Each selected page retains its source sitemap, and the project remembers the root sitemaps for future lookups.
+Every account starts with its own workspace. A workspace holds websites, and a website holds pages, one website per host including non-default ports. The navigation lists websites with their pages as a tree. Each website has nine sections: Overview, Routes, Environments, Issues, Scans, Journeys, Assessments, Monitoring and Settings.
 
-Beacon checks saved sitemaps, declarations in `robots.txt` and common sitemap paths. It reads same-origin XML, nested indexes and gzip files. A lookup is bounded to 10 seconds of discovery after the initial URL check, 32 documents, 8 MiB per sitemap and 10,000 unique pages. For a partial list, enter a smaller sitemap URL. Selections expire after 30 minutes. Add up to 100 pages per batch. If there is no sitemap, you can still add the entered page.
+| Area | What it does |
+| --- | --- |
+| Routes | Pages from the sitemap, a crawl, a typed path or a pasted list. Group them, mark some as high priority, pause, archive or scan several at once. |
+| Environments | Staging and other addresses with their own headers and variables, and test profiles that sign in before a scan. Secrets are encrypted with `BEACON_VAULT_KEY`. |
+| Issues | One entry per rule, page and screen size that lives across scans. Assign it, set a due date, comment, accept the risk with a reason, or send it to a tracker. Beacon resolves it when a later scan no longer finds it, and reopens it if it comes back. |
+| Journeys | A list of allowed steps through several pages, with a scan at the states you choose. Paste a Chrome Recorder or Playwright recording to start from one. Recordings are read, never run. Watch a run as it happens and replay it: every step keeps a picture, for the newest 10 runs. What a step types is covered. |
+| Assessments | Manual keyboard, screen reader and WCAG checks with notes, evidence and a sign-off. |
+| Monitoring | Schedules, the quality gate and alerts. |
+| Reports | Executive, technical, WCAG, regression and comparison reports. Share one with a link that expires, or email it on a schedule. |
 
-**Monitor selected pages** enables recurring scans. Times are UTC. Change or stop a page’s daily, weekly or monthly schedule in **Page settings**. Existing pages stay manual until enabled. Leave the scanner worker, database and Redis running. After downtime, the worker picks up pending imports and runs an overdue schedule once. It monitors only the selected URLs. New sitemap entries need to be selected explicitly.
+The roles are owner, admin, developer, auditor and viewer. A member can be limited to chosen websites. Invitations work for seven days and only for the invited address.
 
-Open the project menu beside **Add pages** and choose **Pause monitoring** to stop future scheduled runs for that site. Manual scans still work and current runs continue. **Resume monitoring** keeps each page’s settings and skips missed runs.
+Beacon checks saved sitemaps, declarations in `robots.txt` and common sitemap paths. It reads same-origin XML, nested indexes and gzip files, and follows links when there is no sitemap. A lookup is bounded to 10 seconds of discovery after the initial URL check, 32 documents, 8 MiB per sitemap and 10,000 unique pages. For a partial list, enter a smaller sitemap URL. Selections expire after 30 minutes. Add up to 100 pages per batch.
+
+**Monitor selected pages** enables recurring scans. Times are UTC. Leave the scanner worker, database and Redis running. After downtime, the worker picks up pending imports and runs an overdue schedule once. It monitors only the selected URLs, so new sitemap entries need to be selected explicitly. **Pause** in a website's Monitoring section stops future scheduled runs. Manual scans still work, and resuming skips missed runs.
 
 Use **Pause scan** on a page card or report to pause a single run. The current browser operation or AI request may finish before the worker stops. **Resume scan** continues the same history entry, reusing a saved capture or starting the capture again if it was interrupted. Scheduled runs for that page are skipped while its scan is paused.
 
-Use the project menu to **Delete project**, or the page menu or **Page settings** to **Delete page**. Type `Yes I want to delete this project` or `Yes I want to delete this page` exactly as shown, then confirm. Beacon permanently removes the affected schedules, scans and findings. Deleting the last page also removes its project. The scanner worker removes stored screenshots in the background.
+To delete a website or page, type `Yes I want to delete this website` or `Yes I want to delete this page` exactly as shown. Beacon permanently removes its schedules, scans, issues and findings, and the scanner worker removes stored screenshots in the background. Archive it instead to keep the history.
+
+### CI and the API
+
+Create a key in **Integrations**. It can read and start scans, or only read, for every website or one. The command line is a single file served by Beacon with no dependencies.
+
+```sh
+curl -fsSL "$BEACON_URL/beacon.mjs" -o beacon.mjs
+BEACON_API_KEY=… node beacon.mjs scan --website example.com
+```
+
+It exits with 0 when the quality gate passes, 1 when it fails and 2 when the scan couldn't finish. `--base-url` scans a preview deployment. Its address must be approved in the website's environments. A preview is compared with the live page and never changes the live page's report or issues. `node beacon.mjs --help` lists the other options. The composite action in `.github/actions/beacon` runs the same command in GitHub Actions.
+
+The API lives under `/api/v1` with the key as a bearer token: `GET /websites`, `GET` and `POST /scans`, `GET /scans/<id>`, `GET /runs/<id>` and `GET /issues`.
 
 Use this setup on a trusted development machine. The scanner can reach services accessible from its host. Keep the development app private.
 
@@ -62,6 +85,15 @@ Optional web keys. A sign-in button or the bot check appears once both of its ke
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile check on the free scan |
 | `GUEST_SCAN_LIMIT` | Total free scans per 24 hours. Defaults to 200. |
 
+These keys turn on the rest of the workspace. Everything else works without them.
+
+| Optional keys | Purpose |
+| --- | --- |
+| `BEACON_VAULT_KEY` | Encrypts test accounts, headers and integration tokens. At least 32 characters. Development derives one from the database address. Production needs its own, and refuses to store secrets without it. Losing or changing it makes stored secrets unreadable. |
+| `RESEND_API_KEY`, `BEACON_EMAIL_FROM` | Email for invitations, alerts and scheduled reports, sent through Resend. Without them, copy the invitation link yourself. |
+| `BEACON_URL` | Address used in links the workers send. Defaults to `BETTER_AUTH_URL`. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_TEAM` | Paid plans. Plan limits apply only when these are set. Send the `customer.subscription` events to `<BETTER_AUTH_URL>/api/stripe/webhook`. |
+
 Changing the database URL password in Hush does not change the password inside an existing PostgreSQL volume.
 
 Without provider keys, the scoring worker estimates priority using axe findings and the scanner stores full-resolution lossless WebP or PNG captures and 480 × 300 WebP previews in `apps/scanner-engine/accessibility-reports/screenshots`. The web app serves them through an authenticated route on the same filesystem. Adding `GEMINI_API_KEY` or `OPENAI_API_KEY` enables external analysis of violations, with Gemini taking precedence. Adding `UPLOADTHING_TOKEN` enables external screenshot uploads with public URLs.
@@ -76,13 +108,17 @@ Use the Hush project `beacon` and environment `prod` as the production source of
 
 | Target | Hush keys |
 | --- | --- |
-| Vercel production | `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and the optional web keys above |
-| Railway scanner | `DATABASE_URL`, `UPSTASH_REDIS_URL`, `REDIS_SCAN_QUEUE_ID`, `REDIS_AI_QUEUE_ID`, `UPLOADTHING_TOKEN` |
+| Vercel production | `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and the optional web and workspace keys above |
+| Railway scanner | `DATABASE_URL`, `UPSTASH_REDIS_URL`, `REDIS_SCAN_QUEUE_ID`, `REDIS_AI_QUEUE_ID`, `UPLOADTHING_TOKEN`, `BEACON_URL`, `BEACON_VAULT_KEY` (the same value as Vercel), `RESEND_API_KEY`, `BEACON_EMAIL_FROM` |
 | Railway scoring | `DATABASE_URL`, `UPSTASH_REDIS_URL`, `REDIS_AI_QUEUE_ID`, `GEMINI_API_KEY` |
 
-Copy the Vercel keys with `hush push vercel -e prod`, using a Vercel token and a read-only Hush token for `beacon/prod`. It sends only the keys listed under `push.vercel` in `.hush.json`. Add new web keys to that list. Try `--dry-run` first, then redeploy. Railway keys are still set by hand.
+Copy the Vercel keys with `hush push vercel -e prod`, using a Vercel token and a read-only Hush token for `beacon/prod`. It sends only the keys listed under `push.vercel` in `.hush.json`. The push stops if a listed key is missing in Hush, so set `BEACON_VAULT_KEY` in `beacon/prod` before the next one, and add the other optional keys to the list once they have values. Try `--dry-run` first, then redeploy. Railway keys are still set by hand.
 
-For schema changes, review the production diff before deployment. Run `hush run -p beacon -e prod -- pnpm --filter @beacon/db db:push` for additive changes. This also links existing pages to their projects. Use the local setup command only for development.
+For schema changes, review the production diff before deployment. Run `hush run -p beacon -e prod -- pnpm --filter @beacon/db db:push` to apply it. It also gives each existing account a workspace and moves its websites in.
+
+The change that introduces workspaces is not purely additive. It drops the foreign key `route_projectId_userId_fkey` and the unique indexes `project_id_userId_key` and `project_userId_host_key`. No rows are removed. Back up the database and stop both workers first, then deploy the web app and workers together.
+
+ Use the local setup command only for development.
 
 ## Checks
 
@@ -91,9 +127,12 @@ Run lint, type checks and the production build from the repository root.
 ```sh
 pnpm lint
 pnpm check-types
+pnpm --filter @beacon/core test
 hush run -- pnpm build
 ```
 
-With the local stack running and optional providers unset, run `hush run -- pnpm smoke` in a second terminal. This creates a temporary account, tests sign-up, sign-out and sign-in, scans local fixtures, checks pins, deep links and J/K navigation in the Lens report, verifies screenshot access, imports a compressed sitemap through an index, verifies scheduled scans, monitoring opt-out, pause and resume, account isolation and deletion, and removes test records and screenshots. Set `SMOKE_SHOTS=<dir>` to also scan `/demo` and save desktop and mobile screenshots.
+With the local stack running and optional providers unset, run `hush run -- pnpm smoke` in a second terminal. Two browser tests run at the same time. One covers accounts, sitemap import, the Lens report, monitoring, pausing, deletion and isolation between accounts. The other covers the navigation, issue triage, journeys, assessments, reports and sharing, invitations and roles, and API keys. Both create temporary accounts and remove their records and screenshots. Set `SMOKE_SHOTS=<dir>` to also scan `/demo` and save desktop and mobile screenshots.
+
+`hush run -- pnpm --filter scanner-engine test:platform` checks the workers against local fixtures: screen sizes, sign-in profiles, the issue lifecycle, trackers, CI results, previews, alerts, journeys and signed webhooks.
 
 Stop the app with Ctrl+C. To stop the containers while keeping database data, run `docker stop beacon-postgres-1 beacon-redis-1`.

@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { setScanPaused } from "@/app/actions/route/manage";
-import { RefreshCw, Pause, Play } from "lucide-react";
+import { cancelScan, setScanPaused } from "@/app/actions/route/manage";
+import { RefreshCw, Pause, Play, X } from "lucide-react";
 import { toast } from "sonner";
+import { useCan } from "@/components/kit/form";
 import { Button, type ButtonVariants } from "@/components/ui/button";
 import { useScanStatus } from "@/hooks/useScanStatus";
 import { scheduleScan } from "@/app/actions/scan/schedule-scan";
@@ -18,15 +19,23 @@ type ScanState = {
 export function useRouteScan(
   routeId: string,
   { activeScanId, scanPaused, scanRevision }: ScanState,
-  // A visitor's report has no workspace around it to refresh, so it follows
-  // the running scan itself and stays on its own address.
-  visitorPath?: string,
+  {
+    follow = false,
+    visitorPath,
+  }: {
+    /** Shows live progress of a scan that was started somewhere else. */
+    follow?: boolean;
+    /** A visitor's report stays on its own address. */
+    visitorPath?: string;
+  } = {},
 ) {
   const [manualId, setManualId] = useState<string>();
   const [changing, startTransition] = useTransition();
+  // The page shows how a followed scan ended, so only a scan started here
+  // also gets a toast.
   const { status, startPolling, isPolling, error } = useScanStatus(
     scanPaused || (activeScanId === manualId && scanRevision > 0),
-    !!visitorPath,
+    !manualId,
   );
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
@@ -44,24 +53,41 @@ export function useRouteScan(
       }
     });
   }
-  const follow = visitorPath ? activeScanId : undefined;
+  function cancel() {
+    if (!id || changing) return;
+    startTransition(async () => {
+      const result = await cancelScan(id).catch(() => ({
+        error: "Couldn’t cancel the scan. Try again.",
+      }));
+      if (result.error) toast.error(result.error);
+      else toast.success("Scan cancelled");
+      router.refresh();
+    });
+  }
+  const followed =
+    follow && !scanPaused && activeScanId !== manualId ? activeScanId : undefined;
   useEffect(() => {
-    if (follow) startPolling(follow);
+    if (followed) startPolling(followed);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only sets state
-  }, [follow]);
+  }, [followed]);
   useEffect(() => {
     if (isPolling || !status) return;
-    if (status.step === "COMPLETED" && window.location.search)
+    // Someone reading an older run keeps it when another scan finishes.
+    if (status.step === "COMPLETED" && (manualId || visitorPath) && window.location.search)
       router.replace(visitorPath ?? "/routes/" + routeId);
-    else if (["COMPLETED", "FAILED", "PAUSED"].includes(status.step))
+    else if (["COMPLETED", "FAILED", "BLOCKED", "CANCELLED", "PAUSED"].includes(status.step))
       router.refresh();
-  }, [status, isPolling, router, routeId, visitorPath]);
-  async function scan() {
+  }, [status, isPolling, router, routeId, visitorPath, manualId]);
+  async function start(verify: boolean) {
     if (busy || scanPaused) return;
     setSubmitting(true);
     try {
-      const result = await scheduleScan(routeId);
-      if (isActionError(result)) throw new Error(result.error);
+      const result = await scheduleScan(routeId, verify);
+      if (isActionError(result)) {
+        toast.error(result.error);
+        router.refresh();
+        return;
+      }
       setManualId(result.jobDbId);
       startPolling(result.statusId);
       router.refresh();
@@ -82,7 +108,10 @@ export function useRouteScan(
     canToggle: !!id,
     changing,
     toggle,
-    scan,
+    scan: () => start(false),
+    /** Marked in the history as checking a fix. */
+    verify: () => start(true),
+    cancel,
     error,
     progress: submitting ? 0 : (status?.progress ?? 0),
     message: scanPaused
@@ -105,8 +134,11 @@ export function ScanControl({
   label?: string;
   variant?: ButtonVariants["variant"];
 }) {
+  const allowed = useCan("scan");
+  if (!allowed) return null;
   if (scan.canToggle)
     return (
+      <span className="flex items-center gap-1">
       <Button
         variant={variant}
         className="min-w-[112px]"
@@ -117,6 +149,17 @@ export function ScanControl({
         {scan.paused ? <Play /> : <Pause />}
         {scan.paused ? "Resume scan" : "Pause scan"}
       </Button>
+      <button
+        type="button"
+        className="icon-action"
+        aria-label="Cancel scan"
+        title="Cancel scan"
+        disabled={scan.changing}
+        onClick={scan.cancel}
+      >
+        <X />
+      </button>
+      </span>
     );
   return (
     <Button

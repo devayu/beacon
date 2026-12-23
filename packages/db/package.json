@@ -27,7 +27,8 @@
   "dependencies": {
     "@beacon/logger": "workspace:*",
     "@prisma/client": "^6.0.0",
-    "cron-parser": "5.10.7"
+    "cron-parser": "5.10.7",
+    "@beacon/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

@@ -80,8 +80,8 @@ try {
   await page.locator('[name="password"]').fill(password);
   await page.locator('[name="confirmPassword"]').fill(password);
   await page.locator('button[type="submit"]').click();
-  await page.waitForURL("**/routes");
-  await shot("pages-empty");
+  await page.waitForURL("**/overview");
+  await shot("overview-empty");
   console.log("Sign-up passed");
 
   await page.getByRole("button", { name: /Beacon Test/ }).click();
@@ -107,7 +107,7 @@ try {
   await page.locator('[name="email"]').fill(email);
   await page.locator('[name="password"]').fill(password);
   await page.locator('button[type="submit"]').click();
-  await page.waitForURL("**/routes");
+  await page.waitForURL("**/overview");
   console.log("Sign-out and sign-in passed");
 
   const port = fixture.address().port;
@@ -115,8 +115,8 @@ try {
   if (shots) targets.push(`${origin}/demo`);
   await page.waitForLoadState("networkidle");
   for (const target of targets) {
-    if (new URL(page.url()).pathname !== "/routes") await page.goto("/routes");
-    await page.getByRole("button", { name: "Add page", exact: true }).first().click();
+    await page.goto("/websites");
+    await page.locator("main").getByRole("button", { name: "Add website", exact: true }).first().click();
     const dialog = page.getByRole("dialog");
     if (target.endsWith("/issues")) {
       await page.waitForTimeout(300);
@@ -124,13 +124,17 @@ try {
       await dialog.getByLabel("URL").fill(`127.0.0.1:${port}/missing`);
       await dialog.locator('button[type="submit"]').click();
       await dialog.getByText(/Page not found/).waitFor();
-      assert.equal(await page.locator(".page-card").count(), 0);
+      assert.equal(await db.prisma.route.count({ where: { user: { email } } }), 0);
       await shot("missing-page");
     }
     await dialog.getByLabel("URL").fill(target.replace("http://", ""));
     await dialog.locator('button[type="submit"]').click();
     await dialog.getByRole("button", {name:"Add only"}).click();
     await dialog.waitFor({ state: "hidden" });
+    // The new website opens on its overview.
+    await page.waitForURL(/\/websites\/[a-z0-9-]+$/);
+    await page.getByRole("link", { name: /^Routes/ }).first().click();
+    await page.waitForURL("**/routes");
     const card = page.locator(".page-card", { hasText: target });
     const pageName = await card.locator(".page-card-body b").innerText();
     await page.evaluate(() => {
@@ -147,15 +151,17 @@ try {
     await page.waitForFunction(() =>
       window.reportMotion.some((name) => name.startsWith("::view-transition-group(page-"))
     );
-    assert(await page.locator(".ws-panel").isHidden());
-    await page.getByRole("button", { name: "Show project pages" }).click();
-    await page.locator(".ws-panel").waitFor();
-    assert.equal(await page.locator(".ws-panel .ws-group").count(), 1);
-    assert.equal(await page.locator(".ws-group-head bdi").innerText(), new URL(target).host);
-    await page.getByRole("button", { name: "Hide project pages" }).click();
+    const tree = page.locator(".ws-tree");
+    assert(await tree.isHidden(), "a report starts with the navigation as icons");
+    await page.getByRole("button", { name: "Expand navigation" }).click();
+    await tree.waitFor();
+    assert.equal(await tree.locator(".ws-group-head bdi").filter({ hasText: new URL(target).host }).count(), 1);
+    assert.equal(await tree.locator("a[aria-current]").getAttribute("href"), new URL(page.url()).pathname);
+    await page.getByRole("button", { name: "Collapse navigation" }).click();
+    await tree.waitFor({ state: "hidden" });
     if (target.endsWith("/clean")) {
-      await page.getByRole("button", {name:"Switch page"}).click();
-      const switcher = page.getByRole("dialog", {name:"Switch project page"});
+      await page.getByRole("button", {name:/^Switch page/}).click();
+      const switcher = page.getByRole("dialog", {name:"Switch page"});
       await switcher.locator(".project-paths a[aria-current]").waitFor();
       assert.equal(await switcher.locator(".project-paths a").count(), 2);
       assert.equal(await switcher.locator(".ws-group-head bdi").innerText(), new URL(target).host);
@@ -358,34 +364,28 @@ try {
     }
     console.log(`Scan passed for ${new URL(target).pathname}`);
   }
+  const site = new URL(targets[0]).origin;
+  const owner = await db.prisma.user.findUniqueOrThrow({where:{email}});
+  const findProject = () => db.prisma.project.findFirstOrThrow({
+    where: {host:new URL(site).host, organization:{members:{some:{userId:owner.id}}}},
+    include: {routes: true},
+  });
+  const routesUrl = `/websites/${(await findProject()).id}/routes`;
   if (shots) {
-    await page.goto("/routes");
-    await page.waitForTimeout(800);
-    await shot("pages");
-    assert.equal(await page.locator(".project-heading").count(), 2);
-    assert.equal(await page.locator(".totals a").count(), 4);
-    const timestamps = await page.locator(".page-card-status time").evaluateAll((times) =>
-      times.map((time) => {
-        const style = getComputedStyle(time);
-        const status = time.previousElementSibling.getBoundingClientRect();
-        return style.fontWeight === "400" && !style.fontFamily.includes("Mono") &&
-          time.getBoundingClientRect().top >= status.bottom;
-      })
-    );
-    assert.deepEqual(timestamps, [true, true, true]);
-    await page.goto("/issues");
-    await shot("issues");
-    await page.goto("/history");
-    await shot("history");
-    await page.goto("/routes");
-    await page.locator(".page-card", { hasText: "/demo" }).getByRole("link").click();
+    for (const [name, path] of [["overview", "/overview"], ["websites", "/websites"], ["pages", routesUrl], ["issues", "/issues"], ["history", "/history"]]) {
+      await page.goto(path);
+      await page.waitForTimeout(800);
+      await shot(name);
+    }
+    const demo = await db.prisma.route.findFirstOrThrow({where:{userId:owner.id,url:{endsWith:"/demo"}}});
+    await page.goto("/routes/" + demo.id);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(800);
     await shot("route-mobile");
     await page.getByRole("button", { name: "Hide findings" }).click();
     await page.locator(".lens-drawer").waitFor({ state: "hidden" });
     await page.getByRole("button", { name: "Show findings" }).click();
-    await page.getByRole("button", { name: /Switch to Light mode/i }).click();
+    await page.locator(".ws-mobilebar").getByRole("button", { name: /Switch to Light mode/i }).click();
     await page.locator("html.light").waitFor({ state: "attached" });
     await page.waitForTimeout(450);
     await shot("route-mobile-light");
@@ -403,33 +403,37 @@ try {
   }
   await page.setViewportSize({width: 1440, height: 900});
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/routes");
+  await page.goto(routesUrl);
   publishSitemap = true;
-  const site = new URL(targets[0]).origin;
   const pickerDialog = page.getByRole("dialog");
-  const sidebarGroup = page.locator(".ws-panel .ws-group").filter({hasText:new URL(site).host});
+  const sidebarGroup = page.locator(".ws-tree .ws-group").filter({hasText:new URL(site).host});
   await sidebarGroup.locator(".project-paths a").nth(1).waitFor();
   const groupToggle = sidebarGroup.getByRole("button");
   await groupToggle.click();
   await sidebarGroup.locator(".ws-group-rows").waitFor({state:"hidden"});
   await groupToggle.press("Enter");
   await sidebarGroup.locator(".project-paths a").first().waitFor();
-  const recent = page.getByRole("button", {name:"Recent scans",exact:true});
-  const recentList = page.locator("#recent-scan-list");
-  assert.equal(await recent.getAttribute("aria-expanded"), "false");
-  await recentList.waitFor({state:"hidden"});
-  assert.equal(await recent.getAttribute("aria-expanded"), "false");
-  assert.equal(await recentList.getByRole("link").count(),0);
-  await shot("recent-closed");
-  await recent.press("Enter");
-  await recentList.getByRole("link").first().waitFor();
-  assert.equal(await recent.getAttribute("aria-expanded"), "true");
-  await page.waitForTimeout(400);
-  await shot("recent-open");
-  await recent.click();
-  await recentList.waitFor({state:"hidden"});
-  const projectSection = page.getByRole("region", {name:new URL(site).host, exact:true});
-  await projectSection.getByRole("button", {name:"Add pages", exact:true}).click();
+  // The theme and shortcuts live in the account menu.
+  const account = page.getByRole("button", {name:/^Account for/});
+  await account.click();
+  await page.getByRole("menuitem", {name:"Light mode"}).click();
+  await page.locator("html.light").waitFor({state:"attached"});
+  await account.click();
+  await page.getByRole("menuitem", {name:"Dark mode"}).click();
+  await page.locator("html.dark").waitFor({state:"attached"});
+  await account.click();
+  await page.getByRole("menuitem", {name:"Keyboard shortcuts"}).click();
+  await page.getByRole("dialog", {name:"Keyboard shortcuts"}).waitFor();
+  await page.keyboard.press("Escape");
+  await pickerDialog.waitFor({state:"hidden"});
+  await page.getByRole("button", {name:"Search workspace"}).first().click();
+  await pickerDialog.getByRole("searchbox").fill("analyt");
+  await pickerDialog.getByRole("link", {name:/Analytics/}).waitFor();
+  await page.keyboard.press("Escape");
+  await pickerDialog.waitFor({state:"hidden"});
+  console.log("Website tree, account menu and search passed");
+  const addPages = page.locator("main").getByRole("button", {name:"Add pages", exact:true});
+  await addPages.click();
   const checkPath = name => pickerDialog.getByRole("checkbox", { name, exact: true });
   await checkPath("/issues").waitFor();
   assert(await checkPath("/issues").isDisabled());
@@ -456,8 +460,9 @@ try {
     await shot("sitemap-mobile");
     // Switch through the app so native time controls inherit the theme too.
     const themeTab = await context.newPage();
-    await themeTab.goto("/routes");
-    await themeTab.getByRole("button", { name: /Switch to Light mode/i }).first().click();
+    await themeTab.goto("/overview");
+    await themeTab.getByRole("button", { name: /^Account for/ }).click();
+    await themeTab.getByRole("menuitem", { name: "Light mode" }).click();
     await page.locator("html.light").waitFor({state:"attached"});
     await page.waitForTimeout(650);
     assert.equal(await pickerDialog.getByLabel("Time").evaluate(el => getComputedStyle(el).colorScheme), "light");
@@ -468,19 +473,20 @@ try {
   }
   await pickerDialog.getByRole("button", { name: "Add & scan (2)" }).click();
   await pickerDialog.waitFor({state:"hidden"});
+  // Adding pages opens the first one on its canvas, scan under way.
+  await page.waitForURL(/\/routes\/[a-z0-9-]+$/);
+  await page.locator('.lc-empty .reeded[data-material="load"][data-shown="true"]').waitFor({state:"attached"});
+  await page.locator(".lc-shot").waitFor({timeout:60000});
+  console.log("Adding pages opened the first scan on the canvas");
+  await page.goto(routesUrl);
   await sidebarGroup.locator(".path-prefix").filter({hasText:"/products"}).waitFor();
-  assert.equal(await sidebarGroup.locator(".path-elbow").count(),2);
   assert.equal(await sidebarGroup.locator(".project-paths a").count(),4);
   assert.equal(await sidebarGroup.locator(".project-paths small").count(),0);
   const products = page.locator(".page-card").filter({hasText:"/products/"});
   await products.nth(1).waitFor();
   await products.nth(1).locator("time").waitFor({timeout:60000});
   await products.first().locator("time").waitFor({timeout:60000});
-  const owner = await db.prisma.user.findUniqueOrThrow({where:{email}});
-  const project = await db.prisma.project.findUniqueOrThrow({
-    where: {userId_host:{userId:owner.id, host:new URL(site).host}},
-    include: {routes: true},
-  });
+  const project = await findProject();
   assert.deepEqual(project.sitemapUrls, [site + "/directory.xml"]);
   assert.equal(project.routes.length, 4);
   const selected = project.routes.filter(r => r.url.includes("/products/"));
@@ -491,24 +497,30 @@ try {
     assert(route.nextScanAt > new Date());
   }
   const monitored = selected[0];
-  const projectMenu = page.getByRole("button",{name:"Project actions for "+new URL(site).host,exact:true});
-  const projectAction = async name => {
-    await projectMenu.click();
+  const websiteMenu = page.getByRole("button",{name:"Website actions for "+new URL(site).host,exact:true});
+  const websiteAction = async name => {
+    await page.goto("/websites");
+    await websiteMenu.click();
     await page.getByRole("menuitem",{name,exact:true}).click();
   };
-  await projectAction("Pause monitoring");
+  await websiteAction("Pause monitoring");
+  await page.getByText(/^Monitoring paused\. Active/).waitFor();
+  await page.goto(routesUrl);
   await page.getByText("Monitoring paused",{exact:true}).first().waitFor();
   await db.prisma.route.update({where:{id:monitored.id}, data:{nextScanAt:new Date(0)}});
   await page.waitForTimeout(4200);
   assert.equal(await db.prisma.scanJob.count({where:{routeId:monitored.id}}),1);
   assert.equal((await db.prisma.route.findUniqueOrThrow({where:{id:monitored.id}})).nextScanAt.getTime(),0);
-  await projectAction("Resume monitoring");
-  await page.getByText("Monitoring paused",{exact:true}).first().waitFor({state:"hidden"});
+  await websiteAction("Resume monitoring");
+  await page.getByText("Monitoring resumed for scheduled pages").waitFor();
+  await page.goto(routesUrl);
+  await page.locator(".page-card").first().waitFor();
+  assert.equal(await page.getByText("Monitoring paused",{exact:true}).count(),0);
   const resumed = await db.prisma.route.findUniqueOrThrow({where:{id:monitored.id}});
   assert(resumed.nextScanAt > new Date());
   assert.deepEqual(resumed.metadata,monitored.metadata);
   assert.equal(await db.prisma.scanJob.count({where:{routeId:monitored.id}}),1);
-  console.log("Project pause and resume skipped missed scans and preserved schedules");
+  console.log("Website pause and resume skipped missed scans and preserved schedules");
   await db.prisma.route.update({where: {id: monitored.id},data:{nextScanAt:new Date(0)}});
   const deadline = Date.now()+60000;
   while ((await db.prisma.scanJob.count({where:{routeId:monitored.id, status:"COMPLETED"}})) < 2) {
@@ -525,26 +537,22 @@ try {
   await pickerDialog.waitFor({state:"hidden"});
   assert.equal((await db.prisma.route.findUniqueOrThrow({where:{id:monitored.id}})).nextScanAt,null);
   console.log("Sitemap selection, initial scans, monitoring and opt-out passed");
-  await page.getByRole("button", {name:"Page settings"}).click();
-  await pickerDialog.getByLabel("Page name").fill("Unsaved draft");
-  await pickerDialog.getByRole("button", {name:"Add pages", exact:true}).click();
+  await page.goto(routesUrl);
+  await addPages.click();
   const scoped = page.getByRole("dialog", {name:"Choose pages"});
   await scoped.getByRole("button", {name:"Enter path"}).click();
   const manual = page.getByRole("dialog", {name:"Add pages"});
   const pathField = manual.getByLabel("Page or sitemap path");
   await pathField.fill("https://example.org/elsewhere");
-  await manual.getByRole("button", {name:"Find pages"}).click();
+  await manual.locator('button[type="submit"]').click();
   await manual.getByRole("alert").filter({hasText:new URL(site).host}).waitFor();
   await pathField.fill("/manual");
-  await manual.getByRole("button", {name:"Find pages"}).click();
+  await manual.locator('button[type="submit"]').click();
   assert(await scoped.getByRole("checkbox",{name:"/manual",exact:true}).isChecked());
   await scoped.getByRole("button", {name:"Add only"}).click();
   await scoped.waitFor({state:"hidden"});
-  const settings = page.getByRole("dialog", {name:"Page settings"});
-  assert.equal(await settings.getByLabel("Page name").inputValue(), "Unsaved draft");
-  await settings.getByRole("button",{name:"Cancel"}).click();
   assert.equal(await db.prisma.route.count({where:{projectId:project.id,url:site+"/manual"}}),1);
-  console.log("Project header and Page settings additions passed");
+  console.log("Adding a page by path passed");
   const manualPage = await db.prisma.route.findFirstOrThrow({where:{projectId:project.id,url:site+"/manual"}});
   await page.goto("/routes/"+manualPage.id);
   holdCapture = {started:Promise.withResolvers(),release:Promise.withResolvers()};
@@ -562,8 +570,8 @@ try {
   const interrupted = await db.prisma.scanJob.findFirstOrThrow({where:{routeId:manualPage.id}});
   assert(interrupted.paused && interrupted.revision === 1);
   await page.goto("/history");
-  await page.locator(".row",{hasText:"/manual"}).getByText("Paused",{exact:true}).waitFor();
-  await page.goto("/routes");
+  await page.locator(".row",{hasText:"/manual"}).getByText(/^Paused/).waitFor();
+  await page.goto(routesUrl);
   const manualCard = page.locator(".page-card",{hasText:site+"/manual"});
   await manualCard.getByRole("button",{name:"Resume scan",exact:true}).click();
   await manualCard.locator("time").waitFor({timeout:60000});
@@ -589,7 +597,7 @@ try {
     const phrase = "Yes I want to delete this "+kind;
     assert.equal(await input.inputValue(),"");
     assert(await action.isDisabled());
-    for (const wrong of [phrase.toLowerCase(),phrase+" ",phrase.slice(0,-1), "Yes I want to delete this "+(kind === "page" ? "project" : "page")]) {
+    for (const wrong of [phrase.toLowerCase(),phrase+" ",phrase.slice(0,-1), "Yes I want to delete this "+(kind === "page" ? "website" : "page")]) {
       await input.fill(wrong);
       assert(await action.isDisabled());
     }
@@ -632,7 +640,6 @@ try {
   assert.equal(rescored.status,"COMPLETED");
   assert.equal(rescored.screenshotUrl,captured.screenshotUrl);
   console.log("Resumed scoring from an existing capture");
-  await page.goto("/routes");
   const guestEmail = `smoke-${randomUUID()}@example.test`;
   const guest = await browser.newPage({baseURL:origin});
   try {
@@ -642,44 +649,60 @@ try {
     await guest.locator('[name="password"]').fill(password);
     await guest.locator('[name="confirmPassword"]').fill(password);
     await guest.locator('button[type="submit"]').click();
-    await guest.waitForURL("**/routes");
-    await guest.getByRole("button",{name:"Add page",exact:true}).first().click();
+    await guest.waitForURL("**/overview");
+    await guest.locator("main").getByRole("button",{name:"Add website",exact:true}).first().click();
     const dialog = guest.getByRole("dialog");
     await dialog.getByLabel("URL").fill(site+"/directory.xml");
-    await dialog.getByRole("button", {name:"Find pages"}).click();
+    await dialog.locator('button[type="submit"]').click();
     const entry = dialog.getByRole("checkbox",{name:"/products/one", exact:true});
     await entry.waitFor();
     assert(await entry.isEnabled());
     await entry.click();
-    await dialog.getByRole("button", {name:"Add only"}).click();
+    await dialog.getByRole("button", {name:"Add & scan (1)"}).click();
     await dialog.waitFor({state:"hidden"});
-    assert.equal(await guest.locator(".page-card").count(),1);
+    await guest.waitForURL(/\/routes\/[a-z0-9-]+$/);
+    await guest.locator('.lc-empty .reeded[data-material="load"][data-shown="true"]').waitFor({state:"attached"});
+    await guest.locator(".lc-progress i").waitFor({state:"attached"});
+    await guest.locator(".lc-meta").getByText(/Waiting for scanner|Scanning page|Saving screenshots|Scoring findings/).waitFor();
+    await guest.locator(".lc-shot").waitFor({timeout:60000});
+    console.log("A new website opened its first scan with live progress");
     const guestPage = await db.prisma.route.findFirstOrThrow({where:{user:{email:guestEmail}}});
+    await guest.goto(`/websites/${guestPage.projectId}/routes`);
+    await guest.locator(".page-card").waitFor();
+    assert.equal(await guest.locator(".page-card").count(),1);
+    // Next streams these pages, so the answer is in the body.
+    for (const path of [routesUrl, "/routes/"+issuePage.id]) {
+      const html = await (await guest.request.get(path)).text();
+      assert(!html.includes("/clean") && !html.includes("button-name"),"another workspace's data stays there");
+      await guest.goto(path);
+      await guest.getByRole("heading",{name:"Page unavailable"}).waitFor();
+    }
+    await guest.goto(`/websites/${guestPage.projectId}/routes`);
     assert.notEqual(guestPage.projectId,project.id);
     assert.equal(guestPage.nextScanAt,null);
-    await projectAction("Delete project");
-    const confirmProject = page.getByRole("dialog",{name:"Delete project?"});
-    await confirmProject.getByText(/all 4 pages/).waitFor();
-    await typeConfirmation(confirmProject,"project");
-    await shot("delete-project");
-    await confirmProject.getByRole("button",{name:"Delete project"}).click();
-    await confirmProject.waitFor({state:"hidden"});
-    await projectMenu.waitFor({state:"hidden"});
+    await websiteAction("Delete website");
+    const confirmWebsite = page.getByRole("dialog",{name:"Delete website?"});
+    await confirmWebsite.getByText(/all 4 pages/).waitFor();
+    await typeConfirmation(confirmWebsite,"website");
+    await shot("delete-website");
+    await confirmWebsite.getByRole("button",{name:"Delete website"}).click();
+    await confirmWebsite.waitFor({state:"hidden"});
+    await websiteMenu.waitFor({state:"hidden"});
     assert.equal(await db.prisma.project.count({where:{id:project.id}}),0);
     assert.equal(await db.prisma.scanJob.count({where:{routeId:{in:project.routes.map(r=>r.id)}}}),0);
     assert.equal(await db.prisma.route.count({where:{id:guestPage.id}}),1);
     await guest.goto("/routes/"+guestPage.id+"?settings=1");
     await guest.getByRole("button",{name:"Delete page",exact:true}).click();
     const last = guest.getByRole("dialog",{name:"Delete page?"});
-    await last.getByText(/last page/).waitFor();
     await typeConfirmation(last,"page");
     await last.getByRole("textbox").press("Enter");
-    await guest.waitForURL("**/routes");
-    assert.equal(await db.prisma.project.count({where:{id:guestPage.projectId}}),0);
-    console.log("Project deletion, last page removal and second account isolation passed");
+    await guest.waitForURL(`**/websites/${guestPage.projectId}/routes`);
+    await guest.getByText("No pages yet").waitFor();
+    console.log("Website deletion, last page removal and second account isolation passed");
   } finally {
     await guest.close();
     await db.prisma.route.deleteMany({where:{user:{email:guestEmail}}});
+    await db.prisma.organization.deleteMany({where:{members:{some:{user:{email:guestEmail}}}}});
     await db.prisma.user.deleteMany({where:{email:guestEmail}});
   }
 
@@ -702,6 +725,7 @@ try {
     await db.prisma.$transaction([
       db.prisma.scanJob.deleteMany({ where }),
       db.prisma.route.deleteMany({ where }),
+      db.prisma.organization.deleteMany({ where: { members: { some: where } } }),
       db.prisma.user.delete({ where: { id: user.id } }),
     ]);
   }

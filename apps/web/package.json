@@ -12,6 +12,7 @@
     "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@beacon/core": "workspace:*",
     "@beacon/db": "workspace:*",
     "@beacon/logger": "workspace:*",
     "@gsap/react": "2.1.2",

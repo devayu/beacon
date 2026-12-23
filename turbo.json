@@ -26,7 +26,15 @@
         "GITHUB_OAUTH_SECRET",
         "TURNSTILE_SITE_KEY",
         "TURNSTILE_SECRET_KEY",
-        "GUEST_SCAN_LIMIT"
+        "GUEST_SCAN_LIMIT",
+        "BEACON_VAULT_KEY",
+        "BEACON_URL",
+        "RESEND_API_KEY",
+        "BEACON_EMAIL_FROM",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_PRICE_PRO",
+        "STRIPE_PRICE_TEAM"
       ]
     },
     "@beacon/db#build": {
@@ -54,7 +62,15 @@
         "OPENAI_API_KEY",
         "BETTER_AUTH_SECRET",
         "BETTER_AUTH_URL",
-        "UPLOADTHING_TOKEN"
+        "UPLOADTHING_TOKEN",
+        "BEACON_VAULT_KEY",
+        "BEACON_URL",
+        "RESEND_API_KEY",
+        "BEACON_EMAIL_FROM",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_PRICE_PRO",
+        "STRIPE_PRICE_TEAM"
       ]
     },
     "web#dev": {
@@ -73,7 +89,15 @@
         "GITHUB_OAUTH_SECRET",
         "TURNSTILE_SITE_KEY",
         "TURNSTILE_SECRET_KEY",
-        "GUEST_SCAN_LIMIT"
+        "GUEST_SCAN_LIMIT",
+        "BEACON_VAULT_KEY",
+        "BEACON_URL",
+        "RESEND_API_KEY",
+        "BEACON_EMAIL_FROM",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_PRICE_PRO",
+        "STRIPE_PRICE_TEAM"
       ]
     },
     "scanner-engine#dev": {
@@ -85,7 +109,11 @@
         "UPSTASH_REDIS_URL",
         "REDIS_SCAN_QUEUE_ID",
         "REDIS_AI_QUEUE_ID",
-        "UPLOADTHING_TOKEN"
+        "UPLOADTHING_TOKEN",
+        "BEACON_VAULT_KEY",
+        "BEACON_URL",
+        "RESEND_API_KEY",
+        "BEACON_EMAIL_FROM"
       ]
     },
     "ai-engine#dev": {

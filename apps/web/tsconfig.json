@@ -2,6 +2,7 @@
   "extends": "@repo/typescript-config/nextjs.json",
   "compilerOptions": {
     "baseUrl": ".",
+    "lib": ["dom", "dom.iterable", "ES2023", "ES2024.Collection"],
     "paths": {
       "@/*": ["./*"]
     },

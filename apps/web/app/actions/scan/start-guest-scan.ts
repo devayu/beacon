@@ -28,7 +28,7 @@ export async function startGuestScan(input: {
 
   const viewer = await getViewer();
   if (viewer && !viewer.isAnonymous)
-    return { error: "You’re signed in. Add this page from Projects." };
+    return { error: "You’re signed in. Add this page from Websites." };
   const used = await getFreeScan();
   if (used.state === "report") return { id: used.id };
   if (used.state === "used")

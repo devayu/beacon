@@ -245,6 +245,11 @@ main:focus {
   background: var(--field);
   box-shadow: var(--well);
 }
+[data-slot="checkbox"]:not([data-state="unchecked"]) {
+  background: var(--vapor);
+  color: var(--base);
+  box-shadow: var(--lift-sm);
+}
 
 .skip-link {
   position: fixed;
@@ -303,6 +308,7 @@ main:focus {
 
 @media (max-width: 767px) {
   input,
+  [data-slot="input"],
   [data-slot="select-trigger"],
   input[type="search"] {
     font-size: 1rem;

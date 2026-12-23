@@ -1,7 +1,8 @@
 import { chromium, Browser, BrowserContext, Page } from "playwright";
 import { startPublicProxy } from "./public-proxy";
 import { logger } from "@beacon/logger";
-import { ScanOptions } from "../types";
+import { hostAllowed, matchesPath } from "@beacon/core";
+import { BlockedError, ScanOptions } from "../types";
 
 const MAX_SCANS_BEFORE_RECYCLE = 50;
 const LOAD_STATE_WAIT_CAP_MS = 10000;
@@ -67,6 +68,10 @@ export class BrowserManager {
     const context = await browser.newContext({
       viewport: options.viewport || { width: 1920, height: 1080 },
       userAgent: options.userAgent,
+      ...(options.touch ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}),
+      storageState: options.storageState,
+      // A service worker answers requests before the checks below see them.
+      serviceWorkers: options.site ? "block" : "allow",
       colorScheme: initialColorScheme,
       reducedMotion: options.reducedMotion || "reduce",
     });
@@ -85,6 +90,22 @@ export class BrowserManager {
           // Ignore opaque origin / storage access errors
         }
       }, options.localStorage);
+    }
+
+    if (options.site) {
+      const { approved, headers } = options.site;
+      const extra = Object.keys(headers).length > 0;
+      await context.route("**/*", async (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        const ours = !url.host || hostAllowed(url.host, approved);
+        // Third-party assets may load, but the page itself stays on the site.
+        if (!ours && request.isNavigationRequest() && !request.frame().parentFrame())
+          return route.abort("blockedbyclient");
+        return route.continue(
+          ours && extra ? { headers: { ...request.headers(), ...headers } } : undefined,
+        );
+      });
     }
 
     const page = await context.newPage();
@@ -117,12 +138,13 @@ export class BrowserManager {
 
     logger.info(`Scanning: ${url}`);
 
+    let response;
     if (waitUntil && waitUntil !== "domcontentloaded") {
-      await page.goto(url, { waitUntil, timeout });
+      response = await page.goto(url, { waitUntil, timeout });
     } else {
       // Fast navigation with bounded load + font settle so fast pages don't stall
       // and bloated third-party pixels can't hang the scan for the full timeout.
-      await page.goto(url, { waitUntil: "domcontentloaded", timeout });
+      response = await page.goto(url, { waitUntil: "domcontentloaded", timeout });
       await page
         .waitForLoadState("load", {
           timeout: Math.min(timeout, LOAD_STATE_WAIT_CAP_MS),
@@ -132,10 +154,29 @@ export class BrowserManager {
         });
     }
 
+    const status = response?.status() ?? 200;
+    if (status === 401 || status === 403)
+      throw new BlockedError(`The page refused access (${status}).`);
+    // Server trouble may pass, so those are retried.
+    if (status >= 500 || status === 429) throw new Error(`The page returned an error (${status}).`);
+    if (status >= 400) throw new BlockedError(`The page returned an error (${status}).`, "FAILED");
     await this.waitForPageSettle(page);
+    await this.checkArrival(page, url, options.site?.loginPath);
   }
 
-  private async waitForPageSettle(page: Page): Promise<void> {
+  /** A sign-in screen must never be scored as the page behind it. */
+  async checkArrival(page: Page, requested: string, loginPath?: string | null) {
+    const wanted = new URL(requested);
+    const actual = new URL(page.url());
+    const clean = (path: string) => path.replace(/\/$/, "");
+    if (actual.host === wanted.host && clean(actual.pathname) === clean(wanted.pathname)) return;
+    const login =
+      (loginPath && matchesPath(actual.pathname, loginPath)) ||
+      (await page.locator('input[type="password"]:visible').count()) > 0;
+    if (login) throw new BlockedError("The page sent Beacon to a sign-in screen.");
+  }
+
+  async waitForPageSettle(page: Page): Promise<void> {
     // Wait for web fonts (bounded) so contrast and layout boxes are accurate.
     await Promise.race([
       page

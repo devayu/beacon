@@ -29,8 +29,16 @@ const intervals = [
   { value: "weekly", label: "Weekly" },
   { value: "monthly", label: "Monthly" },
 ];
+const custom = { value: "custom", label: "Custom" };
 
-export function CronSelector({ defaultValue }: { defaultValue?: string }) {
+export function CronSelector({
+  defaultValue,
+  allowCustom = false,
+}: {
+  defaultValue?: string;
+  allowCustom?: boolean;
+}) {
+  const cronId = useId();
   const dayId = useId();
   const timeId = useId();
   const initial = parseCron(defaultValue ?? "0 9 * * 0");
@@ -47,8 +55,27 @@ export function CronSelector({ defaultValue }: { defaultValue?: string }) {
         label="Scan frequency"
         value={repeat}
         onChange={setRepeat}
-        options={intervals}
+        options={allowCustom ? [...intervals, custom] : intervals}
       />
+      {repeat === "custom" ? (
+        <div className="grid gap-2">
+          <Label htmlFor={cronId}>Cron schedule in UTC</Label>
+          <Input
+            id={cronId}
+            name="cron"
+            className="font-mono"
+            required
+            spellCheck={false}
+            autoComplete="off"
+            placeholder="0 9 * * 1-5"
+            aria-describedby={cronId + "-hint"}
+            defaultValue={initial?.frequency === "custom" ? defaultValue : ""}
+          />
+          <p id={cronId + "-hint"} className="text-[13px] text-ink-3">
+            Minute, hour, day, month, weekday. 0 9 * * 1-5 is 09:00 on weekdays.
+          </p>
+        </div>
+      ) : (
       <div className="grid grid-cols-2 gap-3">
         {repeat !== "daily" && (
           <motion.div
@@ -101,6 +128,7 @@ export function CronSelector({ defaultValue }: { defaultValue?: string }) {
           />
         </div>
       </div>
+      )}
     </div>
   );
 }

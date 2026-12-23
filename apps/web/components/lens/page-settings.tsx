@@ -6,7 +6,6 @@ import { Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { updatePageSettings } from "@/app/actions/route/update-page-settings";
 import type { WorkspaceRoute } from "@/app/dal/routes/get-routes";
-import RegisterRouteForm from "@/components/dashboard/register-route-form";
 import { DeletePageButton } from "@/components/workspace/manage-actions";
 import { CronSelector } from "@/components/cron-selector";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -32,8 +31,14 @@ import {
 } from "@/components/ui/select";
 import { pagePath } from "@/lib/url";
 import { WEBSITE_TYPES } from "@/lib/zod-schemas";
+import { viewports } from "@beacon/core";
+import { Field } from "@/components/kit";
+import { CheckField, SelectField, useCan } from "@/components/kit/form";
 
-export function PageSettings({ route }: { route: WorkspaceRoute }) {
+export type ProfileOption = { value: string; label: string };
+
+export function PageSettings({ route, profiles }: { route: WorkspaceRoute; profiles: ProfileOption[] }) {
+  const canEdit = useCan("edit");
   const open = useSearchParams().get("settings") === "1";
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +62,7 @@ export function PageSettings({ route }: { route: WorkspaceRoute }) {
     });
   }
 
+  if (!canEdit) return null;
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
       <DialogTrigger asChild>
@@ -74,12 +80,9 @@ export function PageSettings({ route }: { route: WorkspaceRoute }) {
       >
         <DialogHeader className="min-w-0">
           <DialogTitle>Page settings</DialogTitle>
-          <div className="flex items-center justify-between gap-3">
-            <DialogDescription className="min-w-0 truncate" title={route.url}>
-              <bdi>{route.url}</bdi>
-            </DialogDescription>
-            <RegisterRouteForm projectPage={route} />
-          </div>
+          <DialogDescription className="min-w-0 truncate" title={route.url}>
+            <bdi>{route.url}</bdi>
+          </DialogDescription>
         </DialogHeader>
         <form
           className="grid min-w-0 gap-5"
@@ -114,6 +117,41 @@ export function PageSettings({ route }: { route: WorkspaceRoute }) {
                 </SelectContent>
               </Select>
             </div>
+            <div className="form-row">
+              <Field label="Group">
+                <Input name="group" defaultValue={route.group ?? ""} maxLength={60} placeholder="Checkout" autoComplete="off" />
+              </Field>
+              <SelectField
+                name="status"
+                label="Scanning"
+                defaultValue={route.status}
+                options={[
+                  { value: "ACTIVE", label: "Active" },
+                  { value: "PAUSED", label: "Paused" },
+                  { value: "ARCHIVED", label: "Archived" },
+                ]}
+              />
+            </div>
+            <Field label="Stands for" hint="When this page represents many, like one product for /products/:id.">
+              <Input name="pattern" defaultValue={route.pattern ?? ""} maxLength={200} placeholder="/products/:id" autoComplete="off" />
+            </Field>
+            {profiles.length > 0 && (
+              <SelectField
+                name="profile"
+                label="Test profile"
+                defaultValue={route.profileId ?? "none"}
+                options={[{ value: "none", label: "None, scan as a visitor" }, ...profiles]}
+                hint="Beacon signs in with it first. If sign-in fails, the page isn’t scanned."
+              />
+            )}
+            <fieldset className="check-set">
+              <legend className="field-label">Screen sizes</legend>
+              {Object.entries(viewports).map(([value, size]) => (
+                <CheckField key={value} name="viewports" value={value} label={size.name} defaultChecked={route.viewports.includes(value)} />
+              ))}
+              <small className="text-[12.5px] text-ink-4">Choose none to use the website’s sizes.</small>
+            </fieldset>
+            <CheckField name="highPriority" label="High priority" hint="Counts twice in the website’s score." defaultChecked={route.highPriority} />
             <section
               className="grid gap-3 pt-1"
               aria-labelledby="scan-preference"
@@ -131,12 +169,12 @@ export function PageSettings({ route }: { route: WorkspaceRoute }) {
                 </label>
                 <p className="mt-1 text-[13px] leading-5 text-ink-3">
                   {route.monitoringPaused
-                    ? "Project monitoring is paused. This schedule will apply when you resume monitoring."
+                    ? "Website monitoring is paused. This schedule will apply when you resume monitoring."
                     : "Enable monitoring to run scans automatically."}{" "}
                   All times are UTC.
                 </p>
               </div>
-              <CronSelector defaultValue={route.frequency} />
+              <CronSelector defaultValue={route.frequency} allowCustom />
             </section>
           </fieldset>
           {error && (
@@ -148,7 +186,6 @@ export function PageSettings({ route }: { route: WorkspaceRoute }) {
             <DeletePageButton
               id={route.id}
               url={route.url}
-              lastPage={route.lastPage}
             />
             <DialogClose asChild>
               <Button type="button" variant="outline" disabled={pending}>

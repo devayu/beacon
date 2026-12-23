@@ -78,8 +78,15 @@ export const scheduleSchema = z.object({
   ]),
 });
 
-export const pageSettingsSchema = pageDetails.required().extend({
+const path = z
+  .string()
+  .trim()
+  .max(200)
+  .refine((value) => !value || value.startsWith("/"), "Start the pattern with a slash, like /products/:id.");
+export const pageDetailsSchema = pageDetails.required().extend({
   id: z.string().min(1),
-  ...scheduleSchema.shape,
+  group: z.string().trim().max(60, "Use at most 60 characters for the group."),
+  pattern: path,
+  status: z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]),
 });
 export const batchLimit = 100;

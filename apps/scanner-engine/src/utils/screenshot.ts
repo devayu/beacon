@@ -25,7 +25,8 @@ export class ScreenshotManager {
     violations: AccessibilityViolation[],
     possibleViolations: AccessibilityViolation[],
     highlightViolations: boolean,
-    inMemory = false
+    inMemory = false,
+    maskSelectors: string[] = []
   ): Promise<ScreenshotPaths> {
     const screenshotDir = path.join(outputDir, "screenshots");
     if (!inMemory) {
@@ -46,9 +47,12 @@ export class ScreenshotManager {
       return save(id + (buffer === png ? ".png" : ".webp"), buffer);
     }
 
+    const mask = maskSelectors.map((selector) => page.locator(selector));
     const original = await page.screenshot({
       fullPage: true,
       animations: "disabled",
+      scale: "css",
+      mask,
     });
     screenshotPaths.original = await saveCapture(imageId, original);
     try {
@@ -68,6 +72,8 @@ export class ScreenshotManager {
       const highlighted = await page.screenshot({
         fullPage: true,
         animations: "disabled",
+        scale: "css",
+        mask,
       });
       screenshotPaths.violations = await saveCapture(
         `${imageId}_violations`,

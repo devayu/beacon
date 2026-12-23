@@ -8,6 +8,14 @@ export function createThumbnail(png: Buffer) {
     .toBuffer();
 }
 
+/** Small enough to follow along with. The scan keeps the full capture. */
+export function createFrame(jpeg: Buffer) {
+  return sharp(jpeg)
+    .resize(1280, 1280, { fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 70, effort: 2 })
+    .toBuffer();
+}
+
 export async function compressCapture(png: Buffer) {
   // Bound the encoder's working set and avoid WebP's 16383px side limit.
   const image = sharp(png);

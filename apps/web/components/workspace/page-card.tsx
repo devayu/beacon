@@ -11,6 +11,8 @@ import { ScanButton } from "@/components/dashboard/scan-button";
 import { ScanTime } from "@/components/dashboard/scan-time";
 import { ReededGlass, SevDot, type GlassState } from "@/components/lens";
 import { impacts } from "@/lib/issues";
+import { Score } from "@/components/kit";
+import { Checkbox } from "@/components/ui/checkbox";
 
 function OpeningPage() {
   const { pending } = useLinkStatus();
@@ -95,6 +97,19 @@ function PageCard({ route }: { route: ShellRoute }) {
           <small className="truncate">
             <bdi>{route.url}</bdi>
           </small>
+          {(route.group || route.highPriority || route.pattern || route.status !== "ACTIVE") && (
+            <small className="truncate">
+              {[
+                route.status === "PAUSED" && "Paused",
+                route.status === "ARCHIVED" && "Archived",
+                route.highPriority && "High priority",
+                route.group,
+                route.pattern && "Stands for " + route.pattern,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+          )}
           {route.nextScanAt && (
             <small className="truncate">
               {route.monitoringPaused
@@ -138,12 +153,17 @@ function PageCard({ route }: { route: ShellRoute }) {
                   : route.scanning
                     ? "Scan in progress"
                     : route.failed
-                      ? "Scan failed"
+                      ? (route.error ?? "Scan failed")
                       : "Not scanned"}
               </span>
             )}
           </div>
-          {route.scannedAt && <ScanTime date={route.scannedAt} />}
+          {route.scannedAt && (
+            <span className="flex items-center gap-3">
+              <Score value={route.score} />
+              <ScanTime date={route.scannedAt} />
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-1">
           <ScanButton
@@ -157,7 +177,6 @@ function PageCard({ route }: { route: ShellRoute }) {
               kind: "page",
               id: route.id,
               name: route.url,
-              lastPage: route.lastPage,
             }}
           />
         </div>
@@ -166,11 +185,26 @@ function PageCard({ route }: { route: ShellRoute }) {
   );
 }
 
-export function ProjectCardList({ pages }: { pages: ShellRoute[] }) {
+export function ProjectCardList({
+  pages,
+  selected,
+  onSelect,
+}: {
+  pages: ShellRoute[];
+  selected?: Set<string>;
+  onSelect?: (id: string, checked: boolean) => void;
+}) {
   return (
     <ul className="page-grid">
       {pages.map((page) => (
-        <li key={page.id}>
+        <li key={page.id} id={"page-" + page.id} className="page-item">
+          {onSelect && (
+            <Checkbox
+              aria-label={"Select " + page.name}
+              checked={selected?.has(page.id)}
+              onCheckedChange={(checked) => onSelect(page.id, checked === true)}
+            />
+          )}
           <PageCard route={page} />
         </li>
       ))}
