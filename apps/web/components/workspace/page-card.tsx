@@ -9,7 +9,7 @@ import { preload } from "react-dom";
 import type { ShellRoute } from "@/lib/workspace-page";
 import { ScanButton } from "@/components/dashboard/scan-button";
 import { ScanTime } from "@/components/dashboard/scan-time";
-import { SevDot } from "@/components/lens";
+import { ReededGlass, SevDot, type GlassState } from "@/components/lens";
 import { impacts } from "@/lib/issues";
 
 function OpeningPage() {
@@ -41,6 +41,14 @@ function PageCard({ route }: { route: ShellRoute }) {
       count: route.impacts.filter((value) => value === impact).length,
     }))
     .filter((c) => c.count);
+  // Glass while Beacon is looking at the page; frost while it's on hold.
+  const glass: GlassState = route.scanning
+    ? preview
+      ? "scan"
+      : "load"
+    : preview && (route.scanPaused || route.monitoringPaused)
+      ? "frost"
+      : "off";
   return (
     <article className="page-card surface">
       <Link
@@ -49,7 +57,7 @@ function PageCard({ route }: { route: ShellRoute }) {
         onNavigate={() => preloadReport(route)}
       >
         <span className="page-thumb canvas-texture">
-          {preview ? (
+          {preview && (
             // eslint-disable-next-line @next/next/no-img-element -- authenticated capture
             <img
               loading="lazy"
@@ -58,15 +66,15 @@ function PageCard({ route }: { route: ShellRoute }) {
               alt={`Capture of ${route.name}`}
               onError={() => setFailed((urls) => [...urls, preview])}
             />
+          )}
+          <ReededGlass state={glass} flutes={8} />
+          {preview ? (
+            route.scanning && (
+              <span className="page-thumb-label">Scanning…</span>
+            )
           ) : (
             <span className="page-thumb-empty mono">
-              {route.scanning ? (
-                <span className="spinner" />
-              ) : broken ? (
-                <ImageOff />
-              ) : (
-                <ScanLine />
-              )}
+              {route.scanning ? null : broken ? <ImageOff /> : <ScanLine />}
               {route.scanPaused
                 ? "Scan paused"
                 : route.scanning

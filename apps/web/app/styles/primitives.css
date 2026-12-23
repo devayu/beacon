@@ -351,3 +351,141 @@
     min-height: 44px;
   }
 }
+
+/* Reeded glass (<ReededGlass>): Beacon's one material for "not ready yet".
+   scan: a capture under glass while it's looked at again. frost: a lighter
+   pane over a page whose scanning is on hold. load: light moving behind
+   glass where content hasn't arrived.
+   It moves the way the content arrives. down (pages, panels): the light
+   falls and the glass clears top to bottom, each flute a beat behind the
+   one to its left. right (lines of text): the light runs and the glass
+   clears left to right, flute by flute. Hidden flutes stop drawing. */
+.reeded {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  container-type: size;
+}
+.reeded i {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  visibility: hidden;
+}
+.reeded[data-direction="right"] i {
+  opacity: 0;
+  transition:
+    opacity 520ms var(--ease-in-out) calc(var(--i) * 55ms),
+    visibility 0s linear calc(var(--i) * 55ms + 520ms);
+}
+.reeded[data-direction="right"][data-shown="true"] i {
+  opacity: 1;
+}
+/* The mask is clear at its top and solid at its bottom; sliding it down
+   uncovers the page from the top. */
+.reeded[data-direction="down"] i {
+  -webkit-mask-image: linear-gradient(180deg, transparent 40%, black 60%);
+  mask-image: linear-gradient(180deg, transparent 40%, black 60%);
+  -webkit-mask-size: 100% 250%;
+  mask-size: 100% 250%;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+  transition:
+    -webkit-mask-position 640ms var(--ease-in-out) calc(var(--i) * 18ms),
+    mask-position 640ms var(--ease-in-out) calc(var(--i) * 18ms),
+    visibility 0s linear calc(var(--i) * 18ms + 640ms);
+}
+.reeded[data-direction="down"][data-shown="true"] i {
+  -webkit-mask-position: 0 100%;
+  mask-position: 0 100%;
+}
+.reeded[data-shown="true"] i {
+  visibility: visible;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    -webkit-mask-position var(--dur-fast) var(--ease-out),
+    mask-position var(--dur-fast) var(--ease-out);
+}
+.reeded[data-material="scan"] i {
+  background: var(--flute-shade), var(--glass-tint);
+  -webkit-backdrop-filter: blur(9px) saturate(1.15);
+  backdrop-filter: blur(9px) saturate(1.15);
+}
+.reeded[data-material="frost"] i {
+  background: var(--flute-shade), var(--frost-tint);
+  -webkit-backdrop-filter: blur(2.5px) saturate(0.6);
+  backdrop-filter: blur(2.5px) saturate(0.6);
+}
+/* Load is the scan glass with light moving in it: whatever waits behind
+   (placeholder rows, the canvas) shows through, blurred. */
+.reeded[data-material="load"] i {
+  background: var(--flute-shade), var(--glass-tint);
+  -webkit-backdrop-filter: blur(9px) saturate(1.15);
+  backdrop-filter: blur(9px) saturate(1.15);
+}
+/* The light behind the glass: a skeleton shimmer seen through reeds. One
+   pane-wide band, shifted inside each flute by its place and its bend so
+   its edge breaks across the flutes, sweeping left to right on repeat.
+   Transform only. */
+.reeded[data-material="load"] i::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--i) * -100cqw / var(--flutes) + var(--bend) * 1.6cqw);
+  width: 100cqw;
+  background: var(--glass-shimmer);
+  animation: reeded-shimmer 1.4s linear infinite;
+}
+@keyframes reeded-shimmer {
+  from {
+    transform: translateX(-70cqw);
+  }
+  to {
+    transform: translateX(70cqw);
+  }
+}
+/* Under a status label (empty capture): behind the content. The parent
+   sets isolation: isolate. */
+.reeded.reeded-under {
+  z-index: -1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reeded i,
+  .reeded[data-shown="true"] i {
+    transition: none !important;
+  }
+  .reeded[data-material="load"] i::before {
+    animation: none;
+  }
+}
+
+/* Skeleton: plain placeholder shapes with a soft shimmer. No glass: glass
+   needs real content behind it to bend, and over bare bars it reads as a
+   grid. Same width rows sweep in step, so it reads as one pass. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--glass-shimmer);
+  transform: translateX(-100%);
+  animation: skeleton-sweep 1.4s var(--ease-in-out) infinite;
+}
+@keyframes skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    display: none;
+  }
+}

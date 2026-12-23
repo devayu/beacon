@@ -432,12 +432,27 @@ button.ws-group-head:hover { background: var(--hover-bg); }
 }
 .page-thumb-empty {
   position: absolute;
+  z-index: 5;
   inset: 0;
   display: grid;
   place-items: center;
   align-content: center;
   gap: 10px;
   color: var(--ink-3);
+}
+.page-thumb-label {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--raised-fill);
+  box-shadow: var(--lift);
+  color: var(--ink-2);
+  font: 500 12px var(--font-body);
+  white-space: nowrap;
 }
 .page-card-body {
   min-width: 0;
@@ -820,6 +835,7 @@ button.ws-group-head:hover { background: var(--hover-bg); }
 }
 .lc-empty {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;

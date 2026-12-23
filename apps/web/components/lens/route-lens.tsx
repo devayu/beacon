@@ -44,6 +44,7 @@ import { fixes } from "@/lib/fixes";
 import { PageSettings } from "./page-settings";
 import { ElementPicker } from "./element-picker";
 import { Kbd } from "./kbd";
+import { ReededGlass } from "./reeded-glass";
 import { Segmented } from "./segmented";
 import { SevDot, SevTag } from "./severity";
 import { host, pagePath, projectUrl } from "@/lib/url";
@@ -673,7 +674,10 @@ export function RouteLens({
                     </Fragment>
                   );
                 })}
-              {scan.busy && <span className="lens-sweep" />}
+              <ReededGlass
+                state={scan.busy ? "scan" : scan.paused ? "frost" : "off"}
+                flutes={16}
+              />
             </div>
           ) : (
             <div className="lc-empty">
@@ -702,7 +706,11 @@ export function RouteLens({
                   />
                 </>
               )}
-              {scan.busy && <span className="lens-sweep" />}
+              <ReededGlass
+                state={scan.busy && !report ? "load" : "off"}
+                flutes={16}
+                className="reeded-under"
+              />
             </div>
           )}
         </div>
