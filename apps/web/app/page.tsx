@@ -18,6 +18,7 @@ import { ScanForm } from "@/components/scan-form";
 import { getFreeScan } from "@/app/dal/guest/get-guest-scan";
 import { getServerUser } from "@/lib/get-session";
 import { turnstileKey } from "@/lib/turnstile";
+import { operator, operatorUrl } from "@/lib/legal";
 import styles from "./landing.module.css";
 
 export const metadata = {
@@ -200,7 +201,15 @@ export default async function Home() {
               </nav>
               <div className={styles.footerBase}>
                 <Brand href="#top" />
-                <span>© {new Date().getFullYear()} Beacon</span>
+                <span>
+                  © {new Date().getFullYear()} Beacon, by{" "}
+                  <a
+                    href={operatorUrl}
+                    className="inline-flex min-h-11 items-center text-ink underline underline-offset-4"
+                  >
+                    {operator}
+                  </a>
+                </span>
                 <LegalLinks />
                 <a href="#top" className={styles.toTop}>
                   Back to top <ArrowUp size={16} aria-hidden />
