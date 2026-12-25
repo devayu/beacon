@@ -43,6 +43,7 @@ import { impactNames, impacts, type Impact } from "@/lib/issues";
 import { fixes } from "@/lib/fixes";
 import { PageSettings, type ProfileOption } from "./page-settings";
 import { LensDetails, LensReview, RunNote, TriageLine } from "./report-extras";
+import { LensSpoken } from "./screen-reader";
 import { Measured } from "./measured";
 import { criterion, isViewport, viewports } from "@beacon/core";
 import { useCan } from "@/components/kit/form";
@@ -832,10 +833,12 @@ export function RouteLens({
               <SevDot impact="OK" className="size-3" />
               <h3>No automated issues found</h3>
               <p>
-                The axe-core rules passed. Check the page with a keyboard and a
-                screen reader too, since automated rules miss many barriers.
+                {report.reading?.state === "done"
+                  ? "The axe-core rules passed. See what a screen reader said below, then try the page with a keyboard. Automated checks miss some barriers."
+                  : "The axe-core rules passed. Check the page with a keyboard and a screen reader too, since automated rules miss many barriers."}
               </p>
             </div>
+            <LensSpoken reading={report.reading} visitor={!!visitorPath} open />
             <LensReview rules={report.review} />
             <LensDetails route={route} report={report} visitor={!!visitorPath} />
           </div>
@@ -884,6 +887,7 @@ export function RouteLens({
                 </li>
               )}
               <li>
+                <LensSpoken reading={report.reading} visitor={!!visitorPath} open={false} />
                 <LensReview rules={report.review} />
                 <LensDetails route={route} report={report} visitor={!!visitorPath} />
               </li>

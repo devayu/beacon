@@ -1,4 +1,4 @@
-import { chromium, Browser, BrowserContext, Page } from "playwright";
+import { chromium, Browser, BrowserContext, Page, Request } from "playwright";
 import { startPublicProxy } from "./public-proxy";
 import { logger } from "@beacon/logger";
 import { hostAllowed, matchesPath } from "@beacon/core";
@@ -9,12 +9,26 @@ const LOAD_STATE_WAIT_CAP_MS = 10000;
 const FONTS_READY_CAP_MS = 2000;
 const LAZY_SCROLL_MAX_STEPS = 5;
 
+/** Loads a whole page, not something inside one. */
+export function changesPage(request: Request) {
+  if (!request.isNavigationRequest()) return false;
+  try {
+    return !request.frame().parentFrame();
+  } catch {
+    // A window that is only just opening has no frame yet, and asking throws.
+    return true;
+  }
+}
+
 export class BrowserManager {
   private proxy?: ReturnType<typeof startPublicProxy>;
   private browser: Browser | null = null;
   private launching: Promise<Browser> | null = null;
   private activeContexts = 0;
   private scansSinceLaunch = 0;
+
+  /** A screen reader needs a real window, and the page's accessibility tree. */
+  constructor(private forScreenReader = false) {}
 
   private async getBrowser(): Promise<Browser> {
     if (this.browser && this.browser.isConnected()) {
@@ -26,10 +40,13 @@ export class BrowserManager {
     if (!this.launching) {
       this.launching = chromium
         .launch({
-          headless: true,
+          headless: !this.forScreenReader,
+          // Its banner would be read out along with the page.
+          ignoreDefaultArgs: this.forScreenReader ? ["--enable-automation"] : undefined,
           proxy: proxy ? {server:proxy.server, bypass:"<-loopback>"} : undefined,
           args: [
             ...(production ? ["--disable-quic","--force-webrtc-ip-handling-policy=disable_non_proxied_udp"] : []),
+            ...(this.forScreenReader ? ["--force-renderer-accessibility", "--disable-gpu", "--disable-infobars"] : []),
             "--disable-dev-shm-usage",
             "--disable-background-timer-throttling",
             "--disable-backgrounding-occluded-windows",
@@ -70,8 +87,9 @@ export class BrowserManager {
       userAgent: options.userAgent,
       ...(options.touch ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}),
       storageState: options.storageState,
+      acceptDownloads: !this.forScreenReader,
       // A service worker answers requests before the checks below see them.
-      serviceWorkers: options.site ? "block" : "allow",
+      serviceWorkers: options.site || this.forScreenReader ? "block" : "allow",
       colorScheme: initialColorScheme,
       reducedMotion: options.reducedMotion || "reduce",
     });
@@ -100,7 +118,7 @@ export class BrowserManager {
         const url = new URL(request.url());
         const ours = !url.host || hostAllowed(url.host, approved);
         // Third-party assets may load, but the page itself stays on the site.
-        if (!ours && request.isNavigationRequest() && !request.frame().parentFrame())
+        if (!ours && changesPage(request))
           return route.abort("blockedbyclient");
         return route.continue(
           ours && extra ? { headers: { ...request.headers(), ...headers } } : undefined,

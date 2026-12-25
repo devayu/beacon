@@ -14,6 +14,7 @@
     "prepublishOnly": "pnpm run clean && pnpm run build",
     "check-types": "tsc --noEmit",
     "test:platform": "node platform.mjs",
+    "test:screen-reader": "node screen-reader.mjs",
     "smoke:scans": "node smoke.mjs",
     "smoke:workspace": "node smoke-workspace.mjs"
   },
@@ -31,6 +32,7 @@
     "@beacon/db": "workspace:*",
     "@beacon/logger": "workspace:*",
     "@beacon/redis": "workspace:*",
+    "@guidepup/guidepup": "0.41.1",
     "axe-core": "^4.10.3",
     "bullmq": "^5.58.2",
     "ipaddr.js": "^2.2.0",

@@ -11,7 +11,9 @@ import {
 import { prisma, checkRun, runWhere } from "@beacon/db";
 import { planScan, SessionKeeper } from "../services/site-access";
 import { BlockedError, type ScreenshotPaths } from "../types";
+import { failureMessage } from "../utils/failure-message";
 import { runJourney } from "./journeys";
+import { askForReading, readerIsOn } from "../screen-reader/checks";
 
 export class ScanWorker {
   private worker: Worker<ScanJobData, ScanJobResult>;
@@ -239,6 +241,7 @@ export class ScanWorker {
       // Claim the run and write the capture and findings in one transaction.
       // A pause, delete or newer revision wins before any findings are mutated.
       const clean = result.violations.length === 0;
+      const reading = await readerIsOn();
       stored = await prisma.$transaction(async (tx) => {
         const saved = await tx.scanJob.updateMany({
           where: { ...where, status: "SCANNING" },
@@ -294,6 +297,7 @@ export class ScanWorker {
             })),
           });
         }
+        if (reading) await askForReading(tx, jobDbId);
         return true;
       });
       if (!stored) return done(false);
@@ -401,18 +405,6 @@ export class ScanWorker {
   getWorker(): Worker<ScanJobData, ScanJobResult> {
     return this.worker;
   }
-}
-
-/** What went wrong, without the browser's call log. */
-function failureMessage(error: unknown) {
-  const text = error instanceof Error ? error.message : "";
-  if (/ERR_NAME_NOT_RESOLVED/.test(text)) return "This address doesn’t exist.";
-  if (/ERR_CONNECTION|ERR_ADDRESS_UNREACHABLE|ERR_EMPTY_RESPONSE|ERR_TUNNEL|ERR_PROXY/.test(text)) return "The site refused the connection.";
-  if (/ERR_CERT|ERR_SSL/.test(text)) return "The site’s security certificate isn’t valid.";
-  if (/ERR_BLOCKED_BY_CLIENT/.test(text)) return "The page went to a site that isn’t approved for this environment.";
-  if (/ERR_TOO_MANY_REDIRECTS/.test(text)) return "The page keeps redirecting.";
-  if (/Timeout .*exceeded/.test(text)) return "The page took too long to load.";
-  return text.split("\n")[0]!.slice(0, 500) || "The scan failed.";
 }
 
 let scanWorkerInstance: ScanWorker | null = null;
