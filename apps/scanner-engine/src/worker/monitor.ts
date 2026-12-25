@@ -167,6 +167,9 @@ export function startMonitor() {
           where: { expiresAt: { lte: new Date() } },
         });
         await removeExpiredGuests();
+        await prisma.voiceClip.deleteMany({
+          where: { usedAt: { lte: new Date(Date.now() - 30 * 86_400_000) } },
+        });
         await failStalled();
         inBackground("remove old scans", removeOldScans);
         nextExpirySweep = Date.now() + 60_000;

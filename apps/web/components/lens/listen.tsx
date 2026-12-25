@@ -4,13 +4,16 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExterna
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { AudioLines, Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { criterion, spokenChecks, type SpokenFinding, type SpokenPage } from "@beacon/core";
-import type { Reading } from "@/app/dal/overview/get-last-runs";
+import type { Reading, ScanHistory } from "@/app/dal/overview/get-last-runs";
 import { easeOut } from "@/lib/motion";
-import { clock, ReadingPlayer, speeds, type Part } from "@/lib/listening";
+import { clock, isHuman, ReadingPlayer, speeds, type Part, type Voice } from "@/lib/listening";
+
+type HumanVoice = NonNullable<ScanHistory["report"]>["humanVoice"];
 
 /** The reading of the report on screen, and whether it's being played. */
-export function useListening(reading: Reading | null, reportId?: string) {
+export function useListening(reading: Reading | null, reportId?: string, humanVoice: HumanVoice = "off") {
   const router = useRouter();
   const waiting = reading?.state === "waiting";
   useEffect(() => {
@@ -23,7 +26,7 @@ export function useListening(reading: Reading | null, reportId?: string) {
   const page = reading?.state === "done" ? reading.page : null;
   const id = page ? reportId : undefined;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const player = useMemo(() => (page?.phrases.length ? new ReadingPlayer(page) : null), [id]);
+  const player = useMemo(() => (page?.phrases.length ? new ReadingPlayer(page, humanVoice === "ready" ? `/api/voice/${id}` : undefined) : null), [id]);
   const [openId, setOpenId] = useState<string>();
   const open = !!player && openId === id;
   useEffect(() => () => player?.stop(), [player]);
@@ -36,7 +39,7 @@ export function useListening(reading: Reading | null, reportId?: string) {
     setOpenId(undefined);
     player?.stop();
   }, [player]);
-  return { reading, player, open, start, close };
+  return { reading, player, humanVoice, open, start, close };
 }
 export type Listening = ReturnType<typeof useListening>;
 
@@ -44,7 +47,7 @@ const usePlayer = (player: ReadingPlayer) => useSyncExternalStore(player.subscri
 
 /** Sits on the canvas: what the reader is doing, then the way in, then the player. */
 export function ListenBar({ listening }: { listening: Listening }) {
-  const { reading, player, open, start, close } = listening;
+  const { reading, player, humanVoice, open, start, close } = listening;
   const still = !!useReducedMotion();
   const pill = useRef<HTMLButtonElement>(null);
   if (!reading) return null;
@@ -63,6 +66,7 @@ export function ListenBar({ listening }: { listening: Listening }) {
           <motion.div key="player" {...motionProps}>
             <Player
               player={player}
+              humanVoice={humanVoice}
               still={still}
               onClose={() => {
                 close();
@@ -72,7 +76,7 @@ export function ListenBar({ listening }: { listening: Listening }) {
           </motion.div>
         ) : player ? (
           <motion.div key="start" {...motionProps}>
-            <button ref={pill} type="button" className="listen-pill" onClick={start}>
+            <button ref={pill} type="button" className="listen-pill" onPointerEnter={player.prepare} onClick={start}>
               <AudioLines size={17} aria-hidden />
               Hear this page
               <span className="mono">{clock(player.length)}</span>
@@ -104,15 +108,15 @@ export function ListenBar({ listening }: { listening: Listening }) {
   );
 }
 
-function Player({ player, still, onClose }: { player: ReadingPlayer; still: boolean; onClose: () => void }) {
-  const { index, playing, ended, speed, sound } = usePlayer(player);
+function Player({ player, humanVoice, still, onClose }: { player: ReadingPlayer; humanVoice: HumanVoice; still: boolean; onClose: () => void }) {
+  const { index, playing, ended, speed, loading } = usePlayer(player);
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => toggle.current?.focus({ preventScroll: true }), []);
 
   // J and K step through what was read, as they do through findings.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector('[role="dialog"]')) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector('[role="dialog"], [role="menu"]')) return;
       if (/^(input|textarea|select)$/i.test((event.target as HTMLElement).tagName) && (event.target as HTMLInputElement).type !== "range") return;
       const key = event.key.toLowerCase();
       if (key === "escape") onClose();
@@ -128,7 +132,7 @@ function Player({ player, still, onClose }: { player: ReadingPlayer; still: bool
   const part = player.parts[index]!;
   return (
     <div className="listen-player" role="group" aria-label="Screen reader playback">
-      <Caption key={ended ? "end" : index} player={player} part={part} ended={ended} still={still} />
+      <Caption key={ended ? "end" : index} player={player} part={part} ended={ended} still={still} loading={loading} />
       <div className="listen-controls">
         <button ref={toggle} type="button" className="listen-play" aria-label={ended ? "Play again" : playing ? "Pause" : "Play"} onClick={player.toggle}>
           {ended ? <RotateCcw size={17} /> : playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
@@ -143,9 +147,7 @@ function Player({ player, still, onClose }: { player: ReadingPlayer; still: bool
         >
           {speed}×
         </button>
-        <button type="button" className="icon-action" aria-label="Voice" aria-pressed={sound} title={sound ? "Turn the voice off" : "Turn the voice on"} onClick={() => player.setSound(!sound)}>
-          {sound ? <Volume2 /> : <VolumeX />}
-        </button>
+        <VoiceMenu player={player} humanVoice={humanVoice} />
         <button type="button" className="icon-action" aria-label="Stop listening" title="Stop listening" onClick={onClose}>
           <X />
         </button>
@@ -154,7 +156,41 @@ function Player({ player, still, onClose }: { player: ReadingPlayer; still: bool
   );
 }
 
-function Caption({ player, part, ended, still }: { player: ReadingPlayer; part: Part; ended: boolean; still: boolean }) {
+function VoiceMenu({ player, humanVoice }: { player: ReadingPlayer; humanVoice: HumanVoice }) {
+  const { voice, failed } = usePlayer(player);
+  const inUse = isHuman(voice) && (humanVoice !== "ready" || failed) ? "computer" : voice;
+  const human = (value: Voice, name: string, note: string) => ({
+    value, name, disabled: humanVoice === "private",
+    note: humanVoice === "private" ? "Only for public pages" : failed ? "Not available right now. Choose to try again." : note,
+  });
+  const choices: { value: Voice; name: string; note: string; disabled?: boolean }[] = [
+    ...(humanVoice === "off" ? [] : [human("george", "George", "Human voice, British"), human("sarah", "Sarah", "Human voice, American")]),
+    { value: "computer", name: "Computer voice", note: "Closer to a real screen reader" },
+    { value: "off", name: "No voice", note: "Captions only" },
+  ];
+  return (
+    // Not modal, so the page being read can still be scrolled.
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger className="icon-action" aria-label={`Voice: ${choices.find((each) => each.value === inUse)!.name}`} title="Voice">
+        {voice === "off" ? <VolumeX /> : <Volume2 />}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="end" sideOffset={10} className="listen-voices">
+        <DropdownMenuRadioGroup value={inUse} onValueChange={(value) => player.setVoice(value as Voice)}>
+          {choices.map((each) => (
+            <DropdownMenuRadioItem key={each.value} value={each.value} disabled={each.disabled}>
+              <span>
+                {each.name}
+                <small>{each.note}</small>
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function Caption({ player, part, ended, still, loading }: { player: ReadingPlayer; part: Part; ended: boolean; still: boolean; loading: boolean }) {
   const line = useRef<HTMLParagraphElement>(null);
   const words = part.text.split(/\s+/);
   useEffect(() => {
@@ -186,7 +222,9 @@ function Caption({ player, part, ended, still }: { player: ReadingPlayer; part: 
           </span>
         ))}
       </p>
-      {finding ? (
+      {loading ? (
+        <small>Getting the voice…</small>
+      ) : finding ? (
         <small className="listen-wrong" data-sev="SERIOUS">
           {spokenChecks[finding.kind].title}
         </small>

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma, type Prisma } from "@beacon/db";
 import { criteriaFromTags, isSpokenKind, type SpokenFinding } from "@beacon/core";
 import { captureSrc } from "@/lib/capture-src";
+import { humanVoice, voiceSelect } from "@/lib/voice";
 import { getWorkspace } from "@/lib/workspace";
 
 const analysisText = z.string().trim().optional().catch(undefined);
@@ -103,7 +104,7 @@ export type Reading =
   | { state: "failed"; error: string }
   | { state: "done"; page: z.infer<typeof spokenPage> };
 
-function toReading(check: { status: string; result: unknown; error: string | null } | null): Reading | null {
+export function toReading(check: { status: string; result: unknown; error: string | null } | null): Reading | null {
   if (!check) return null;
   if (check.status === "PENDING" || check.status === "SCANNING") return { state: "waiting" };
   const page = spokenPage.safeParse(check.result).data;
@@ -168,8 +169,7 @@ export async function readRuns(
       viewport: true,
       standard: true,
       engineVersion: true,
-      environmentId: true,
-      profileId: true,
+      ...voiceSelect,
       runId: true,
       score: true,
       comparison: true,
@@ -195,7 +195,7 @@ export async function readRuns(
       },
     },
   });
-  const { transformedResult, violations, result, spoken, comparison: change, ...summary } = scan;
+  const { transformedResult, violations, result, spoken, comparison: change, run, ...summary } = scan;
   const details = scanDetails.safeParse(result).data;
   // A partial or older result shouldn't hide analysis for the other findings.
   const recommendations = new Map<string, z.infer<typeof analysis>>();
@@ -223,6 +223,7 @@ export async function readRuns(
       states: details?.statesTested ?? [],
       review: details?.review ?? [],
       reading: toReading(spoken),
+      humanVoice: humanVoice({ ...summary, run }),
       screenshotUrl: captureSrc(scan, "screenshotUrl"),
       violationsScreenshotUrl: captureSrc(scan, "violationsScreenshotUrl"),
       issues,

@@ -177,8 +177,8 @@ export function RouteLens({
   const scan = useRouteScan(route.id, route, { follow: true, visitorPath });
   const { runs, report } = history;
   const latest = runs.find((run) => run.main) ?? runs[0];
-  const { reading = null, id: reportId } = report ?? {};
-  const listening = useListening(reading, reportId);
+  const { reading = null, id: reportId, humanVoice } = report ?? {};
+  const listening = useListening(reading, reportId, humanVoice);
   const stopListening = listening.close;
   const listeningNow = useRef(false);
   // The other screen sizes and environments scanned at the same time.

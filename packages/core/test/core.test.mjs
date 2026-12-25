@@ -3,7 +3,7 @@ import { test } from "node:test";
 import core from "../build/index.js";
 import vault from "../build/vault.js";
 
-const { pageScore, siteScore, statusWhenFound, statusWhenGone, compareSignatures, evaluateGate, defaultGate, criteriaFromTags, criteriaFor, importSteps, fillTemplate, looksRisky, matchesPath, hostAllowed, allows, manualChecks, criteria } = core;
+const { pageScore, siteScore, statusWhenFound, statusWhenGone, compareSignatures, evaluateGate, defaultGate, criteriaFromTags, criteriaFor, importSteps, fillTemplate, looksRisky, matchesPath, hostAllowed, allows, manualChecks, criteria, voiceClips, voiceScript, voiceTimings } = core;
 
 test("score", () => {
   assert.equal(pageScore([]), 100);
@@ -91,4 +91,38 @@ test("signatures survive markup moving", () => {
   const same = names("<input>", "<input>", "<input>");
   assert.equal(new Set(same).size, 3);
   assert.deepEqual(names("<input>", "<input>"), same.slice(0, 2));
+});
+
+test("voice clips", () => {
+  const line = (text, role = "") => ({ text, role });
+  assert.deepEqual(voiceClips([]), []);
+  const long = "Word" + " word".repeat(29);
+  const lines = [line(long), ...Array(12).fill(line(long))];
+  const starts = voiceClips(lines);
+  assert.equal(starts[0], 0);
+  assert.equal(starts[1], 1, "the first clip is short");
+  assert(starts.length > 3 && starts.length < 8);
+  // A change near the top leaves the clips after a later heading as they were.
+  const page = [...Array(6).fill(line(long)), line("Prices", "heading 2"), ...Array(9).fill(line(long))];
+  const texts = (all) => voiceClips(all).map((from, i, each) => voiceScript(all.slice(from, each[i + 1])).text);
+  const before = texts(page);
+  const after = texts([page[0], line("New"), ...page.slice(1)]);
+  assert.equal(after.at(-1), before.at(-1));
+});
+
+test("voice script and timings", () => {
+  const script = voiceScript([{ text: "Hi [shouts] 👋 there", role: "link" }, { text: "Done.", role: "" }, { text: "[]", role: "button" }]);
+  assert.equal(script.text, "Hi shouts 👋 there, link.\n\nDone.\n\nbutton.");
+  assert.equal(script.length, [...script.text].length);
+  const wrapped = [{ text: "Read the", role: "" }, { text: "privacy policy", role: "link" }, { text: "for more.", role: "" }, { text: "Home", role: "link" }];
+  assert.equal(voiceScript(wrapped).text, "Read the privacy policy, link, for more.\n\nHome, link.");
+  assert.deepEqual(voiceClips([{ text: "word ".repeat(40) + "their", role: "" }, { text: "services.", role: "" }]), [0]);
+  const starts = Array.from({ length: script.length }, (_, i) => i);
+  const [first, second] = voiceTimings(script, starts, starts.map((at) => at + 1));
+  assert.deepEqual(first.words, [2, 9, 11, 17]);
+  assert.equal(first.end, 24);
+  assert.equal(second.start, 26);
+  const spread = voiceTimings(script, [0], [20]);
+  assert.equal(spread.at(-1).end, 20);
+  assert(spread[1].start > spread[0].end - 0.001);
 });

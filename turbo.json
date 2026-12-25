@@ -35,7 +35,9 @@
         "PADDLE_CLIENT_TOKEN",
         "PADDLE_WEBHOOK_SECRET",
         "PADDLE_PRICE_PRO",
-        "PADDLE_PRICE_TEAM"
+        "PADDLE_PRICE_TEAM",
+        "ELEVENLABS_API_KEY",
+        "VOICE_DAILY_CHARACTERS"
       ]
     },
     "@beacon/db#build": {
@@ -72,7 +74,9 @@
         "PADDLE_CLIENT_TOKEN",
         "PADDLE_WEBHOOK_SECRET",
         "PADDLE_PRICE_PRO",
-        "PADDLE_PRICE_TEAM"
+        "PADDLE_PRICE_TEAM",
+        "ELEVENLABS_API_KEY",
+        "VOICE_DAILY_CHARACTERS"
       ]
     },
     "web#dev": {
@@ -100,7 +104,9 @@
         "PADDLE_CLIENT_TOKEN",
         "PADDLE_WEBHOOK_SECRET",
         "PADDLE_PRICE_PRO",
-        "PADDLE_PRICE_TEAM"
+        "PADDLE_PRICE_TEAM",
+        "ELEVENLABS_API_KEY",
+        "VOICE_DAILY_CHARACTERS"
       ]
     },
     "scanner-engine#dev": {

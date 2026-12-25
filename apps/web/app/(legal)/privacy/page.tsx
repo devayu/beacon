@@ -121,6 +121,12 @@ export default function PrivacyPage() {
           sign-in if you use it.
         </li>
         <li>
+          <strong>ElevenLabs</strong> reads the text of public pages aloud when
+          someone plays a report with the human voice. It never gets text from
+          pages behind a sign-in. We delete the audio after 30 days without a
+          play.
+        </li>
+        <li>
           <strong>GitHub</strong> provides sign-in if you use it.
         </li>
         <li>

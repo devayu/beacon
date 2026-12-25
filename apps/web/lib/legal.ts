@@ -2,4 +2,4 @@
 export const operator = "Offspace Studio";
 export const operatorUrl = "https://www.offspace.studio";
 export const contactEmail = "hello@offspace.studio";
-export const legalUpdated = "23 December 2026";
+export const legalUpdated = "25 December 2026";

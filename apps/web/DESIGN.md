@@ -296,6 +296,7 @@ Copy uses the word **page**, not route. The site is a **website**, never a proje
 - "Hear this page" replays what the screen reader said. The capture goes dark and each part lights up as it is read. What stays dark was never read out, so never light anything the reader did not say.
 - The darkness is the same in both themes. Orange marks are only for text that sounds different from what is on screen.
 - One clock (`ReadingPlayer`) drives the light, waveform and caption. It stops drawing when nothing moves.
+- Voices: George or Sarah (human, public pages only, George by default), the computer's own, or none. While a human voice speaks, words light up at the exact moment they are said.
 - Captions keep time without a voice. A missing or broken voice never stops the reading.
 - Reduced motion: the light jumps from place to place, with no travel, rings or word-by-word fill.
 

@@ -113,6 +113,22 @@ model ScreenReaderCheck {
   @@map("screen_reader_check")
 }
 
+// Lines of public pages read out by a human voice. Made when someone presses
+// play and found again by their text, so the same words are only paid for once.
+model VoiceClip {
+  // Of the voice, the model and the text.
+  hash       String   @id
+  audio      Bytes
+  times      Json
+  characters Int
+  createdAt  DateTime @default(now())
+  usedAt     DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([usedAt])
+  @@map("voice_clip")
+}
+
 model AccessibilityViolation {
   id            String          @id @default(cuid())
   scanJobId     String

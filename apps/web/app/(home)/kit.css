@@ -476,6 +476,11 @@ small[data-late="true"] { color: var(--ink); font-weight: 600; }
 .listen-time { flex: none; min-width: 84px; color: var(--ink-3); font-size: 11px; text-align: end; }
 .listen-speed { min-width: 40px; min-height: 36px; border-radius: var(--r-sm); color: var(--ink-2); font-size: 12px; }
 .listen-speed:hover { background: var(--hover-bg); color: var(--ink); }
+.listen-voices { width: 280px; padding: 6px; }
+.listen-voices small { display: block; color: var(--ink-3); font-size: 12.5px; }
+.listen-voices [role="menuitemradio"] { padding-block: 8px; }
+/* The reason it can't be chosen has to stay readable. */
+.listen-voices [data-disabled] { color: var(--ink-3); opacity: 1; }
 .heard { color: var(--ink-3); font-size: 13.5px; }
 .heard ol { display: grid; margin-block: 12px; }
 .heard-line { width: 100%; padding: 7px 10px; border-radius: var(--r-md); color: var(--ink-2); font-size: 14px; line-height: 1.4; text-align: start; overflow-wrap: anywhere; transition: background-color var(--dur-fast); }

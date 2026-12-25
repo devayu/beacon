@@ -93,6 +93,8 @@ These keys turn on the rest of the workspace. Everything else works without them
 | `RESEND_API_KEY`, `BEACON_EMAIL_FROM` | Email for invitations, alerts and scheduled reports, sent through Resend. Without them, copy the invitation link yourself. |
 | `BEACON_URL` | Address used in links the workers send. Defaults to `BETTER_AUTH_URL`. |
 | `PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_PRICE_PRO`, `PADDLE_PRICE_TEAM` | Paid plans. Plan limits apply only when all five are set. Set the API key, then run `hush run -- node scripts/setup-paddle.mjs` to create the rest. Add `--webhook https://<host>` for a public server. Locally, `pnpm paddle:listen` passes sandbox events to the app. |
+| `ELEVENLABS_API_KEY` | A human voice for **Hear this page**. The key needs Text to Speech only. Audio is made when someone presses play and saved, so replays are free. Only text from public pages is sent. Pages scanned with a test account, on an environment or on a preview address use the computer's own voice. |
+| `VOICE_DAILY_CHARACTERS` | How many new characters the human voice may read per 24 hours. Defaults to 50,000, about $2. After that, the computer's voice takes over. |
 
 Changing the database URL password in Hush does not change the password inside an existing PostgreSQL volume.
 
