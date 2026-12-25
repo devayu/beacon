@@ -46,7 +46,7 @@ export class BrowserManager {
           proxy: proxy ? {server:proxy.server, bypass:"<-loopback>"} : undefined,
           args: [
             ...(production ? ["--disable-quic","--force-webrtc-ip-handling-policy=disable_non_proxied_udp"] : []),
-            ...(this.forScreenReader ? ["--force-renderer-accessibility", "--disable-gpu", "--disable-infobars"] : []),
+            ...(this.forScreenReader ? ["--force-renderer-accessibility", "--disable-gpu", "--disable-infobars", "--hide-scrollbars"] : []),
             "--disable-dev-shm-usage",
             "--disable-background-timer-throttling",
             "--disable-backgrounding-occluded-windows",

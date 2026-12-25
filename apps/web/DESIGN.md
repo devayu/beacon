@@ -291,6 +291,14 @@ React primitives live in `components/lens` (import from `@/components/lens`). CS
 
 Copy uses the word **page**, not route. The site is a **website**, never a project. The one exception is the Routes section, which the product spec names. Verbs are short and literal: Scan page, Rescan, Verify fix, Add website, Add pages.
 
+### Listening mode (`components/lens/listen*.tsx`, `lib/listening.ts`)
+
+- "Hear this page" replays what the screen reader said. The capture goes dark and each part lights up as it is read. What stays dark was never read out, so never light anything the reader did not say.
+- The darkness is the same in both themes. Orange marks are only for text that sounds different from what is on screen.
+- One clock (`ReadingPlayer`) drives the light, waveform and caption. It stops drawing when nothing moves.
+- Captions keep time without a voice. A missing or broken voice never stops the reading.
+- Reduced motion: the light jumps from place to place, with no travel, rings or word-by-word fill.
+
 ## Motion
 
 **Every interactive element gives animated feedback.** Match the size and duration to the action. A press, focus change, or selection gets a subtle response. Panels, navigation, and changes of context can carry more movement to show where content went. Never delay the action to finish an animation.

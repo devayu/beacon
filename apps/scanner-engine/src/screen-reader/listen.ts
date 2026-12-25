@@ -3,6 +3,7 @@ import { looksRisky, type SpokenFinding, type SpokenKind, type SpokenPage } from
 import { changesPage } from "../utils/browser";
 import { redactText } from "../utils/redact";
 import { addedText, bodySize, compareReading, replaced, says, saysExactly, spokenAt, words } from "./compare";
+import { addFields, follow, getPlaces } from "./follow";
 import {
   appearance, exposedState, focusMoved, getControl, hasFields, isFirstChoice, landedOn, look, numberControls, standBefore, type Control,
 } from "./look";
@@ -119,6 +120,8 @@ export async function listenTo(
 
   await open();
   const skip = options.exclude?.length ? await usable(page, options.exclude) : "";
+  await numberControls(page, skip);
+  const { places, size, lang } = await getPlaces(page, skip);
   let { phrases: read, cutShort } = await reader.readAll();
   const seen = await look(page, skip);
   if (!read.length && seen.length) throw new Error("No reply from the screen reader");
@@ -139,6 +142,7 @@ export async function listenTo(
   const body = bodySize(flow);
   const controlCount = await numberControls(page, skip);
   const controls: SpokenPage["controls"] = [];
+  const tabbed = new Map<number, string[]>();
   const deadline = Date.now() + controlsBudget;
   let dirty = false;
 
@@ -166,6 +170,7 @@ export async function listenTo(
       if (at >= 0) heard = read.slice(at, at + 4);
     }
     controls.push({ name: control.text, heard });
+    tabbed.set(i, heard);
 
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(control.tag) && !/^(button|submit|reset|image)$/.test(control.type)) {
       // Hearing nothing at all says more about the listening than about the field.
@@ -237,11 +242,16 @@ export async function listenTo(
     else add("toggle", control.text, speech);
   }
 
+  const all = addFields(read, places, tabbed);
+  const path = follow(all.slice(0, keptPhrases), places);
   const clean = (text: string, most: number) => (options.personal ? redactText(text) : text).slice(0, most);
   return {
     reader: reader.name,
-    phrases: read.slice(0, keptPhrases).map((phrase) => clean(phrase, 400)),
-    cutShort: cutShort || read.length > keptPhrases,
+    phrases: all.slice(0, keptPhrases).map((phrase) => clean(phrase, 400)),
+    stops: path.stops,
+    size,
+    ...(lang ? { lang } : {}),
+    cutShort: cutShort || all.length > keptPhrases,
     controls: controls.map(({ name, heard }) => ({ name: clean(name, 120), heard: heard.map((phrase) => clean(phrase, 200)) })),
     controlCount,
     pressed: options.press,
@@ -250,6 +260,8 @@ export async function listenTo(
       seen: clean(seen, 200),
       ...(pressed ? { pressed: clean(pressed, 120) } : {}),
       heard: heard.slice(0, 6).map((phrase) => clean(phrase, 200)),
+      // Something that only showed up after a press is found by its button.
+      stop: path.stopOf(pressed ?? (kind === "order" ? seen.split(" → ")[0]! : seen)),
     })),
   };
 }

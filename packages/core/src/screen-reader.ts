@@ -22,11 +22,28 @@ export type SpokenFinding = {
   heard: string[];
   /** The control that was pressed first. */
   pressed?: string;
+  /** Where on the page it is, as an index into the stops. */
+  stop?: number;
 };
+/** A place on the page, and the first phrase said there. */
+export type SpokenStop = {
+  from: number;
+  /** x, y, width and height in the page's own pixels. Missing when it can be heard but not seen. */
+  box?: SpokenBox;
+  /** Fields nearby that the reader wasn't asked about, so nothing is known of them. */
+  also?: SpokenBox[];
+};
+export type SpokenBox = [x: number, y: number, w: number, h: number];
 export type SpokenPage = {
   reader: string;
   /** Everything said while reading from top to bottom, one phrase each. */
   phrases: string[];
+  /** Where the reader went, in order. */
+  stops: SpokenStop[];
+  /** The page the stops were measured on. */
+  size: { w: number; h: number };
+  /** The language the page says it's in. */
+  lang?: string;
   /** The page was longer than Beacon listens for. */
   cutShort: boolean;
   /** What was said on reaching each control with the Tab key. */

@@ -69,6 +69,17 @@ try {
   const kinds = pressed.findings.map((finding) => finding.kind);
   assert.deepEqual(kinds.sort(), ["heading", "message"], JSON.stringify(pressed.findings));
   assert(pressed.pressed);
+  const said = (stop) => pressed.phrases.slice(stop.from, pressed.stops[pressed.stops.indexOf(stop) + 1]?.from);
+  const [title] = pressed.stops;
+  assert(said(title).includes("Shop") && title.box[2] > 40 && title.box[3] > 20, JSON.stringify(title));
+  assert.equal(pressed.lang, "en");
+  assert(pressed.stops.every((stop, i) => !i || stop.from > pressed.stops[i - 1].from), "stops follow the reading");
+  const heading = pressed.findings.find((finding) => finding.kind === "heading");
+  assert(said(pressed.stops[heading.stop]).includes("Opening times"));
+  // What only showed up after a press is placed at its button.
+  const message = pressed.findings.find((finding) => finding.kind === "message");
+  assert(said(pressed.stops[message.stop]).includes("Save list"));
+  assert(said(pressed.stops.at(-1)).includes("Subscribe") && pressed.phrases.includes("entry"), "fields are heard where they are");
   console.log("Reading, findings and masking passed");
 
   assert.deepEqual([...new Set(requests.map((request) => request.path))].filter((path) => !/^\/(pressed|favicon.ico)$/.test(path)), [], "pressing reached the site");

@@ -82,16 +82,20 @@ const scanDetails = z.object({
 });
 export type ReviewRule = z.infer<typeof reviewRule>;
 
+const spokenBox = z.tuple([z.number(), z.number(), z.number(), z.number()]);
 const spokenPage = z.object({
   reader: z.string(),
   phrases: z.array(z.string()),
   cutShort: z.boolean(),
   controls: z.array(z.object({ name: z.string(), heard: z.array(z.string()) })),
+  stops: z.array(z.object({ from: z.number(), box: spokenBox.optional(), also: z.array(spokenBox).optional() })),
+  size: z.object({ w: z.number().positive(), h: z.number().positive() }),
+  lang: z.string().optional(),
   controlCount: z.number(),
   pressed: z.boolean(),
   // A kind this version doesn't know is left out, not an error.
   findings: z
-    .array(z.object({ kind: z.string(), seen: z.string(), heard: z.array(z.string()), pressed: z.string().optional() }))
+    .array(z.object({ kind: z.string(), seen: z.string(), heard: z.array(z.string()), pressed: z.string().optional(), stop: z.number().optional() }))
     .transform((all) => all.filter((finding): finding is SpokenFinding => isSpokenKind(finding.kind))),
 });
 export type Reading =

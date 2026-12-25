@@ -438,14 +438,65 @@ small[data-late="true"] { color: var(--ink); font-weight: 600; }
 .crop-mark { position: absolute; border-radius: 3px; box-shadow: 0 0 0 2px var(--c), 0 0 0 5px rgb(6 7 9 / 45%); }
 .ld-criteria { display: flex; flex-wrap: wrap; gap: 6px; }
 .lens-extra .kv { padding-block: 4px 14px; font-size: 13.5px; }
-.lens-extra .measured { margin-top: 8px; }
-.spoken-head { display: flex; align-items: center; min-height: 44px; font-size: 13px; }
-.spoken-head strong { margin-inline-end: auto; color: var(--ink); font: 600 17px/1.25 var(--font-display); }
-.ld-analysis .spoken-head + p { margin-top: 0; }
-.spoken { max-height: 320px; overflow-y: auto; margin-block: 8px; padding: 12px 14px; border-radius: var(--r-md); }
-.spoken ol { display: grid; gap: 5px; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
-.spoken li { overflow-wrap: anywhere; }
-.spoken small { color: var(--ink-4); font-size: 12.5px; }
+
+/* ---------- listening to a page ---------- */
+/* The player floats over the capture, so the capture can always scroll clear of it. */
+.lens-canvas[data-listen] .lc-shot { margin-bottom: 64px; }
+.lens-canvas[data-listen="open"] .lc-shot { margin-bottom: 45vh; }
+.lens-canvas :is(.lens-pin, .pin-leader, .lens-spot, .lens-outline) { transition-property: transform, opacity, visibility, left, top, width, height; }
+.lens-canvas[data-listen="open"] :is(.lens-pin, .pin-leader, .lens-spot, .lens-outline) { visibility: hidden; opacity: 0; }
+.listen-light { position: absolute; z-index: 4; left: 0; width: 100%; cursor: pointer; }
+.listen { position: absolute; z-index: 6; inset: auto 16px 32px; display: grid; justify-items: center; pointer-events: none; }
+.listen > * { max-width: 100%; pointer-events: auto; transform-origin: 50% 100%; }
+.listen > :has(.listen-player) { width: min(620px, 100%); }
+.listen-pill { display: flex; min-height: 44px; align-items: center; gap: 10px; padding: 10px 18px 10px 16px; border-radius: 22px; background: var(--raised-fill); box-shadow: var(--lift), var(--overlay); color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.35; }
+.listen-pill .mono { color: var(--ink-3); font-size: 11.5px; }
+.listen-count { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-weight: 400; }
+.listen-count::before, .listen-wrong::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.listen-bars { display: flex; height: 16px; align-items: center; gap: 2.5px; }
+.listen-bars i { width: 2.5px; height: 100%; border-radius: 2px; background: currentColor; animation: listen-bar 900ms ease-in-out infinite alternate; }
+.listen-bars i:nth-child(2) { animation-delay: -620ms; }
+.listen-bars i:nth-child(3) { animation-delay: -240ms; }
+.listen-bars i:nth-child(4) { animation-delay: -780ms; }
+.listen-bars i:nth-child(5) { animation-delay: -410ms; }
+@keyframes listen-bar { from { transform: scaleY(0.22); } to { transform: scaleY(1); } }
+.listen-player { display: grid; gap: 12px; padding: 18px 12px 12px 18px; border-radius: 18px; background: var(--raised-fill); box-shadow: var(--lift), var(--overlay); }
+.listen-caption { display: flex; min-height: 78px; flex-direction: column; justify-content: center; gap: 4px; padding-inline-end: 8px; }
+.listen-caption p { display: -webkit-box; overflow: hidden; color: var(--ink); font: 500 21px/1.3 var(--font-display); letter-spacing: -0.01em; text-wrap: pretty; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.listen-caption span { color: var(--ink-4); transition: color 120ms; }
+.listen-caption span[data-said="true"] { color: var(--ink); }
+.listen-caption small { display: flex; align-items: center; gap: 7px; color: var(--ink-3); font-size: 13px; }
+.listen-caption .listen-wrong { color: var(--ink); font-weight: 500; }
+.listen-controls { display: flex; align-items: center; gap: 6px; }
+.listen-play { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--primary-fill); box-shadow: var(--primary-lift); color: var(--base); }
+.listen-wave { position: relative; flex: 1; min-width: 60px; height: 34px; margin-inline: 8px 4px; border-radius: var(--r-sm); }
+.listen-wave canvas { display: block; width: 100%; height: 34px; }
+.listen-wave input { position: absolute; inset: -4px 0; width: 100%; height: 42px; margin: 0; cursor: pointer; opacity: 0; }
+.listen-wave:has(:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+.listen-time { flex: none; min-width: 84px; color: var(--ink-3); font-size: 11px; text-align: end; }
+.listen-speed { min-width: 40px; min-height: 36px; border-radius: var(--r-sm); color: var(--ink-2); font-size: 12px; }
+.listen-speed:hover { background: var(--hover-bg); color: var(--ink); }
+.heard { color: var(--ink-3); font-size: 13.5px; }
+.heard ol { display: grid; margin-block: 12px; }
+.heard-line { width: 100%; padding: 7px 10px; border-radius: var(--r-md); color: var(--ink-2); font-size: 14px; line-height: 1.4; text-align: start; overflow-wrap: anywhere; transition: background-color var(--dur-fast); }
+.heard-line small { margin-inline-start: 8px; color: var(--ink-4); font-size: 12.5px; }
+.heard-line:hover { background: var(--hover-bg); }
+.heard-line[aria-current="true"] { background: var(--raised-fill); box-shadow: var(--lift); color: var(--ink); }
+.heard-wrong { margin-block: 6px 10px; padding: 12px 14px; }
+.heard-wrong h3 { display: flex; align-items: baseline; gap: 8px; color: var(--ink); font: 600 14px/1.35 var(--font-body); }
+.heard-wrong h3::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.heard-wrong p { margin-top: 6px; font-size: 13px; }
+.heard-wrong dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin-top: 10px; font-size: 13px; }
+.heard-wrong dd { color: var(--ink); }
+.heard .ld-details li { padding-block: 4px; color: var(--ink-2); }
+@media (max-width: 640px) {
+  .listen { inset-inline: 8px; bottom: 16px; }
+  .listen-player { padding: 14px 10px 10px 14px; border-radius: 14px; }
+  .listen-caption p { font-size: 18px; }
+  .listen-time { display: none; }
+  .listen-wave { margin-inline: 4px 0; }
+  .listen-speed, .listen .icon-action { min-width: 44px; min-height: 44px; }
+}
 
 /* ---------- steps and journeys ---------- */
 .steps { display: grid; gap: 8px; }
