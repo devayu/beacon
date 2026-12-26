@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+# A newer push to a branch replaces the older run. On main every commit gets its own answer: deploys wait for it.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DO_NOT_TRACK: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  check:
+    name: Lint, types and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm install --global pnpm@9.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm check-types
+      - run: pnpm --filter @beacon/core test
+      - run: node --test scripts/*.test.mjs
+        working-directory: apps/web
+
+  # Beacon running for real, with its workers and an empty database.
+  # The addresses and ports are the local ones: the tests refuse to run against anything else.
+  running:
+    name: Running app (${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false # One run shows everything that is broken.
+      matrix:
+        suite: ["test:platform", "smoke:scans", "smoke:workspace"]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: beacon
+          POSTGRES_DB: beacon
+          POSTGRES_PASSWORD: throwaway
+        ports: ["55432:5432"]
+        options: --health-cmd "pg_isready -U beacon" --health-interval 2s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:8.2-alpine
+        ports: ["56379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://beacon:throwaway@127.0.0.1:55432/beacon
+      UPSTASH_REDIS_URL: redis://127.0.0.1:56379
+      REDIS_SCAN_QUEUE_ID: ci-scan
+      REDIS_AI_QUEUE_ID: ci-ai
+      BETTER_AUTH_URL: http://localhost:3001
+      BETTER_AUTH_SECRET: throwaway-secret-for-an-empty-database
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm install --global pnpm@9.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22 # What the images run on.
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: browser-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm --filter scanner-engine exec playwright install --with-deps --only-shell chromium
+      - run: pnpm exec turbo run build --filter=scanner-engine --filter=ai-engine
+      - run: pnpm --filter @beacon/db db:push
+      - name: Start Beacon
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          for app in scanner-engine ai-engine; do
+            (cd apps/$app && exec node build/index.js) > "$RUNNER_TEMP/logs/$app.log" 2>&1 &
+          done
+          pnpm --filter web dev > "$RUNNER_TEMP/logs/web.log" 2>&1 &
+          # The first visit compiles a page, which can take longer than a test waits.
+          for page in / /sign-in /sign-up /overview /websites /issues /reports; do
+            curl -fsS --retry 30 --retry-connrefused --retry-delay 1 -m 90 -o /dev/null "http://localhost:3001$page"
+          done
+      - run: pnpm --filter scanner-engine ${{ matrix.suite }}
+      # Only made-up accounts and pages in here.
+      - name: Logs
+        if: failure()
+        run: tail -n 80 "$RUNNER_TEMP"/logs/*.log
+
+  # The one check that deploys wait for, so jobs above can change without touching the server.
+  ready:
+    name: Ready to deploy
+    if: always()
+    needs: [check, running]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: test "$RESULTS" = "success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
