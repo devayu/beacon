@@ -54,7 +54,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const [{ done }, workspace, amounts] = await Promise.all([
     searchParams,
     getWorkspace(),
-    headers().then((all) => planAmounts(all.get("x-vercel-ip-country"))),
+    headers().then((all) => planAmounts(all.get("x-vercel-ip-country") ?? all.get("cf-ipcountry"))),
   ]);
   const { paddleSubscriptionId: before, paddleTransactionId: paid } = workspace.organization;
   const settled = billingReady && done && !before && paid ? await settle(workspace.organization.id, paid) : null;

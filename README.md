@@ -114,6 +114,10 @@ Use the Hush project `beacon` and environment `prod` as the production source of
 
 Copy the Vercel keys with `hush push vercel -e prod`, using a Vercel token and a read-only Hush token for `beacon/prod`. It sends only the keys listed under `push.vercel` in `.hush.json`. The push stops if a listed key is missing in Hush, so set `BEACON_VAULT_KEY` in `beacon/prod` before the next one, and add the other optional keys to the list once they have values. Try `--dry-run` first, then redeploy. Railway keys are still set by hand.
 
+### Self-hosted
+
+`web.Dockerfile` runs the web app outside Vercel, on port 3000. It needs the Vercel keys above when the container starts, not when it builds. The workers use the root Dockerfile as on Railway. Put a reverse proxy in front that sets `X-Real-IP` itself, because the free scan limits rely on it. Start the workers against a database only when it is the live one: they run every due schedule they find.
+
 For schema changes, review the production diff before deployment. Run `hush run -p beacon -e prod -- pnpm --filter @beacon/db db:push` to apply it. It also gives each existing account a workspace and moves its websites in.
 
 The change that introduces workspaces is not purely additive. It drops the foreign key `route_projectId_userId_fkey` and the unique indexes `project_id_userId_key` and `project_userId_host_key`. No rows are removed. Back up the database and stop both workers first, then deploy the web app and workers together.
