@@ -1,3 +1,4 @@
+import { reported } from "@beacon/logger";
 import { AIEngineApp } from "./app";
 
 async function main() {
@@ -7,6 +8,7 @@ async function main() {
     await app.start();
   } catch (error) {
     console.error("Failed to start AI Engine:", error);
+    await reported();
     process.exit(1);
   }
 }

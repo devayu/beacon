@@ -14,7 +14,7 @@ assert.equal(url.host, "127.0.0.1:55432");
 assert.equal(url.pathname, "/beacon");
 assert.equal(process.env.BETTER_AUTH_URL, origin);
 assert(
-  !process.env.UPLOADTHING_TOKEN &&
+  !process.env.R2_BUCKET_URL &&
     !process.env.GEMINI_API_KEY &&
     !process.env.OPENAI_API_KEY,
   "Smoke test requires local scoring and screenshot storage"

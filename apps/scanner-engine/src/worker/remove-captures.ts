@@ -1,15 +1,16 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { prisma } from "@beacon/db";
+import { captureStore, storedCapture } from "@beacon/core/build/captures";
 import { config } from "../config";
-import { getUploadThingStorage } from "../services/uploadthing-storage";
 
 // Deletion is durable even if storage is temporarily unavailable. Only touch
 // generated filenames, and never remove a capture still used by another run.
 export async function removeCaptures() {
-  // A stack without UploadThing credentials can still drain local files.
+  const store = captureStore();
+  // Without a bucket the ones on this disk can still go.
   const pending = await prisma.pendingCaptureDeletion.findMany({
-    where: config.storage.uploadthingSecret
+    where: store
       ? undefined
       : { url: { startsWith: "/api/screenshots/" } },
     orderBy: { url: "asc" },
@@ -46,9 +47,7 @@ export async function removeCaptures() {
           join(config.scanner.defaultOutputDir, "screenshots", local[1]),
           { force: true },
         );
-      else if (
-        /^https:\/\/(?:[\w-]+\.ufs\.sh|utfs\.io)\/f\/[\w-]+$/.test(url)
-      ) {
+      else if (storedCapture.test(url)) {
         remote.push(url);
         continue;
       }
@@ -59,8 +58,9 @@ export async function removeCaptures() {
     await prisma.pendingCaptureDeletion.deleteMany({
       where: { url: { in: done } },
     });
-  if (remote.length && config.storage.uploadthingSecret) {
-    await getUploadThingStorage().deleteScreenshots(remote);
+  if (remote.length && store) {
+    // R2 allows a thousand at once, but only signed with MD5. A hundred small requests do.
+    for (let i = 0; i < remote.length; i += 10) await Promise.all(remote.slice(i, i + 10).map(store.remove));
     await prisma.pendingCaptureDeletion.deleteMany({
       where: { url: { in: remote } },
     });

@@ -37,7 +37,13 @@
         "PADDLE_PRICE_PRO",
         "PADDLE_PRICE_TEAM",
         "ELEVENLABS_API_KEY",
-        "VOICE_DAILY_CHARACTERS"
+        "VOICE_DAILY_CHARACTERS",
+        "ERRORS_DSN",
+        "VISITS_URL",
+        "VISITS_SITE_ID",
+        "R2_BUCKET_URL",
+        "R2_ACCESS_KEY_ID",
+        "R2_SECRET_ACCESS_KEY"
       ]
     },
     "@beacon/db#build": {
@@ -65,7 +71,6 @@
         "OPENAI_API_KEY",
         "BETTER_AUTH_SECRET",
         "BETTER_AUTH_URL",
-        "UPLOADTHING_TOKEN",
         "BEACON_VAULT_KEY",
         "BEACON_URL",
         "RESEND_API_KEY",
@@ -76,7 +81,13 @@
         "PADDLE_PRICE_PRO",
         "PADDLE_PRICE_TEAM",
         "ELEVENLABS_API_KEY",
-        "VOICE_DAILY_CHARACTERS"
+        "VOICE_DAILY_CHARACTERS",
+        "ERRORS_DSN",
+        "VISITS_URL",
+        "VISITS_SITE_ID",
+        "R2_BUCKET_URL",
+        "R2_ACCESS_KEY_ID",
+        "R2_SECRET_ACCESS_KEY"
       ]
     },
     "web#dev": {
@@ -106,7 +117,13 @@
         "PADDLE_PRICE_PRO",
         "PADDLE_PRICE_TEAM",
         "ELEVENLABS_API_KEY",
-        "VOICE_DAILY_CHARACTERS"
+        "VOICE_DAILY_CHARACTERS",
+        "ERRORS_DSN",
+        "VISITS_URL",
+        "VISITS_SITE_ID",
+        "R2_BUCKET_URL",
+        "R2_ACCESS_KEY_ID",
+        "R2_SECRET_ACCESS_KEY"
       ]
     },
     "scanner-engine#dev": {
@@ -118,7 +135,10 @@
         "UPSTASH_REDIS_URL",
         "REDIS_SCAN_QUEUE_ID",
         "REDIS_AI_QUEUE_ID",
-        "UPLOADTHING_TOKEN",
+        "R2_BUCKET_URL",
+        "R2_ACCESS_KEY_ID",
+        "R2_SECRET_ACCESS_KEY",
+        "ERRORS_DSN",
         "BEACON_VAULT_KEY",
         "BEACON_URL",
         "RESEND_API_KEY",
@@ -134,7 +154,8 @@
         "UPSTASH_REDIS_URL",
         "REDIS_AI_QUEUE_ID",
         "GEMINI_API_KEY",
-        "OPENAI_API_KEY"
+        "OPENAI_API_KEY",
+        "ERRORS_DSN"
       ]
     }
   }

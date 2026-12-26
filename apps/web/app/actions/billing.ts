@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { prisma } from "@beacon/db";
+import { logger } from "@beacon/logger";
 import {
   billingReady, getSubscription, getTransaction, paddle, PaddleError, planStore, priceFor, prices, syncSubscription,
   type Transaction,
@@ -66,7 +67,7 @@ export async function startCheckout(plan: PaidPlan) {
     }
     to = "/pay?_ptxn=" + id;
   } catch (error) {
-    console.error("[billing] checkout failed", error instanceof PaddleError ? error.code : error);
+    logger.error("[billing] checkout failed", error instanceof PaddleError ? new Error("Paddle: " + error.code) : error);
     return failed;
   }
   redirect(to);
@@ -86,7 +87,7 @@ async function change(run: (subscription: Subscription) => Promise<Subscription 
   } catch (error) {
     if (error instanceof PaddleError && error.code === "subscription_payment_declined")
       return { error: "Your payment method didn’t allow the extra charge. Nothing changed. Update it in Manage payment, then try again." };
-    console.error("[billing] change failed", error instanceof PaddleError ? error.code : error);
+    logger.error("[billing] change failed", error instanceof PaddleError ? new Error("Paddle: " + error.code) : error);
     return failed;
   }
 }
@@ -133,7 +134,7 @@ export async function openPortal() {
     const links = urls.subscriptions?.[0];
     url = (planPastDue ? links?.update_subscription_payment_method : links?.view_subscription) ?? urls.general.overview;
   } catch (error) {
-    console.error("[billing] portal failed", error instanceof PaddleError ? error.code : error);
+    logger.error("[billing] portal failed", error instanceof PaddleError ? new Error("Paddle: " + error.code) : error);
     return failed;
   }
   redirect(url);

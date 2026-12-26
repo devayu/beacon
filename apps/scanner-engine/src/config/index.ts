@@ -6,9 +6,6 @@ export interface Config {
     maxRetriesPerRequest: number | null;
     enableReadyCheck: boolean;
   };
-  storage: {
-    uploadthingSecret?: string;
-  };
   scanner: {
     defaultTimeout: number;
     defaultOutputDir: string;
@@ -45,9 +42,6 @@ export const config: Config = {
     aiQueueId: validateEnvVar("REDIS_AI_QUEUE_ID"),
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
-  },
-  storage: {
-    uploadthingSecret: process.env.UPLOADTHING_TOKEN,
   },
   scanner: {
     defaultTimeout: parsePositiveInt(process.env.SCANNER_TIMEOUT_MS, 60000),

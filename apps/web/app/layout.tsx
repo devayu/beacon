@@ -1,4 +1,5 @@
 import { ThemeProvider } from "@/components/theme-provider";
+import { Visits } from "@/components/visits";
 import type { Metadata, Viewport } from "next";
 import { Funnel_Display, Funnel_Sans, Martian_Mono } from "next/font/google";
 import "./globals.css";
@@ -39,6 +40,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body>
+        <Visits />
         <ThemeProvider
           attribute="class"
           storageKey="beacon-theme"

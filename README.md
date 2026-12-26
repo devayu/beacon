@@ -95,10 +95,13 @@ These keys turn on the rest of the workspace. Everything else works without them
 | `PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_PRICE_PRO`, `PADDLE_PRICE_TEAM` | Paid plans. Plan limits apply only when all five are set. Set the API key, then run `hush run -- node scripts/setup-paddle.mjs` to create the rest. Add `--webhook https://<host>` for a public server. Locally, `pnpm paddle:listen` passes sandbox events to the app. |
 | `ELEVENLABS_API_KEY` | A human voice for **Hear this page**. The key needs Text to Speech only. Audio is made when someone presses play and saved, so replays are free. Only text from public pages is sent. Pages scanned with a test account, on an environment or on a preview address use the computer's own voice. |
 | `VOICE_DAILY_CHARACTERS` | How many new characters the human voice may read per 24 hours. Defaults to 50,000, about $2. After that, the computer's voice takes over. |
+| `R2_BUCKET_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | A private Cloudflare R2 bucket for screenshots, or any S3 one. The address ends in the bucket's name: `https://<account>.r2.cloudflarestorage.com/<bucket>`. The key needs Object Read & Write on that bucket only. The website and the scanner both need them. |
+| `ERRORS_DSN` | Where crashes are reported, from the website, browsers and workers: a Sentry or GlitchTip address. Reports leave out page addresses, emails, ids and who was signed in. |
+| `VISITS_URL`, `VISITS_SITE_ID` | Counts visits in Umami, without cookies: its `/api/send` address and the website's id. |
 
 Changing the database URL password in Hush does not change the password inside an existing PostgreSQL volume.
 
-Without provider keys, the scoring worker estimates priority using axe findings and the scanner stores full-resolution lossless WebP or PNG captures and 480 × 300 WebP previews in `apps/scanner-engine/accessibility-reports/screenshots`. The web app serves them through an authenticated route on the same filesystem. Adding `GEMINI_API_KEY` or `OPENAI_API_KEY` enables external analysis of violations, with Gemini taking precedence. Adding `UPLOADTHING_TOKEN` enables external screenshot uploads with public URLs.
+Without provider keys, the scoring worker estimates priority using axe findings and the scanner stores full-resolution lossless WebP or PNG captures and 480 × 300 WebP previews in `apps/scanner-engine/accessibility-reports/screenshots`. The web app serves them through an authenticated route on the same filesystem. Adding `GEMINI_API_KEY` or `OPENAI_API_KEY` enables external analysis of violations, with Gemini taking precedence. Adding the three `R2_` keys keeps screenshots in a private bucket instead, still served only through the web app.
 
 ## Production
 
@@ -123,7 +126,7 @@ Database changes are applied with `prisma db push`, which refuses to drop data. 
 | `Dockerfile` | The scanner or scoring worker, chosen with the build argument `BEACON_WORKER`: `scanner-engine` or `ai-engine` |
 | `screen-reader.Dockerfile` | Reads pages with Orca, a real screen reader |
 
-They run on any host with Docker. Settings are needed when a container starts, not when it builds. Put a reverse proxy in front that sets `X-Real-IP` itself, because the free scan limits rely on it. Without UploadThing, the website and the scanner must share the folder `apps/scanner-engine/accessibility-reports`. Start the workers against a database only when it is the live one: they run every due schedule they find.
+They run on any host with Docker. Settings are needed when a container starts, not when it builds. Put a reverse proxy in front that sets `X-Real-IP` itself, because the free scan limits rely on it. Without a bucket, the website and the scanner must share the folder `apps/scanner-engine/accessibility-reports`. Start the workers against a database only when it is the live one: they run every due schedule they find.
 
 The browser that scans connects through a local proxy that rejects non-public destinations.
 

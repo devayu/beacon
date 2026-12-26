@@ -1,12 +1,12 @@
 // Reads scanned pages with a real screen reader. Runs in its own container,
 // since Orca needs a screen, a session bus and a newer Node: screen-reader.Dockerfile.
 import { prisma } from "@beacon/db";
-import { logger } from "@beacon/logger";
+import { logger, reported } from "@beacon/logger";
 import { closeRedisConnection } from "@beacon/redis";
 import { planScan, SessionKeeper } from "../services/site-access";
 import { BlockedError } from "../types";
 import { BrowserManager } from "../utils/browser";
-import { failureMessage } from "../utils/failure-message";
+import { failureMessage, sitesFault } from "../utils/failure-message";
 import { announceReader, claimReading, failReading, releaseReading, saveReading, type Claimed } from "./checks";
 import { listenTo } from "./listen";
 import { ScreenReader, sleep } from "./orca";
@@ -63,7 +63,8 @@ async function work() {
       logger.info(`Read ${claim.scanJobId} in ${Date.now() - started} ms: ${result.phrases.length} phrases, ${result.findings.length} findings`);
     } catch (error) {
       if (stopping) return;
-      logger.error(`Could not read ${claim.scanJobId}`, error);
+      if (sitesFault(error)) logger.warn(`Could not read ${claim.scanJobId}`, error);
+      else logger.error(`Could not read ${claim.scanJobId}`, error);
       const message = error instanceof Error ? error.message : "";
       const reason = /No reply|too long to read/.test(message) ? readerStopped : failureMessage(error);
       await failReading(claim, reason, error instanceof BlockedError);
@@ -86,6 +87,7 @@ async function stop(code: number) {
   await Promise.all([reader.stop(), Promise.race([browsers.closeBrowser(), sleep(5000)])]);
   await prisma.$disconnect();
   closeRedisConnection();
+  await reported();
   process.exit(code);
 }
 

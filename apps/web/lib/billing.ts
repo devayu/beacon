@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@beacon/db";
+import { logger } from "@beacon/logger";
 import { applySubscription, type Applied, type PaidPlan, type PlanStore, type Subscription } from "./plan-sync";
 
 const { PADDLE_API_KEY, PADDLE_CLIENT_TOKEN, PADDLE_WEBHOOK_SECRET, PADDLE_PRICE_PRO, PADDLE_PRICE_TEAM } = process.env;
@@ -54,7 +55,7 @@ export async function syncSubscription(id: string): Promise<Applied> {
     }
   }
   if (applied === "duplicate" || applied === "unknown-price" || applied === "unknown-workspace")
-    console.error(`[billing] ${applied}: subscription ${id} needs a look in Paddle`);
+    logger.error(`[billing] subscription ${id} needs a look in Paddle`, new Error(applied));
   return applied;
 }
 

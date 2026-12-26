@@ -1,3 +1,4 @@
+import { reported } from "@beacon/logger";
 import { ScannerEngineApp } from "./app";
 
 async function main() {
@@ -7,6 +8,7 @@ async function main() {
     await app.start();
   } catch (error) {
     console.error("Failed to start Scanner Engine:", error);
+    await reported();
     process.exit(1);
   }
 }

@@ -1,4 +1,4 @@
-import { logger } from "@beacon/logger";
+import { logger, reported } from "@beacon/logger";
 import { getRedisConnection, closeRedisConnection } from "@beacon/redis";
 import { getScanWorker } from "./worker/scan-worker";
 import { startMonitor } from "./worker/monitor";
@@ -61,9 +61,11 @@ export class ScannerEngineApp {
       logger.info(`Received ${signal}, initiating graceful shutdown...`);
       try {
         await this.stop();
+        await reported();
         process.exit(0);
       } catch (error) {
         logger.error("Error during graceful shutdown:", error);
+        await reported();
         process.exit(1);
       }
     };

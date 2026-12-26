@@ -2,6 +2,7 @@ import "server-only";
 import { limitsFor } from "@beacon/core";
 import { hashToken } from "@beacon/core/build/vault";
 import { prisma, type ApiKey, type Organization, type Prisma } from "@beacon/db";
+import { logger } from "@beacon/logger";
 import { billingReady } from "./billing";
 
 export type Caller = {
@@ -37,7 +38,7 @@ export function withKey<Context>(
         request, context,
       );
     } catch (error) {
-      console.error("API request failed", error);
+      logger.error("API request failed", error);
       return problem(500, "Something went wrong. Try again in a minute.");
     }
   };

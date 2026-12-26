@@ -1,3 +1,7 @@
+import { report } from "./report";
+
+export { report, reported } from "./report";
+
 export enum LogLevel {
   ERROR = 0,
   WARN = 1,
@@ -19,7 +23,9 @@ class ConsoleLogger implements Logger {
     this.level = level;
   }
 
+  /** An error passed along with the message also goes to the error tracker. */
   error(message: string, ...args: any[]): void {
+    report(args.find((arg) => arg instanceof Error), message);
     if (this.level >= LogLevel.ERROR) {
       console.error(`[ERROR] ${new Date().toISOString()} ${message}`, ...args);
     }

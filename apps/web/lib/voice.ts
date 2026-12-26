@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { voiceClips, voiceScript, voiceTimings, type SpokenPage, type VoiceTiming } from "@beacon/core";
 import { prisma, type Prisma } from "@beacon/db";
+import { logger } from "@beacon/logger";
 import { getParts, type HumanVoice } from "./listening";
 
 const ids: Record<HumanVoice, string> = { george: "JBFqnCBsd6RMkjVDRZzb", sarah: "EXAVITQu4vr4xnSDxMaL" };
@@ -96,9 +97,9 @@ async function speak(voice: string, text: string): Promise<Speech | null> {
         await new Promise((resolve) => setTimeout(resolve, 800 + 600 * attempt * Math.random()));
         continue;
       }
-      console.error("[voice] ElevenLabs answered", response.status, (await response.text()).slice(0, 300));
+      logger.error("[voice] ElevenLabs refused", new Error(`ElevenLabs answered ${response.status}`), (await response.text()).slice(0, 300));
     } catch (error) {
-      console.error("[voice] ElevenLabs couldn't be reached", error);
+      logger.error("[voice] ElevenLabs couldn't be reached", error);
     }
     return null;
   }

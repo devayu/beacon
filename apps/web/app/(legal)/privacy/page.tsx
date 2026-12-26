@@ -42,6 +42,18 @@ export default function PrivacyPage() {
           address. We use the code to limit free scans. We don’t store the IP
           address with it.
         </li>
+        <li>
+          <strong>Visits.</strong> Which of our pages get opened, the site a
+          visitor came from, their language, rough location and type of device.
+          We work out the location from the IP address and don’t store the
+          address. Ids in our own addresses are left out, so a visit doesn’t say
+          which report was opened.
+        </li>
+        <li>
+          <strong>Crashes.</strong> When Beacon breaks, what went wrong and
+          where in our code. We remove web addresses, email addresses and ids
+          first.
+        </li>
       </ul>
       <p>
         Beacon opens pages in its own browser, without your cookies or logins,
@@ -105,16 +117,9 @@ export default function PrivacyPage() {
       <p>These companies run parts of Beacon for us:</p>
       <ul>
         <li>
-          <strong>Vercel</strong> hosts the website and keeps its request logs.
-        </li>
-        <li>
-          <strong>Neon</strong> hosts the database of accounts and reports.
-        </li>
-        <li>
-          <strong>Railway</strong> runs the scans, their queue and its logs.
-        </li>
-        <li>
-          <strong>UploadThing</strong> stores screenshots.
+          <strong>netcup</strong> runs our server in Germany. It holds the
+          website, the database of accounts and reports, the scans and our
+          logs.
         </li>
         <li>
           <strong>Google</strong> runs our current AI model, and provides
@@ -139,9 +144,9 @@ export default function PrivacyPage() {
           number.
         </li>
         <li>
-          <strong>Cloudflare</strong> checks that you’re a person, if you see
-          that check before a free scan. It receives your IP address and browser
-          details.
+          <strong>Cloudflare</strong> stores screenshots and encrypted backups.
+          It also checks that you’re a person, if you see that check before a
+          free scan. For that it receives your IP address and browser details.
         </li>
       </ul>
       <p>
@@ -154,8 +159,8 @@ export default function PrivacyPage() {
       <p>
         We use cookies to keep you signed in and to remember that you’ve used
         your free scan. Your browser also remembers your light or dark theme and
-        whether you turned animations off. We don’t use advertising or analytics
-        cookies.
+        whether you turned animations off. We count visits without cookies, and
+        don’t use advertising ones.
       </p>
 
       <h2>How long we keep it</h2>

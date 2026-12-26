@@ -4,14 +4,11 @@ import { createRedisConnection, Redis, setCache } from "@beacon/redis";
 import { logger } from "@beacon/logger";
 import { ScanJobData, ScanJobResult, JobProgress } from "../types/job";
 import { AccessibilityScanner } from "../services/scanner";
-import {
-  BufferScreenshotUpload,
-  getUploadThingStorage,
-} from "../services/uploadthing-storage";
+import { captureStore } from "@beacon/core/build/captures";
 import { prisma, checkRun, runWhere } from "@beacon/db";
 import { planScan, SessionKeeper } from "../services/site-access";
 import { BlockedError, type ScreenshotPaths } from "../types";
-import { failureMessage } from "../utils/failure-message";
+import { failureMessage, sitesFault } from "../utils/failure-message";
 import { runJourney } from "./journeys";
 import { askForReading, readerIsOn } from "../screen-reader/checks";
 
@@ -22,9 +19,7 @@ export class ScanWorker {
   private workerConnection: Redis;
   private aiQueueConnection: Redis;
   private aiQueue: Queue;
-  private uploadStorage = config.storage.uploadthingSecret
-    ? getUploadThingStorage()
-    : null;
+  private store = captureStore();
 
   constructor() {
     this.scanner = new AccessibilityScanner();
@@ -68,7 +63,8 @@ export class ScanWorker {
     });
 
     this.worker.on("failed", (job, error) => {
-      logger.error(`Worker failed job ${job?.id}:`, error);
+      if (sitesFault(error)) logger.warn(`Worker failed job ${job?.id}:`, error);
+      else logger.error(`Worker failed job ${job?.id}:`, error);
     });
 
     this.worker.on("error", (error) => {
@@ -104,20 +100,22 @@ export class ScanWorker {
   private async storeCaptures(paths: ScreenshotPaths) {
     const urls: Partial<Record<keyof ScreenshotPaths, string>> = {};
     const kinds = ["original", "thumbnail", "violations"] as const;
-    if (!this.uploadStorage) {
+    const store = this.store;
+    if (!store) {
       for (const kind of kinds) if (paths[kind]) urls[kind] = `/api/screenshots/${paths[kind].name}`;
       return urls;
     }
-    const uploads: BufferScreenshotUpload[] = [];
-    for (const type of kinds) {
-      const asset = paths[type];
-      if (asset?.buffer) uploads.push({ buffer: asset.buffer, fileName: asset.name, type });
-    }
-    if (!uploads.length) return urls;
-    return this.uploadStorage.uploadScreenshotBuffers(uploads).catch((error) => {
-      logger.error("Failed to upload screenshots", error);
-      return urls;
-    });
+    // A report without a picture is better than no report.
+    await Promise.all(kinds.map(async (kind) => {
+      const asset = paths[kind];
+      if (!asset?.buffer) return;
+      try {
+        urls[kind] = await store.put(asset.name, asset.buffer);
+      } catch (error) {
+        logger.error("Could not save a screenshot", error);
+      }
+    }));
+    return urls;
   }
 
   private async processJob(
@@ -128,7 +126,7 @@ export class ScanWorker {
       const id = job.data.jobDbId;
       if (job.name === "check-profile") await this.sessions.check(id);
       else
-        await runJourney(id, this.scanner, this.sessions, (paths) => this.storeCaptures(paths), Boolean(this.uploadStorage));
+        await runJourney(id, this.scanner, this.sessions, (paths) => this.storeCaptures(paths), Boolean(this.store));
       return {
         success: true,
         metadata: { processingTime: Date.now() - startTime, timestamp: new Date().toISOString(), workerVersion: "1.2.0" },
@@ -181,7 +179,7 @@ export class ScanWorker {
         const result = await this.scanner.runScan(
           plan.url,
           job.id as string,
-          { ...options, ...plan.options, inMemoryScreenshots: Boolean(this.uploadStorage) },
+          { ...options, ...plan.options, inMemoryScreenshots: Boolean(this.store) },
           checkpoint,
         );
         return { plan, result };

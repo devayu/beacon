@@ -1,4 +1,5 @@
 import { prisma } from "@beacon/db";
+import { logger } from "@beacon/logger";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
@@ -49,7 +50,7 @@ export const auth = betterAuth({
         try {
           await claimGuestScan(anonymousUser.user.id, newUser.user);
         } catch (error) {
-          console.error("Could not save the visitor's scan", error);
+          logger.error("Could not save the visitor's scan", error);
         }
       },
     }),

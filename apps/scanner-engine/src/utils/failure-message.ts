@@ -1,3 +1,6 @@
+import { UnrecoverableError } from "bullmq";
+import { BlockedError } from "../types";
+
 /** What went wrong, without the browser's call log. */
 export function failureMessage(error: unknown) {
   const text = error instanceof Error ? error.message : "";
@@ -9,3 +12,8 @@ export function failureMessage(error: unknown) {
   if (/Timeout .*exceeded/.test(text)) return "The page took too long to load.";
   return text.split("\n")[0]!.slice(0, 500) || "The scan failed.";
 }
+
+/** The page or its site is the reason, not Beacon. Nobody here has to look at it. */
+export const sitesFault = (error: unknown) =>
+  error instanceof BlockedError || error instanceof UnrecoverableError ||
+  (error instanceof Error && /\bERR_[A-Z_]+|Timeout .*exceeded/.test(error.message));

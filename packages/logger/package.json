@@ -9,7 +9,8 @@
     "build:watch": "tsc --watch",
     "clean": "rm -rf build",
     "typecheck": "tsc --noEmit",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "test": "tsc && node --test test/*.test.mjs"
   },
   "keywords": [
     "logger",

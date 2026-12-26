@@ -1,5 +1,6 @@
 import { prisma } from "@beacon/db";
-import { uploadUrl } from "@/lib/capture-src";
+import { captureStore } from "@beacon/core/build/captures";
+import { remoteCapture } from "@/lib/capture-src";
 import { capturesWhere } from "@/lib/capture-access";
 
 export async function GET(
@@ -29,16 +30,16 @@ export async function GET(
         })
         .then((step) => step && { ...step, violationsScreenshotUrl: null })));
   const url = scan?.[kind];
-  if (!url || !uploadUrl.test(url)) return new Response(null, { status: 404 });
+  if (!url || !remoteCapture.test(url)) return new Response(null, { status: 404 });
 
   // Stream through the app's existing connection. Never forward session
   // headers to storage or accept a user-supplied upstream URL.
-  const response = await fetch(url, {
-    redirect: "error",
-    cache: "no-store",
-    signal: AbortSignal.timeout(15000),
-  }).catch(() => null);
-  if (!response?.ok) return Response.redirect(url, 307);
+  const store = url.startsWith("r2:") ? captureStore() : null;
+  const response = await (store
+    ? store.get(url)
+    : fetch(url, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(15000) })
+  ).catch(() => null);
+  if (!response?.ok) return new Response(null, { status: response?.status === 404 ? 404 : 502 });
 
   const type = response.headers.get("content-type")?.split(";")[0];
   if (type !== "image/png" && type !== "image/webp")
