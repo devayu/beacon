@@ -11,8 +11,11 @@ COPY packages/ packages/
 COPY apps/scanner-engine/package.json apps/scanner-engine/
 RUN pnpm --filter "scanner-engine..." --filter beacon install --frozen-lockfile \
     && pnpm --filter scanner-engine exec playwright install --with-deps --no-shell chromium && rm -rf /var/lib/apt/lists/*
-# Which Orca to install comes from the Guidepup version in the lockfile.
-RUN cd apps/scanner-engine && guidepup install orca && chmod -R a+rwX /opt/guidepup
+# Which Orca to install comes from the Guidepup version in the lockfile. Guidepup only
+# lists it for Linux 7, but the same build runs on 6, so list it for the kernel we're on.
+RUN cd apps/scanner-engine \
+    && sed -i "s/\"platformVersion\": \"7\"/\"platformVersion\": \"$(uname -r | cut -d. -f1)\"/" node_modules/@guidepup/guidepup/manifest.json \
+    && guidepup install orca && chmod -R a+rwX /opt/guidepup
 COPY apps/scanner-engine/tsconfig.json apps/scanner-engine/screen-reader.sh apps/scanner-engine/
 COPY apps/scanner-engine/src/ apps/scanner-engine/src/
 RUN pnpm exec turbo run build --filter=scanner-engine
