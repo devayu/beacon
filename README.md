@@ -102,32 +102,32 @@ Without provider keys, the scoring worker estimates priority using axe findings 
 
 ## Production
 
-The Next.js 16 web app runs on Vercel at https://beacon.offspace.studio. The project root is `apps/web`. Install from the repository root with `pnpm install --frozen-lockfile` and build with `pnpm exec turbo run build --filter=web`. Cloudflare hosts the DNS-only CNAME to Vercel.
+Beacon runs on one server: the website, three workers, PostgreSQL and Redis. Push to a branch and the server ships it by itself once every check on GitHub is green.
 
-Railway builds three services. Two come from the root Dockerfile. Set `BEACON_WORKER` to `scanner-engine` or `ai-engine` respectively. Both start with `node build/index.js` in the worker directory. Keep both workers running.
+| Branch | Address | Data | Settings in Hush |
+| --- | --- | --- | --- |
+| `dev` | https://beacon-next.offspace.studio | its own test database | `beacon/staging`, on top of a few kept on the server |
+| `main` | https://beacon.offspace.studio | live | `beacon/prod` |
 
-The third reads pages with Orca, a real screen reader. Set `RAILWAY_DOCKERFILE_PATH` to `screen-reader.Dockerfile` and give it the scanner's database, Redis, queue and vault variables. It needs about 1 GB of memory and reads one page at a time, so add replicas to read more at once. It is optional: scans never wait for it, and while it is off, new reports have no Screen reader section. It never sends forms, blocks every request that would write to the site, and presses buttons only on websites with **Test hidden states** on.
-The web app persists manual and scheduled runs and temporary sitemap selections in PostgreSQL. The scanner dispatches jobs over private Redis, so Vercel does not need a Redis connection. In production the browser connects through a local proxy that rejects non-public destinations. Configure UploadThing for screenshots because the hosts do not share a filesystem.
+Work on `dev`, look at beacon-next, then bring `main` up to it. The checks are in `.github/workflows/ci.yml`: lint, types, unit tests, and Beacon running in a real browser against an empty database.
 
-Use the Hush project `beacon` and environment `prod` as the production source of truth. Keep the default development login separate. Supply a scoped `HUSH_TOKEN` to the CLI through a secure environment. Sync only the keys each service needs when rotating secrets and redeploy the affected services. A change in Hush alone does not restart running services.
+A release reads its settings from Hush, builds the website, updates the database, then replaces the workers and the website last. If a step fails it stops there. A change in Hush alone does not restart anything: release again to use it.
 
-| Target | Hush keys |
+Database changes are applied with `prisma db push`, which refuses to drop data. Such a change stops the release, so back up and make it by hand first. A release also gives accounts without a workspace one and moves their websites in.
+
+### The images
+
+| Image | Runs |
 | --- | --- |
-| Vercel production | `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and the optional web and workspace keys above |
-| Railway scanner | `DATABASE_URL`, `UPSTASH_REDIS_URL`, `REDIS_SCAN_QUEUE_ID`, `REDIS_AI_QUEUE_ID`, `UPLOADTHING_TOKEN`, `BEACON_URL`, `BEACON_VAULT_KEY` (the same value as Vercel), `RESEND_API_KEY`, `BEACON_EMAIL_FROM` |
-| Railway scoring | `DATABASE_URL`, `UPSTASH_REDIS_URL`, `REDIS_AI_QUEUE_ID`, `GEMINI_API_KEY` |
+| `web.Dockerfile` | The website, on port 3000 |
+| `Dockerfile` | The scanner or scoring worker, chosen with the build argument `BEACON_WORKER`: `scanner-engine` or `ai-engine` |
+| `screen-reader.Dockerfile` | Reads pages with Orca, a real screen reader |
 
-Copy the Vercel keys with `hush push vercel -e prod`, using a Vercel token and a read-only Hush token for `beacon/prod`. It sends only the keys listed under `push.vercel` in `.hush.json`. The push stops if a listed key is missing in Hush, so set `BEACON_VAULT_KEY` in `beacon/prod` before the next one, and add the other optional keys to the list once they have values. Try `--dry-run` first, then redeploy. Railway keys are still set by hand.
+They run on any host with Docker. Settings are needed when a container starts, not when it builds. Put a reverse proxy in front that sets `X-Real-IP` itself, because the free scan limits rely on it. Without UploadThing, the website and the scanner must share the folder `apps/scanner-engine/accessibility-reports`. Start the workers against a database only when it is the live one: they run every due schedule they find.
 
-### Self-hosted
+The browser that scans connects through a local proxy that rejects non-public destinations.
 
-`web.Dockerfile` runs the web app outside Vercel, on port 3000. It needs the Vercel keys above when the container starts, not when it builds. The workers use the root Dockerfile as on Railway. Put a reverse proxy in front that sets `X-Real-IP` itself, because the free scan limits rely on it. Start the workers against a database only when it is the live one: they run every due schedule they find.
-
-For schema changes, review the production diff before deployment. Run `hush run -p beacon -e prod -- pnpm --filter @beacon/db db:push` to apply it. It also gives each existing account a workspace and moves its websites in.
-
-The change that introduces workspaces is not purely additive. It drops the foreign key `route_projectId_userId_fkey` and the unique indexes `project_id_userId_key` and `project_userId_host_key`. No rows are removed. Back up the database and stop both workers first, then deploy the web app and workers together.
-
- Use the local setup command only for development.
+The screen reader needs about 1 GB of memory and reads one page at a time, so add replicas to read more at once. It is optional: scans never wait for it, and while it is off, new reports have no Screen reader section. It never sends forms, blocks every request that would write to the site, and presses buttons only on websites with **Test hidden states** on.
 
 ## Checks
 
