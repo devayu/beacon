@@ -7,5 +7,7 @@ export * from "./plans";
 export * from "./roles";
 export * from "./scan";
 export * from "./score";
+export * from "./screen-reader";
 export * from "./steps";
+export * from "./voice";
 export * from "./wcag";

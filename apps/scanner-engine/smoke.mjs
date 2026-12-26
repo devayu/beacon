@@ -655,8 +655,7 @@ try {
     await dialog.getByLabel("URL").fill(site+"/directory.xml");
     await dialog.locator('button[type="submit"]').click();
     const entry = dialog.getByRole("checkbox",{name:"/products/one", exact:true});
-    await entry.waitFor();
-    assert(await entry.isEnabled());
+    // Waits until the box can be used, and fails if another workspace's page locks it.
     await entry.click();
     await dialog.getByRole("button", {name:"Add & scan (1)"}).click();
     await dialog.waitFor({state:"hidden"});

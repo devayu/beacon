@@ -82,6 +82,7 @@ model ScanJob {
   settled       Boolean     @default(false)
 
   violations AccessibilityViolation[]
+  spoken     ScreenReaderCheck?
   route      Route                    @relation(fields: [routeId], references: [id])
   run        ScanRun?                 @relation(fields: [runId], references: [id], onDelete: SetNull)
 
@@ -92,6 +93,40 @@ model ScanJob {
   @@index([routeId, userId, status, createdAt])
   @@index([userId, createdAt])
   @@map("scan_job")
+}
+
+// The screen reader reads a page after its scan is saved, one page at a time.
+// Kept apart from the scan, so a slow or broken reader never holds one up.
+model ScreenReaderCheck {
+  scanJobId   String     @id
+  status      ScanStatus @default(PENDING)
+  attempts    Int        @default(0)
+  result      Json?
+  error       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  completedAt DateTime?
+
+  scanJob ScanJob @relation(fields: [scanJobId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("screen_reader_check")
+}
+
+// Lines of public pages read out by a human voice. Made when someone presses
+// play and found again by their text, so the same words are only paid for once.
+model VoiceClip {
+  // Of the voice, the model and the text.
+  hash       String   @id
+  audio      Bytes
+  times      Json
+  characters Int
+  createdAt  DateTime @default(now())
+  usedAt     DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([usedAt])
+  @@map("voice_clip")
 }
 
 model AccessibilityViolation {

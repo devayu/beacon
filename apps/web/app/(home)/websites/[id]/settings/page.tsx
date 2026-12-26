@@ -39,7 +39,7 @@ export default async function WebsiteSettings({ params }: { params: Promise<{ id
               <CheckField key={value} name="viewports" value={value} label={`${size.name}, ${size.width} by ${size.height}`} defaultChecked={site.viewports.includes(value)} />
             ))}
           </fieldset>
-          <CheckField name="scanStates" label="Test hidden states" hint="Opens menus, tabs, accordions and dialogs, and checks each one. Beacon never submits forms while doing this." defaultChecked={site.scanStates} />
+          <CheckField name="scanStates" label="Test hidden states" hint="Opens menus, tabs, accordions and dialogs, and presses buttons while a screen reader listens. Forms are never sent." defaultChecked={site.scanStates} />
           <Field label="Pages to skip" hint="One pattern per line. Beacon won’t add or scan these."><textarea name="excludePaths" className="textarea mono" rows={3} defaultValue={site.excludePaths.join("\n")} placeholder={"/admin/*\n/logout"} spellCheck={false} /></Field>
           <Field label="Elements to skip" hint="CSS selectors, one per line. For third-party widgets you can’t change."><textarea name="excludeSelectors" className="textarea mono" rows={3} defaultValue={site.excludeSelectors.join("\n")} placeholder="#chat-widget" spellCheck={false} /></Field>
           <Field label="Rules to turn off" hint="One rule name per line."><textarea name="disabledRules" className="textarea mono" rows={2} defaultValue={site.disabledRules.join("\n")} placeholder="region" spellCheck={false} /></Field>

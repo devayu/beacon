@@ -1,6 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "playwright";
 import { looksRisky } from "@beacon/core";
+import { redactText } from "../utils/redact";
 import { logger } from "@beacon/logger";
 import { config } from "../config";
 import {
@@ -333,10 +334,7 @@ export class AccessibilityScanner {
       if (hidden[i])
         node.html =
           (/^<[^\s>]+/.exec(node.html)?.[0] ?? "<element") + "> (hidden)";
-      node.html = node.html
-        .replace(/\s(value|srcdoc)="[^"]*"/gi, ' $1="…"')
-        .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]")
-        .replace(/\b(?:\d[ -]?){12,19}\b/g, "[number]");
+      node.html = redactText(node.html.replace(/\s(value|srcdoc)="[^"]*"/gi, ' $1="…"'));
     });
   }
 

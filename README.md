@@ -14,7 +14,7 @@ hush run -- pnpm setup:local
 hush run -- pnpm dev
 ```
 
-Setup starts the containers, waits for health checks, applies the Prisma schema to the local database, and installs Chromium. Re-run setup after stopping the containers or changing the schema. With the containers running, only the last command is needed. Restart the workers after changing their TypeScript source.
+Setup starts the containers, waits for health checks, applies the Prisma schema to the local database, and installs Chromium. Re-run setup after stopping the containers or changing the schema. With the containers running, only the last command is needed. To hear pages read by a screen reader as well, run `pnpm screen-reader` in another terminal. The first run builds its image, which takes a few minutes. Restart the workers after changing their TypeScript source.
 
 Open [Beacon](http://localhost:3001/sign-up), create an account and choose **Add website**. Enter a site, a page or an XML sitemap URL you control and choose **Find pages**. For a local example with deliberate accessibility problems, try `http://localhost:3001/demo`. Select the paths you want, then choose **Add & scan** or **Add only**. Findings appear as numbered pins on each page’s capture.
 
@@ -93,6 +93,8 @@ These keys turn on the rest of the workspace. Everything else works without them
 | `RESEND_API_KEY`, `BEACON_EMAIL_FROM` | Email for invitations, alerts and scheduled reports, sent through Resend. Without them, copy the invitation link yourself. |
 | `BEACON_URL` | Address used in links the workers send. Defaults to `BETTER_AUTH_URL`. |
 | `PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_PRICE_PRO`, `PADDLE_PRICE_TEAM` | Paid plans. Plan limits apply only when all five are set. Set the API key, then run `hush run -- node scripts/setup-paddle.mjs` to create the rest. Add `--webhook https://<host>` for a public server. Locally, `pnpm paddle:listen` passes sandbox events to the app. |
+| `ELEVENLABS_API_KEY` | A human voice for **Hear this page**. The key needs Text to Speech only. Audio is made when someone presses play and saved, so replays are free. Only text from public pages is sent. Pages scanned with a test account, on an environment or on a preview address use the computer's own voice. |
+| `VOICE_DAILY_CHARACTERS` | How many new characters the human voice may read per 24 hours. Defaults to 50,000, about $2. After that, the computer's voice takes over. |
 
 Changing the database URL password in Hush does not change the password inside an existing PostgreSQL volume.
 
@@ -102,7 +104,10 @@ Without provider keys, the scoring worker estimates priority using axe findings 
 
 The Next.js 16 web app runs on Vercel at https://beacon.offspace.studio. The project root is `apps/web`. Install from the repository root with `pnpm install --frozen-lockfile` and build with `pnpm exec turbo run build --filter=web`. Cloudflare hosts the DNS-only CNAME to Vercel.
 
-Railway builds two services from the root Dockerfile. Set `BEACON_WORKER` to `scanner-engine` or `ai-engine` respectively. Both start with `node build/index.js` in the worker directory. Keep both workers running. The web app persists manual and scheduled runs and temporary sitemap selections in PostgreSQL. The scanner dispatches jobs over private Redis, so Vercel does not need a Redis connection. In production the browser connects through a local proxy that rejects non-public destinations. Configure UploadThing for screenshots because the hosts do not share a filesystem.
+Railway builds three services. Two come from the root Dockerfile. Set `BEACON_WORKER` to `scanner-engine` or `ai-engine` respectively. Both start with `node build/index.js` in the worker directory. Keep both workers running.
+
+The third reads pages with Orca, a real screen reader. Set `RAILWAY_DOCKERFILE_PATH` to `screen-reader.Dockerfile` and give it the scanner's database, Redis, queue and vault variables. It needs about 1 GB of memory and reads one page at a time, so add replicas to read more at once. It is optional: scans never wait for it, and while it is off, new reports have no Screen reader section. It never sends forms, blocks every request that would write to the site, and presses buttons only on websites with **Test hidden states** on.
+The web app persists manual and scheduled runs and temporary sitemap selections in PostgreSQL. The scanner dispatches jobs over private Redis, so Vercel does not need a Redis connection. In production the browser connects through a local proxy that rejects non-public destinations. Configure UploadThing for screenshots because the hosts do not share a filesystem.
 
 Use the Hush project `beacon` and environment `prod` as the production source of truth. Keep the default development login separate. Supply a scoped `HUSH_TOKEN` to the CLI through a secure environment. Sync only the keys each service needs when rotating secrets and redeploy the affected services. A change in Hush alone does not restart running services.
 

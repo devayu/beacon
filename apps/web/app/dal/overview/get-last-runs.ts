@@ -1,8 +1,9 @@
 import "server-only";
 import { z } from "zod";
 import { prisma, type Prisma } from "@beacon/db";
-import { criteriaFromTags } from "@beacon/core";
+import { criteriaFromTags, isSpokenKind, type SpokenFinding } from "@beacon/core";
 import { captureSrc } from "@/lib/capture-src";
+import { humanVoice, voiceSelect } from "@/lib/voice";
 import { getWorkspace } from "@/lib/workspace";
 
 const analysisText = z.string().trim().optional().catch(undefined);
@@ -82,6 +83,35 @@ const scanDetails = z.object({
 });
 export type ReviewRule = z.infer<typeof reviewRule>;
 
+const spokenBox = z.tuple([z.number(), z.number(), z.number(), z.number()]);
+const spokenPage = z.object({
+  reader: z.string(),
+  phrases: z.array(z.string()),
+  cutShort: z.boolean(),
+  controls: z.array(z.object({ name: z.string(), heard: z.array(z.string()) })),
+  stops: z.array(z.object({ from: z.number(), box: spokenBox.optional(), also: z.array(spokenBox).optional() })),
+  size: z.object({ w: z.number().positive(), h: z.number().positive() }),
+  lang: z.string().optional(),
+  controlCount: z.number(),
+  pressed: z.boolean(),
+  // A kind this version doesn't know is left out, not an error.
+  findings: z
+    .array(z.object({ kind: z.string(), seen: z.string(), heard: z.array(z.string()), pressed: z.string().optional(), stop: z.number().optional() }))
+    .transform((all) => all.filter((finding): finding is SpokenFinding => isSpokenKind(finding.kind))),
+});
+export type Reading =
+  | { state: "waiting" }
+  | { state: "failed"; error: string }
+  | { state: "done"; page: z.infer<typeof spokenPage> };
+
+export function toReading(check: { status: string; result: unknown; error: string | null } | null): Reading | null {
+  if (!check) return null;
+  if (check.status === "PENDING" || check.status === "SCANNING") return { state: "waiting" };
+  const page = spokenPage.safeParse(check.result).data;
+  if (check.status === "COMPLETED" && page) return { state: "done", page };
+  return { state: "failed", error: check.error || "The page couldn’t be read." };
+}
+
 const comparison = z.object({
   previousId: z.string(),
   previousScore: z.number().nullable(),
@@ -139,8 +169,7 @@ export async function readRuns(
       viewport: true,
       standard: true,
       engineVersion: true,
-      environmentId: true,
-      profileId: true,
+      ...voiceSelect,
       runId: true,
       score: true,
       comparison: true,
@@ -148,6 +177,7 @@ export async function readRuns(
       screenshotUrl: true,
       violationsScreenshotUrl: true,
       transformedResult: true,
+      spoken: { select: { status: true, result: true, error: true } },
       violations: {
         orderBy: [{ priorityScore: "desc" }, { ruleId: "asc" }],
         select: {
@@ -165,7 +195,7 @@ export async function readRuns(
       },
     },
   });
-  const { transformedResult, violations, result, comparison: change, ...summary } = scan;
+  const { transformedResult, violations, result, spoken, comparison: change, run, ...summary } = scan;
   const details = scanDetails.safeParse(result).data;
   // A partial or older result shouldn't hide analysis for the other findings.
   const recommendations = new Map<string, z.infer<typeof analysis>>();
@@ -192,6 +222,8 @@ export async function readRuns(
       comparison: comparison.safeParse(change).data,
       states: details?.statesTested ?? [],
       review: details?.review ?? [],
+      reading: toReading(spoken),
+      humanVoice: humanVoice({ ...summary, run }),
       screenshotUrl: captureSrc(scan, "screenshotUrl"),
       violationsScreenshotUrl: captureSrc(scan, "violationsScreenshotUrl"),
       issues,

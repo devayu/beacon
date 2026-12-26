@@ -9,6 +9,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "setup:local": "node scripts/setup-local.mjs",
     "paddle:listen": "hush run -- node scripts/paddle-listen.mjs",
+    "screen-reader": "hush run -- node scripts/screen-reader.mjs",
     "smoke": "pnpm --filter scanner-engine run --no-bail \"/^smoke:/\""
   },
   "devDependencies": {

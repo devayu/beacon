@@ -5,6 +5,7 @@ import { findingZoom, pinPlacement } from "@/lib/pin-placement";
 import { motionTiming } from "@/lib/motion";
 import { toggleFindings } from "@/components/workspace/toggle-panel";
 import { useRouter } from "next/navigation";
+import { useReducedMotion } from "motion/react";
 import {
   Fragment,
   useCallback,
@@ -43,6 +44,8 @@ import { impactNames, impacts, type Impact } from "@/lib/issues";
 import { fixes } from "@/lib/fixes";
 import { PageSettings, type ProfileOption } from "./page-settings";
 import { LensDetails, LensReview, RunNote, TriageLine } from "./report-extras";
+import { ListenBar, Transcript, useListening } from "./listen";
+import { ListenLight } from "./listen-light";
 import { Measured } from "./measured";
 import { criterion, isViewport, viewports } from "@beacon/core";
 import { useCan } from "@/components/kit/form";
@@ -169,10 +172,15 @@ export function RouteLens({
   visitorPath?: string;
 }) {
   const router = useRouter();
+  const still = !!useReducedMotion();
   const canScan = useCan("scan");
   const scan = useRouteScan(route.id, route, { follow: true, visitorPath });
   const { runs, report } = history;
   const latest = runs.find((run) => run.main) ?? runs[0];
+  const { reading = null, id: reportId, humanVoice } = report ?? {};
+  const listening = useListening(reading, reportId, humanVoice);
+  const stopListening = listening.close;
+  const listeningNow = useRef(false);
   // The other screen sizes and environments scanned at the same time.
   const siblings = runs.filter(
     (run) =>
@@ -212,7 +220,7 @@ export function RouteLens({
   const listRef = useRef<HTMLUListElement>(null);
   const detail = useRef<HTMLElement>(null);
   const back = useRef<HTMLButtonElement>(null);
-  const showDetail = detailOpen && !!current;
+  const showDetail = detailOpen && !!current && !listening.open;
 
   const page = issues.flatMap((i) => i.elements).find((e) => e.box)?.box as
     | Box
@@ -237,6 +245,7 @@ export function RouteLens({
     : 0;
 
   const select = useCallback((id: string, element: number | null = null) => {
+    stopListening();
     beforeZoom.current = shot.current?.getBoundingClientRect();
     setDetailZoom(null);
     setChosen(id);
@@ -245,7 +254,7 @@ export function RouteLens({
     const url = new URL(window.location.href);
     url.searchParams.set("issue", id);
     window.history.replaceState(null, "", url);
-  }, []);
+  }, [stopListening]);
 
   function selectElement(index: number) {
     if (current) select(current.id, index);
@@ -304,6 +313,14 @@ export function RouteLens({
   }, [src, extent]);
 
   useLayoutEffect(() => {
+    listeningNow.current = listening.open;
+  }, [listening.open]);
+  // A new capture is on its way, so what was heard is about to be old.
+  useEffect(() => {
+    if (scan.busy) stopListening();
+  }, [scan.busy, stopListening]);
+
+  useLayoutEffect(() => {
     const viewport = view.current;
     const capture = shot.current;
     if (!viewport || !capture) return;
@@ -312,6 +329,8 @@ export function RouteLens({
     function center() {
       if (!viewport || !capture) return;
       setShotWidth(capture.clientWidth);
+      // While listening, the reader decides what is in view.
+      if (listeningNow.current) return;
       viewport.scrollTo({
         left:
           capture.offsetLeft +
@@ -417,7 +436,7 @@ export function RouteLens({
         return;
       if (document.querySelector('[role="dialog"]')) return;
       const k = e.key.toLowerCase();
-      if (k !== "j" && k !== "k") return;
+      if ((k !== "j" && k !== "k") || listeningNow.current) return;
       if (!visible.length) return;
       e.preventDefault();
       moveFinding(k === "j" ? 1 : -1);
@@ -439,6 +458,7 @@ export function RouteLens({
     <div className="lens-page" data-findings={findingsOpen}>
       <section
         className="lens-canvas surface canvas-texture"
+        data-listen={listening.open ? "open" : reading ? "ready" : undefined}
         aria-label="Page capture"
       >
         <header className="lc-bar">
@@ -539,7 +559,7 @@ export function RouteLens({
                 )}
                 <Button
                   variant="secondary"
-                  aria-label={findingsOpen ? "Hide findings" : "Show findings"}
+                  aria-label={`${findingsOpen ? "Hide" : "Show"} ${listening.open ? "transcript" : "findings"}`}
                   aria-expanded={findingsOpen}
                   aria-controls="report-findings"
                   onClick={() =>
@@ -547,7 +567,7 @@ export function RouteLens({
                   }
                 >
                   {findingsOpen ? <PanelRightClose /> : <PanelRightOpen />}
-                  Findings
+                  {listening.open ? "Transcript" : "Findings"}
                 </Button>
               </>
             )}
@@ -572,6 +592,7 @@ export function RouteLens({
                   data-sev={c.impact}
                   aria-pressed={shown[c.impact]}
                   onClick={() => {
+                    stopListening();
                     setElement(null);
                     if (current?.impact === c.impact) setDetailOpen(false);
                     setShown((s) => ({ ...s, [c.impact]: !s[c.impact] }));
@@ -589,7 +610,10 @@ export function RouteLens({
                   <Segmented
                     label="Capture view"
                     value={mode}
-                    onChange={setMode}
+                    onChange={(next) => {
+                      stopListening();
+                      setMode(next);
+                    }}
                     options={[
                       { value: "pins", label: "Pins" },
                       { value: "highlighted", label: "Highlighted" },
@@ -627,7 +651,7 @@ export function RouteLens({
           </div>
         )}
 
-        {!findingsOpen && current && chosen && (
+        {!findingsOpen && current && chosen && !listening.open && (
           <div className="lc-selection">
             <span className="finding-pin" data-sev={current.impact}>
               {number.get(current.id)}
@@ -724,6 +748,9 @@ export function RouteLens({
                     </Fragment>
                   );
                 })}
+              {listening.open && listening.player && (
+                <ListenLight player={listening.player} view={view} still={still} />
+              )}
               <ReededGlass
                 state={scan.busy ? "scan" : scan.paused ? "frost" : "off"}
                 flutes={28}
@@ -772,16 +799,25 @@ export function RouteLens({
             </div>
           )}
         </div>
+        {report && !scan.busy && <ListenBar listening={listening} />}
       </section>
 
       <aside
         id="report-findings"
         hidden={!findingsOpen}
         className="lens-drawer surface"
-        aria-label="Findings"
+        aria-label={listening.open ? "What was heard" : "Findings"}
       >
         <header className="ld-head">
-          {showDetail ? (
+          {listening.open ? (
+            <>
+              <h2>What was heard</h2>
+              <span className="ld-keys flex items-center gap-1 text-[12.5px] text-ink-3">
+                <Kbd>J</Kbd>
+                <Kbd>K</Kbd> to move
+              </span>
+            </>
+          ) : showDetail ? (
             <>
               <button ref={back} className="ld-back" onClick={showList}>
                 <ArrowLeft size={16} /> All findings
@@ -826,14 +862,17 @@ export function RouteLens({
           )}
         </header>
 
-        {report && !issues.length ? (
+        {listening.open && listening.player ? (
+          <Transcript player={listening.player} visitor={!!visitorPath} />
+        ) : report && !issues.length ? (
           <div className="ld-scroll">
             <div className="ld-clean">
               <SevDot impact="OK" className="size-3" />
               <h3>No automated issues found</h3>
               <p>
-                The axe-core rules passed. Check the page with a keyboard and a
-                screen reader too, since automated rules miss many barriers.
+                {report.reading?.state === "done"
+                  ? "The axe-core rules passed. Hear what a screen reader says on the capture, then try the page with a keyboard. Automated checks miss some barriers."
+                  : "The axe-core rules passed. Check the page with a keyboard and a screen reader too, since automated rules miss many barriers."}
               </p>
             </div>
             <LensReview rules={report.review} />

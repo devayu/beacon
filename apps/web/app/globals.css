@@ -227,6 +227,7 @@ main:focus {
   overscroll-behavior: contain;
 }
 [data-slot="dropdown-menu-item"],
+[data-slot="dropdown-menu-radio-item"],
 [data-slot="select-item"] {
   min-height: 2.125rem;
   border-radius: var(--r-sm);
@@ -317,6 +318,7 @@ main:focus {
   .icon-action,
   [data-beacon-button],
   [data-slot="dropdown-menu-item"],
+  [data-slot="dropdown-menu-radio-item"],
   [data-slot="dialog-dismiss"] {
     min-height: 2.75rem;
   }

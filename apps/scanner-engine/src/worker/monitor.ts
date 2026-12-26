@@ -7,6 +7,7 @@ import { removeExpiredGuests } from "./remove-guests";
 import { deliverPending } from "./deliver";
 import { removeOldScans, sendAlerts, sendScheduledReports } from "./digests";
 import { settleFinished } from "./settle";
+import { failMissedReadings } from "../screen-reader/checks";
 import { config } from "../config";
 import type { ScanJobData } from "../types/job";
 
@@ -131,6 +132,7 @@ async function failStalled() {
     where: { status: "SCANNING", updatedAt: { lt: before } },
     data: { status: "FAILED", error: "The journey stopped before it finished.", completedAt: new Date() },
   });
+  await failMissedReadings();
 }
 
 export function startMonitor() {
@@ -165,6 +167,9 @@ export function startMonitor() {
           where: { expiresAt: { lte: new Date() } },
         });
         await removeExpiredGuests();
+        await prisma.voiceClip.deleteMany({
+          where: { usedAt: { lte: new Date(Date.now() - 30 * 86_400_000) } },
+        });
         await failStalled();
         inBackground("remove old scans", removeOldScans);
         nextExpirySweep = Date.now() + 60_000;
